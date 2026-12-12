@@ -3,7 +3,7 @@
 All notable changes to the devkit. The platform itself is versioned by its own repositories; this
 file tracks guidance and tooling.
 
-## Unreleased
+## 0.1.0
 
 - `tests/platform.sh` and the `platform` workflow: build a real `rook` checkout, scaffold with and
   without flags, run the generated host tests, probe `--load`, sign with an ephemeral key, verify
@@ -18,11 +18,9 @@ file tracks guidance and tooling.
   canonical signed document to `rook-registry/scripts/build-registry.py`.
 - Public install-from-release, security policy, issue template and pull-request checklist.
 
-## 0.1.0
-
 - Nine agent skills: orientation, module design, game integration, content/mods, accounts,
   testing/verification, packaging/registry, platform contribution and troubleshooting.
-- `tools/rook`: `doctor`, `bootstrap`, `install-skills`, `new-game`, `verify`, `package`, `brief`,
-  `version`.
+- `tools/rook`: `doctor`, `bootstrap`, `install-skills`, `new-game`, `verify`, `package`, `registry`,
+  `brief`, `version`.
 - Task briefs, review checklist, persona prompts and a dated simulation report.
 - Compatibility, platform map, onboarding, workflow, adoption loop and upstream findings.
