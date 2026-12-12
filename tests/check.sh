@@ -65,71 +65,6 @@ else
   printf 'skip shellcheck (not installed)\n'
 fi
 
-# 3b. Python helpers parse and exercise the cross-platform paths.
-if python3 - <<'PY'
-import pathlib
-for path in (pathlib.Path("tools/lib/manifest_check.py"), pathlib.Path("tools/lib/archive.py")):
-    compile(path.read_text(encoding="utf-8"), str(path), "exec")
-PY
-then
-  okay "python helpers"
-else
-  bad "python helpers"
-fi
-
-# 3c. Manifest validator catches host-level errors before a build.
-tmp_manifest="$(mktemp -d)"
-cat >"$tmp_manifest/module.json" <<'JSON'
-{"schemaVersion":3,"kind":"game","id":"acme","version":"0.1.0","assembly":"Acme.dll","entry":"Acme.Module","minHostApi":3,"contributes":{"games":[{"id":"eco:acme","name":"Acme"}]}}
-JSON
-if python3 tools/lib/manifest_check.py "$tmp_manifest/module.json" >/dev/null; then
-  okay "manifest valid"
-else
-  bad "manifest valid"
-fi
-python3 - "$tmp_manifest/module.json" <<'PY'
-import json,sys
-path=sys.argv[1]
-data=json.load(open(path,encoding="utf-8"))
-data["unknownField"]=True
-json.dump(data,open(path,"w",encoding="utf-8"))
-PY
-if python3 tools/lib/manifest_check.py "$tmp_manifest/module.json" >/dev/null 2>&1; then
-  bad "manifest rejects unknown fields"
-else
-  okay "manifest rejects unknown fields"
-fi
-cat >"$tmp_manifest/module.json" <<'JSON'
-{"schemaVersion":3,"kind":"game","id":"acme","version":"0.1.0","assembly":"Acme.dll","entry":"Acme.Module","minHostApi":3,"contributes":{"games":[{"id":"acme","name":"Acme"}]}}
-JSON
-if python3 tools/lib/manifest_check.py "$tmp_manifest/module.json" >/dev/null 2>&1; then
-  bad "manifest requires eco: game ids"
-else
-  okay "manifest requires eco: game ids"
-fi
-rm -rf "$tmp_manifest"
-
-# 3d. Deterministic archive round-trip (replaces GNU tar and sha256sum).
-tmp_archive="$(mktemp -d)"
-mkdir -p "$tmp_archive/src/acme"
-printf 'hello\n' >"$tmp_archive/src/acme/payload.txt"
-python3 tools/lib/archive.py create "$tmp_archive/acme.tar.gz" "$tmp_archive/src" acme
-python3 tools/lib/archive.py extract "$tmp_archive/acme.tar.gz" "$tmp_archive/out"
-if cmp "$tmp_archive/src/acme/payload.txt" "$tmp_archive/out/acme/payload.txt" \
-  && [[ "$(python3 tools/lib/archive.py sha256 "$tmp_archive/acme.tar.gz" | wc -c)" -eq 65 ]]; then
-  okay "archive round-trip"
-else
-  bad "archive round-trip"
-fi
-rm -rf "$tmp_archive"
-
-# 3e. The withdrawn release path must fail before touching the checkout.
-if ./tools/rook new-game Refused.Release --release >/dev/null 2>&1; then
-  bad "new-game --release refusal"
-else
-  okay "new-game --release refusal"
-fi
-
 # 4. Doctor JSON is valid and exits without a crash (warnings allowed).
 doctor_json="$(mktemp -d)/doctor.json"
 doctor_err="$(mktemp -d)/doctor.err"
@@ -174,31 +109,26 @@ else
 fi
 rm -rf "$tmp_friction"
 
-# 7. Source-mode scaffold build. Needs a checkout plus a contract-3 binary.
+# 7. Scaffold and prove a module through the installed/built launcher.
 if (( lint_only )); then
   printf 'skip scaffold (--lint-only)\n'
 else
   rook_root="${ROOK_ROOT:-}"
-  if [[ -z "$rook_root" && -f "../rook/src/Re.Module.Contracts/Re.Module.Contracts.csproj" ]]; then
-    rook_root="$(cd ../rook && pwd)"
-  fi
-  rl=""
-  if [[ -n "$rook_root" ]]; then
-    rl="$(find_built_rl "$rook_root" || true)"
-  fi
-  if [[ -n "$rook_root" && -n "$rl" ]]; then
+  [[ -n "$rook_root" ]] || rook_root="$(find_rook_root "" 2>/dev/null || true)"
+  rl="${RL_BINARY:-}"
+  [[ -n "$rl" ]] || rl="$(resolve_rl "$rook_root" "" 2>/dev/null || true)"
+  if [[ -n "$rl" ]]; then
     tmp_game="$(mktemp -d)"
-    if ./tools/rook new-game Devkit.Check --source "$rook_root" --output "$tmp_game" --no-test >/tmp/rook-devkit-new.log 2>&1 \
-      && run_timeout 300 dotnet test "$(to_native_path "$tmp_game/Devkit.Check/tests/Devkit.Check.Tests/Devkit.Check.Tests.csproj")" --nologo >/tmp/rook-devkit-test.log 2>&1 \
-      && ./tools/rook verify "$tmp_game/Devkit.Check" >/tmp/rook-devkit-verify.log 2>&1; then
-      okay "source-mode scaffold + conformance + verify"
+    if ./tools/rook new-game Devkit.Check --output "$tmp_game" --rl "$rl" --no-test >/tmp/rook-devkit-new.log 2>&1 \
+      && ./tools/rook verify "$tmp_game/Devkit.Check" --tests --load --rl "$rl" >/tmp/rook-devkit-verify.log 2>&1; then
+      okay "scaffold + native check/verify"
     else
-      bad "source-mode scaffold"
-      tail -30 /tmp/rook-devkit-new.log /tmp/rook-devkit-test.log /tmp/rook-devkit-verify.log 2>/dev/null >&2 || true
+      bad "scaffold + native check/verify"
+      tail -30 /tmp/rook-devkit-new.log /tmp/rook-devkit-verify.log 2>/dev/null >&2 || true
     fi
     rm -rf "$tmp_game"
   else
-    printf 'skip scaffold (need ROOK_ROOT and a built artifacts/rl-publish/rl)\n'
+    printf 'skip scaffold (no contract-3 rl; install a launcher release or set ROOK_ROOT)\n'
   fi
 fi
 

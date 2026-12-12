@@ -23,7 +23,7 @@ Do not load all skills at once. Each `SKILL.md` names the next skill at the bott
 
 | Name | Scope |
 |---|---|
-| `rook-orientation` | Platform map, source-only setup, reuse and friction rules, routing |
+| `rook-orientation` | Platform map, launcher setup, reuse and friction rules, routing |
 | `rook-module-design` | Level decision, contribution seams, design review |
 | `rook-game-integration` | Manifest, `IGameStatus`, targets, commands, plan/launch, tests, package |
 | `rook-content-mods` | Content list/plan/apply/edit/update, loaders, family packs, saves, backup, diagnostics, captures |

@@ -1,9 +1,8 @@
 # Signing and trust
 
-This reference describes the **only supported source contract-3 line**. The withdrawn `1.0.0`
-artifact supported signature versions 1 and 2 and refused version 3; do not target it. Source of
-truth: `rook/src/Re.Modules/ModuleTrust.cs`, `rook/scripts/sign-module.sh`,
-`rook/docs/module-sdk.md`.
+This reference describes the contract-3 signature model. Source of truth:
+`rook/src/Re.Modules/ModuleTrust.cs`, `rook/docs/module-sdk.md`. `rl module pack` applies the same
+canonical payload natively.
 
 ## What a signature covers
 

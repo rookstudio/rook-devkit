@@ -44,15 +44,19 @@ replace the pack deliberately; do not ship both. See the hybrid note in `referen
 ## 2. Scaffold
 
 ```bash
-./tools/rook new-game Acme.Game --source /path/to/rookstudio/ws/rook --output ~/src
+rl module new Acme.Game --output ~/src
 ```
 
-Rook has no supported public release; the `1.0.0` artifact was withdrawn. Always scaffold against
-a source checkout and its built `artifacts/rl-publish/rl`. The tool runs the official scaffold with
-a local contracts project; the generator emits schema 3 with `contributes.games`, a command root
-derived from the module id and an inferred `Re.Module.Testing` host test. The devkit adds
-`Re.Module.Sdk`, the display name, `GAME-BRIEF.md` and `ROOK-FRICTION.md`, then runs the tests. If
-you run `rl module new` directly, pass `--contracts-project`; read `docs/COMPATIBILITY.md`.
+The launcher writes the project from the published SDK shape: schema 3 with `contributes.games`,
+a command root derived from the module id, generated conformance tests and a README. The optional
+devkit wrapper adds `GAME-BRIEF.md` and `ROOK-FRICTION.md`:
+
+```bash
+./tools/rook new-game Acme.Game --output ~/src
+```
+
+No source checkout is required. Platform contributors can pass `--source <rook-checkout>` for local
+project references; external authors should use the launcher release.
 
 Recommended layout in `rook-games`:
 

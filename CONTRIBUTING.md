@@ -11,17 +11,17 @@ wrong path wastes more time than an agent with no skill at all.
 | Thin tools that compose Rook's own commands | A second launcher, installer or registry implementation |
 | Verified compatibility facts with paths and commands | Guesses about planned APIs |
 | Task briefs, review checklists and persona prompts | Marketing copy without a runnable path |
-| Simulation reports and upstream findings | A changelog of every edit |
+| Local friction entries and current compatibility facts | A changelog of every edit |
 
 ## Changing a skill
 
-1. Find the source of truth in a sibling checkout. Quote paths and signatures, not prose.
+1. Find the source of truth in the launcher or a sibling checkout. Quote paths and signatures, not prose.
 2. Edit the smallest file that owns the fact: `SKILL.md` for a decision, `references/` for a table.
 3. Keep the trigger description specific. It is the only text an agent may see before loading the
    skill.
 4. Run `./tests/check.sh` and the manual smoke for the affected tool.
-5. If the change encodes a workaround, add or update `docs/UPSTREAM-FINDINGS.md` and give the
-   workaround a removal condition.
+5. If the change encodes a workaround, record the missing seam in the friction log and name the
+   condition that removes the workaround.
 
 ## Adding a skill
 
@@ -45,8 +45,9 @@ Rules:
 ## Changing a tool
 
 - Bash 4+, `set -euo pipefail`, quoted expansions, and no GNU-only flags in devkit-owned code.
-- Cross-platform file work goes through `tools/lib/manifest_check.py` and `tools/lib/archive.py`;
-  do not reintroduce `jq`, GNU `tar`, `sha256sum` or `sed -i` into the devkit path.
+- Authoring checks and packaging belong to `rl module check`, `rl module verify` and `rl module pack`.
+  Do not reintroduce a devkit manifest mirror, `jq`, GNU `tar`, `sha256sum` or `sed -i` in the
+  devkit path.
 - Windows is supported through `tools/rook.ps1` and Git for Windows. The wrapper must keep using
   the Bash implementation; do not fork the commands into PowerShell.
 - Every command supports `--help`; mutating commands support a dry run where practical.
@@ -63,16 +64,17 @@ Rules:
 - every shell file parses with `bash -n`, and ShellCheck runs when installed;
 - `tools/rook doctor --json` is valid JSON;
 - `tools/rook install-skills` into a temporary directory produces the expected skill count;
-- a source-mode `new-game` scaffold builds and its manifest passes the devkit verifier.
+- a `new-game` scaffold builds and passes `rl module check --tests --load` when a contract-3 `rl`
+  is available.
 
-The source-mode check needs a Rook checkout. Set `ROOK_ROOT` or pass `--root`; without one, the
-check reports a skip with the reason instead of failing.
+The scaffold check needs a contract-3 launcher. Set `ROOK_ROOT` to a source checkout or install a
+release; without one, the check reports a skip with the reason instead of failing.
 
-`ROOK_ROOT=../rook ./tests/platform.sh` is the public-path gate. It needs a built
-`artifacts/rl-publish/rl` (or `rl.exe`), a sibling `rook-core`, `openssl` and `jq` (the official
-provenance script uses jq); it generates modules, runs their tests, probes `--load`, signs an
-archive, verifies it under pinned trust, installs it into a clean root and executes the generated
-command. The nightly `platform` workflow runs the same script on Linux.
+`ROOK_ROOT=../rook ./tests/platform.sh` is the source-path gate. It needs a built
+`artifacts/rl-publish/rl` (or `rl.exe`) and a sibling `rook-core`; it generates modules, runs their
+tests, probes `--load`, packs and signs with native `rl`, verifies under pinned trust, installs into
+a clean root and executes the generated command. The nightly `platform` workflow runs the same
+script on Linux.
 
 Windows CI runs `tests/windows.ps1` under PowerShell with Git for Windows. It proves the wrapper,
 path conversion, `doctor --json`, friction, `brief`, `install-skills`, the `--release` refusal and

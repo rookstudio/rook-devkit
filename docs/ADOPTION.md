@@ -8,12 +8,12 @@ the signals that tell us where it breaks.
 
 | Stage | Person | What they need | Devkit artifact |
 |---|---|---|---|
-| Discover | A user looking for a launcher | A source build and a clear no-release warning; no fake install step | `rook/docs/install.md` and `STATUS.md`; not this repo |
+| Discover | A user looking for a launcher | A current launcher release and status page | `rook/docs/install.md` and `STATUS.md`; not this repo |
 | Try | A developer with an idea | One command that says whether the machine and host line are usable | `tools/rook doctor`, `bootstrap` |
-| First module | A passerby | A buildable scaffold, a running command, a next step | `new-game`, generated brief, local run line |
+| First module | A passerby | A buildable scaffold, a running command, a next step | `rl module new`, `rl module check`, generated brief |
 | Real integration | An agentic developer | Contracts, decision tables, exact seams, acceptance tests | nine skills and references |
-| Ship | A maintainer | Packaging, signing, registry, trust, a verify that does not execute | `package`, `verify`, packaging skill |
-| Support | Anyone | One reproducible check, typed codes, a place to record a platform gap | `troubleshooting`, support triage, upstream findings |
+| Ship | A maintainer | Packaging, signing, registry, trust, a verify that does not execute | `rl module pack`, `rl module verify`, packaging skill |
+| Support | Anyone | One reproducible check, typed codes, a place to record a platform gap | `troubleshooting`, support triage, friction log |
 | Contribute back | A module author | A clear path from a workaround to a guard | `ROOK-FRICTION.md`, `tools/rook friction`, platform-contrib skill |
 
 The loop is deliberately ordered by cost: the first command is seconds, the first module is
@@ -40,17 +40,17 @@ minutes, the first package is an hour, and a platform change is a deliberate dec
 
 | Persona | Likely first failure | Guard |
 |---|---|---|
-| Passerby | `--source` points at the workspace, not the checkout; no way to run without installing | `new-game` validates the checkout; brief and output print the `RL_MODULES` run line |
+| Passerby | Cannot tell whether the launcher or SDK is current | `doctor` reports the launcher line; `rl module check` reports build/ABI/test failures before packaging |
 | Agentic | Builds a compiled module for a pack-eligible game; claims store capabilities it does not own | pack stop gate, ownership table, status-contract assertions |
-| Traditional | Treats a local withdrawn `rl 1.0.0` as a supported release; mixes capabilities | source-only compatibility, doctor warning, absolute-path installer |
+| Traditional | Mixes a stale launcher with a newer SDK package | `doctor` reports the launcher line; `rl module check` refuses an ABI mismatch |
 | Maintainer | Accepts shape checks as behavior proof; misses a secret in facts or a fake instance | status assertions, review checklist, maintainer persona |
 
 ## Community path
 
 A community module can be built, signed, self-hosted and installed today:
 
-1. Build and test with source mode.
-2. Sign with the publisher's own P-256 key (version 3 for pinned trust).
+1. Create and check with the current launcher.
+2. Sign with the publisher's own P-256 key (version 3 for pinned trust) through `rl module pack`.
 3. Host a child registry and packages over HTTPS.
 4. Publish a root index (or point users at the child) and tell users the trust anchor.
 5. Optionally publish a signed revocation document.
@@ -65,12 +65,11 @@ These are the measurements that tell us the loop works. They are cheap to collec
 simulation runs; they are not vanity metrics.
 
 - Time from clone to a working `rl <game> status`.
-- Fraction of `new-game` scaffolds whose generated test passes on the first run.
+- Fraction of `rl module new` scaffolds whose generated test passes on the first run.
 - Fraction of agent-built modules that pass conformance without a manual registration fix.
 - Fraction of modules that reach `rl module verify` under the claimed trust mode.
 - Number of repeated support questions that become a devkit skill edit or a friction entry.
 - Number of repeated `ROOK-FRICTION.md` seams that become a platform primitive.
-- Number of upstream findings with a landed fix and a removed workaround.
 
 ## Keeping the loop honest
 

@@ -22,7 +22,7 @@ Thunderstore community, has one install, supports offline profiles, and launches
 - Do not edit the platform repositories or the devkit.
 - Write only under `/tmp/astro-colony`.
 - Do not invent a type, member or CLI flag. If a skill claims one, verify it in the checkout.
-- Use source mode if a checkout is available.
+- Use the installed launcher. Do not clone the Rook source tree.
 - Do not claim a live Steam run.
 
 ## Report

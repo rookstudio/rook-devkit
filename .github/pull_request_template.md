@@ -9,7 +9,7 @@ What fact or path changed, and why.
 - [ ] Windows path changed: `./tests/windows.ps1` passes under PowerShell with Git for Windows.
 - [ ] Skill paths and commands were checked against a checkout, not guessed.
 - [ ] `docs/COMPATIBILITY.md` and the affected skill changed together when a contract moved.
-- [ ] A workaround has a removal condition in `docs/UPSTREAM-FINDINGS.md`.
+- [ ] New authoring behavior is proved by `rl module check` / `rl module pack` and the platform smoke.
 
 ## Risks
 

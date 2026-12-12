@@ -22,12 +22,12 @@ imply the next one. Report the exact command and result, not "tests pass".
 ./tools/rook doctor
 ```
 
-A contract mismatch, a missing `0.1.0-pre` package or a contract-2 installed module set makes the
-rest of the ladder meaningless. Use a clean module root for source-mode commands:
+A contract mismatch, a missing SDK package or a contract-2 installed module set makes the rest of
+the ladder meaningless. Use a clean module root:
 
 ```bash
-mkdir -p /tmp/rook-empty-modules
-RL_MODULES=/tmp/rook-empty-modules <rook>/artifacts/rl-publish/rl status
+clean=$(mktemp -d)
+RL_MODULES="$clean" rl status
 ```
 
 ## 1. Conformance
@@ -159,16 +159,13 @@ rl module verify ~/src/Acme.Game/publish
 rl module verify ./artifacts/modules/acme-0.1.0.tar.gz
 ```
 
-`tools/rook verify` checks the manifest and project shape, runs the test project when present, and
-calls `rl module verify` only when it can find a built assembly (the module dir, `publish/`, or
-`bin/`). `rl module verify` does not load the assembly; it proves the manifest, digest, signature,
-files and declared `after` dependencies. Its result says
-`Validation: trust-only passed (... no assembly loaded)` and prints the `module install` command that
-proves entry, registration and commands. Add `--load` to stage the package in a temporary root and
-run the production loader; that proves the entry and `Register` without installing, but executes
-module code. Without `--load`, a wrong `entry` passes `verify` and fails `install`. That is why host
-conformance comes first. Rook has no supported public release; the built contract-3 launcher is the
-only verifier that can run `--load`. A local older `rl` is a withdrawn artifact, not a target.
+`rl module check <source> --tests` builds the project, runs its tests and checks the entry and
+dependency ABI. `rl module verify <package>` is trust-only; it proves the manifest, digest,
+signature, files and declared `after` dependencies. Add `--load` to either command to stage the
+package in a temporary root and run the production loader; that proves entry and `Register` without
+installing, but executes module code. Without `--load`, a wrong `entry` passes `verify` and fails
+`install`. That is why host conformance comes first. Use `tools/rook check`/`verify` only as thin
+wrappers; they add no validator.
 
 For trust modes:
 

@@ -2,10 +2,10 @@ blank_issues_enabled: true
 contact_links:
   - name: Module author onboarding
     url: https://github.com/rookstudio/rook-devkit/blob/main/docs/ONBOARDING.md
-    about: Source checkout, Windows/Git Bash, first module and verification.
-  - name: Compatibility and source-only status
+    about: Installed launcher, Windows/Git Bash, first module and verification.
+  - name: Compatibility and contracts
     url: https://github.com/rookstudio/rook-devkit/blob/main/docs/COMPATIBILITY.md
-    about: The supported contract-3 source line and the withdrawn 1.0.0 artifact.
+    about: The contract-3 authoring commands, manifest rules and trust modes.
   - name: Security report
     url: https://github.com/rookstudio/rook-devkit/security/policy
     about: Report a vulnerability privately; never open a public issue with secrets.

@@ -12,7 +12,8 @@ while [[ $# -gt 0 ]]; do
 Usage: tools/rook doctor [--root ROOK_ROOT] [--json]
 
 Checks the host toolchain, source contract line, SDK package availability, and
-legacy installed artifacts. Rook has no supported public release.
+the current launcher release. A source checkout is optional and only needed for
+platform work.
 EOF
       exit 0 ;;
     *) die "Unknown doctor option '$1'." ;;
@@ -81,8 +82,8 @@ if [[ -n "$rook_root" ]]; then
   add_check PASS "rook checkout" "$rook_root" ""
   add_check PASS "source contract" "ModuleContract.Version=$source_contract, package=$source_package" ""
 else
-  add_check WARN "rook checkout" "not found" \
-    "Rook has no supported public release. Clone rook + rook-core, build artifacts/rl-publish/rl, then pass --root or set ROOK_ROOT."
+  add_check INFO "rook checkout" "not found" \
+    "Optional for module work; platform contributors can pass --root or set ROOK_ROOT."
 fi
 
 installed_rl=""
@@ -92,8 +93,8 @@ if installed_command="$(find_installed_rl)"; then
   installed_line="$(run_soft 15 "$installed_command" --version | head -1)"
   installed_contract="$(sed -n 's/.*module contract \([0-9][0-9]*\).*/\1/p' <<<"$installed_line" | head -1)"
   if [[ "$installed_contract" == "2" ]]; then
-    add_check WARN "installed rl" "$installed_rl -> ${installed_line:-no version}; withdrawn 1.0.0 line" \
-      "Do not target this artifact. Build the source launcher at <rook>/artifacts/rl-publish/rl."
+    add_check WARN "installed rl" "$installed_rl -> ${installed_line:-no version}; unsupported contract 2" \
+      "Install the current Rook release; a contract-2 launcher is not a module target."
   else
     add_check PASS "installed rl" "$installed_rl -> ${installed_line:-no version}" ""
   fi
@@ -110,6 +111,10 @@ if [[ -n "$built_rl" ]]; then
   add_check PASS "built rl" "$built_rl -> ${built_line:-no version}" ""
 elif [[ -n "$rook_root" ]]; then
   add_check WARN "built rl" "no artifacts/rl-publish/rl or rl.exe"     "Build the launcher, e.g. ./gate.sh --app-only."
+fi
+if [[ -z "$built_rl" && "$installed_contract" != "3" ]]; then
+  add_check FAIL "contract-3 launcher" "no built source launcher and no installed contract-3 rl" \
+    "Install the current Rook launcher release, or build the checkout's artifacts/rl-publish/rl."
 fi
 
 # Contract line comparison.
@@ -138,8 +143,8 @@ sys.exit(0 if sys.argv[1] in versions else 1)
   then
     add_check PASS "nuget sdk" "Re.Module.Contracts $source_package is published" ""
   else
-    add_check INFO "nuget sdk" "Re.Module.Contracts $source_package is source-only, not on nuget.org" \
-      "There is no supported release. Use a checkout; external package consumers wait for a new SDK release."
+    add_check INFO "nuget sdk" "Re.Module.Contracts $source_package is not on nuget.org" \
+      "Use the released SDK package when it is published; the checkout feed is only for source work."
   fi
 fi
 
@@ -181,7 +186,7 @@ PY
   if (( mod_skew > 0 )); then
     add_check INFO "installed modules" \
       "$mod_skew of $mod_total are from another host line: $mod_ids" \
-      "Expected with a withdrawn legacy install; use RL_MODULES with an empty directory for quiet source commands."
+      "Use a launcher release that matches the module line, or RL_MODULES with an empty directory for quiet source commands."
   elif [[ -n "$source_contract" ]]; then
     add_check PASS "installed modules" "$mod_total module(s) in $mods_root match the source line" ""
   else
@@ -251,7 +256,7 @@ else
   done
   printf '\n%d warning(s), %d failure(s)\n' "$warnings" "$failures"
   if [[ -n "$source_contract" && -n "${installed_contract:-}" && "$source_contract" != "$installed_contract" ]]; then
-    printf 'source mode: use %s for commands, not the installed rl.\n' \
+    printf 'platform work: use %s for source commands.\n' \
       "${built_rl:-<rook>/artifacts/rl-publish/rl}"
   fi
 fi

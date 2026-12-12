@@ -14,7 +14,8 @@ Two signed documents and one package layout. Source: `rook/src/Re.Modules/Module
   data files            # only what the module owns
 ```
 
-The archive is `<id>-<version>.tar.gz`, deterministic (sorted, `mtime 0`, numeric owner), with the
+The archive is `<id>-<version>.tar.gz`, structurally reproducible (sorted, `mtime 0`, numeric owner; an
+ECDSA signature is randomized), with the
 module directory at its root. It contains no host-owned assembly, PDB/XML, native Skia/SQLite asset,
 private key or machine path.
 

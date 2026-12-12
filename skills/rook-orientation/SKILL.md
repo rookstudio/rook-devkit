@@ -1,6 +1,6 @@
 ---
 name: rook-orientation
-description: Start here for any Rook task. Identifies the owning repository, establishes the source checkout, states the platform's reuse and friction rules, and routes to the right development skill.
+description: Start here for any Rook task. Identifies the owning repository, establishes the launcher, states the platform's reuse and friction rules, and routes to the right development skill.
 ---
 
 # Rook orientation
@@ -14,23 +14,19 @@ of them.
 
 ```bash
 ./tools/rook doctor
-
-# The only supported host is the source build.
-<rook>/artifacts/rl-publish/rl --version
-# rl 0.1.0-pre (module contract 3; contracts 3.0.0)
+rl --version
+# rl <version> (module contract 3; contracts 3.0.0)
 ```
 
-Rook has **no supported public release**. The `1.0.0` artifact was withdrawn as a premature
-development snapshot; a local `rl 1.0.0` may still exist and must not be targeted. Build the source
-launcher from a checkout. A module built for contract 2 is refused by a contract-3 host before its
-type is constructed (`MODULE_ABI_MISMATCH`); there is no negotiation. Read
-`docs/COMPATIBILITY.md`.
+Module work uses the installed launcher release; a source checkout is only for platform work. A
+module built for another contract major is refused by the loader before its type is constructed
+(`MODULE_ABI_MISMATCH`); there is no negotiation. Read `docs/COMPATIBILITY.md`.
 
-If the user module root contains withdrawn contract-2 modules, run commands with a clean root:
+For a clean smoke root, run commands with an empty module root:
 
 ```bash
-mkdir -p /tmp/rook-empty-modules
-RL_MODULES=/tmp/rook-empty-modules <rook>/artifacts/rl-publish/rl status
+clean=$(mktemp -d)
+RL_MODULES="$clean" rl status
 ```
 
 ## 2. Find the owning repository
@@ -109,19 +105,20 @@ personal paths before sharing it; a repeated workaround is platform evidence, no
 ## 5. Current contract facts
 
 - `ModuleContract.Version` is `3`.
-- `Re.Module.Contracts` / `Re.Module.Sdk`: package `0.1.0-pre`, assembly `3.0.0.0`.
+- `Re.Module.Contracts` / `Re.Module.Sdk`: the launcher's published package line, assembly `3.0.0.0`.
 - Manifest schema 3 is current; schema 1/2 still load. Unknown fields are rejected.
 - A game manifest declares `kind: "game"` and schema 3 `contributes.games`; the loader compares
   declared ids with `AddGame` exactly.
 - Command ids are `re.product/<root>.<path>`; the root must equal a `ModuleCommandGroup.Name`.
 - Account/share/game contributions apply only after the whole module load succeeds.
-- `Re.Module.Testing` is project-reference only; it is not a NuGet package and not a sandbox.
+- `Re.Module.Testing` is the optional host-test package for module authors; it is not a sandbox.
 
 ## 6. The shortest useful verification
 
 ```bash
-dotnet test <module tests>           # conformance + host journey
-./tools/rook verify <module> --tests # manifest + project shape + tests
+rl module check <module> --tests     # manifest, build, tests, ABI
+rl module check <module> --tests --load
+rl module pack <module>              # package gate
 <owning repo>/gate.sh                # only after the last edit, at the join
 ```
 

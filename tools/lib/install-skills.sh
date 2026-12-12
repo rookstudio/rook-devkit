@@ -147,8 +147,8 @@ This repository uses Rook. Before changing a module, game integration or platfor
 
 1. Read the Rook skills installed at \`$display_skills\`.
 2. Start with \`rook-orientation/SKILL.md\`, then \`rook-module-design/SKILL.md\`.
-3. Run \`$command doctor\` before building. Rook has no supported public release;
-   build the source launcher and scaffold with \`--source\`.
+3. Run \`$command doctor\` before building. Module work uses the installed launcher
+   release; a source checkout is only for platform contributors.
 4. Reuse an existing platform seam before adding a mechanism. Record a missing/awkward seam in
    \`ROOK-FRICTION.md\` with \`$command friction add\`; the file is local, never uploaded.
 5. Verify with the module's tests and \`$command verify\`; never claim a live path from a unit test.

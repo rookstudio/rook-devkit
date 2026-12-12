@@ -25,12 +25,12 @@ Record:
 - the module's verification evidence (`unsigned`, `digest-only`, `signed`);
 - whether the module is loaded and each plugin's state.
 
-If a source build prints contract errors or feels slow, use a clean root. The source loader now
-refuses an old ABI before snapshotting, so this is for quiet output, not to escape a hang:
+If the launcher prints contract errors or feels slow, use a clean root. The loader refuses an old
+ABI before snapshotting, so this is for quiet output, not to escape a hang:
 
 ```bash
-mkdir -p /tmp/rook-empty-modules
-RL_MODULES=/tmp/rook-empty-modules <rook>/artifacts/rl-publish/rl status
+clean=$(mktemp -d)
+RL_MODULES="$clean" rl status
 ```
 
 ## 1. Triage tree
@@ -38,8 +38,8 @@ RL_MODULES=/tmp/rook-empty-modules <rook>/artifacts/rl-publish/rl status
 ### The launcher does not start or a command hangs
 
 1. Contract skew: installed modules from another host line. `doctor` reports it and the loader
-   names each `MODULE_ABI_MISMATCH`; use `RL_MODULES` with a clean directory for the source line. A
-   true hang after the ABI refusal is a different fault, not the old stall.
+   names each `MODULE_ABI_MISMATCH`; use `RL_MODULES` with a clean directory. A true hang after the
+   ABI refusal is a different fault, not the old stall.
 2. Broken profile/state: `--root <temp>` starts a clean profile; if it works, the product state is
    the issue (backup it, do not delete it yet).
 3. Daemon: `rl daemon status`; a stale socket/token under `${XDG_RUNTIME_DIR}/rook` is runtime state
@@ -168,7 +168,7 @@ If the correct path is blocked by the platform:
 - capture the command, output, host version, module version and contract;
 - append a local `ROOK-FRICTION.md` entry with the missing/awkward seam and workaround:
   `./tools/rook friction add "..." --area ... --observed "..." --seam "..."`;
-- add a devkit `docs/UPSTREAM-FINDINGS.md` entry if it affects authors;
+- add a friction entry if it affects module authors;
 - a maintainer turns the local entry into `rook/workspace/friction/ledger/` with symptom, cause,
   resolution and guard;
 - do not hide it with a silent fallback or a wider retry.

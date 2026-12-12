@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Public-platform smoke: build a real source checkout, scaffold with and without flags, test,
+# Source-platform smoke: build a real source checkout, scaffold with and without flags, test,
 # verify with the production loader, sign, verify under pinned trust, install and execute.
 #
 # Needs ROOK_ROOT (a rook checkout with artifacts/rl-publish/rl) and a sibling rook-core.
@@ -26,11 +26,12 @@ fi
 }
 export ROOK_ROOT="$rook_root" ROOK_CORE_ROOT="$core_root"
 
-rl="$(find_built_rl "$rook_root" || true)"
+rl="${RL_BINARY:-$(find_built_rl "$rook_root" || true)}"
 [[ -n "$rl" && -f "$rl" ]] || {
   printf 'platform: missing artifacts/rl-publish/rl (or rl.exe); build the checkout first\n' >&2
   exit 2
 }
+export RL_BINARY="$rl"
 line="$("$rl" --version 2>/dev/null | head -1)"
 case "$line" in
   *"module contract 3"*) ;;

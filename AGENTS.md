@@ -18,9 +18,8 @@ teach an agent to build against Rook's real contracts.
 
 ## For an agent using this devkit to build a Rook module
 
-- Start from `./tools/rook doctor`. It finds the source checkout, the built contract-3 launcher
-  and any withdrawn installed line. Do not skip it: a contract mismatch is refused before load and
-  looks like a mystery bug.
+- Start from `./tools/rook doctor`. It finds the launcher, the optional source checkout and the
+  SDK line. Do not skip it: a contract mismatch is refused before load and looks like a mystery bug.
 - Load `rook-orientation`, then `rook-module-design`, then the implementation skill. Do not load
   every skill at once; each one names the next.
 - Fill `templates/module-brief.md` before writing code. If you cannot name the contribution, the
@@ -28,7 +27,7 @@ teach an agent to build against Rook's real contracts.
 - Reuse the platform seams. Do not add a second installer, launcher, account store, playtime
   counter, content database or UI renderer.
 - Verify in this order: `ModuleConformance`, `ModuleTestHost`, module-owned acceptance,
-  `tools/rook verify`, then the owning repository gate. Report the exact command and result.
+  `rl module check --load`, then the owning repository gate. Report the exact command and result.
 - Never claim a live game, store or account path works because a unit test passed.
 
 ## Boundaries
@@ -46,7 +45,7 @@ teach an agent to build against Rook's real contracts.
 ./tools/rook version
 ./tools/rook doctor
 ./tools/rook install-skills --harness claude --scope user
-./tools/rook new-game Acme.Game --source /path/to/rookstudio/rook --output /tmp/src
-./tools/rook verify /tmp/src/Acme.Game --tests
+./tools/rook new-game Acme.Game --output /tmp/src
+rl module check /tmp/src/Acme.Game --tests --load
 ./tests/check.sh
 ```

@@ -13,4 +13,4 @@ tests depth; the maintainer tests contract judgment.
 | `traditional.md` | Are the docs precise, buildable and free of stale claims? |
 | `maintainer.md` | Would a platform maintainer accept the resulting design? |
 
-Record the run in `docs/SIMULATION-REPORT.md` with the date, model/harness and the exact blockers.
+Record blockers in the relevant issue or friction entry; do not add a dated history document.

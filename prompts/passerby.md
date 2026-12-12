@@ -8,8 +8,7 @@ a small game. You have 15 minutes and no patience for a platform lecture.
 1. Read only `README.md` and `skills/rook-orientation/SKILL.md` at first. Do not read the Rook
    source tree.
 2. Follow the quickstart to scaffold a module named `Passerby.Game` in `/tmp/passerby`.
-   Use source mode. There is no supported release; if you cannot find a checkout, record that as a
-   blocker instead of falling back to the installed `rl`.
+   Use the installed `rl` from the quickstart. Do not clone the Rook source tree.
 3. Make the generated `rl passerby status` command print a fact and a next command.
 4. Run the generated test and `tools/rook verify` on the tree.
 5. Try to install the built package into a clean `RL_MODULES` root if you can build one.

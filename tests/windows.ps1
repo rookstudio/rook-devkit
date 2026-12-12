@@ -51,11 +51,6 @@ try {
         throw "install-skills did not create rook-orientation"
     }
 
-    & $rook new-game Bad.Release --release
-    if ($LASTEXITCODE -eq 0) {
-        throw "new-game --release unexpectedly succeeded"
-    }
-
     & $rook verify --help
     Assert-Exit "verify --help"
 }

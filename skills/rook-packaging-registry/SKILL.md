@@ -8,8 +8,10 @@ description: Package, sign, verify and publish a Rook module. Covers manifest ru
 A module is not shipped until its manifest, files, signature and registry entry agree. This skill
 turns a built module into a package a user can install under the trust mode you claim.
 
-There is **no `rl module pack` command**. Packaging is publish + strip + sign + deterministic tar,
-or the repository scripts that do exactly that.
+`rl module pack` is the authoring pipeline: publish, strip host-owned assemblies, write
+`provenance.json`, sign version 3, verify the staged package and write an archive with stable
+ordering and timestamps. The
+official repository scripts remain for CI, but an external author uses the launcher command.
 
 ## 1. Manifest review
 
@@ -31,33 +33,25 @@ are in [`references/manifest-schema.md`](references/manifest-schema.md).
 
 ## 2. Build the package
 
-The canonical pipeline (from `rook-modules/scripts/package-module.sh` and
-`rook-games/scripts/package-game-module.sh`):
-
 ```bash
-dotnet publish <project> \
-  --configuration Release --self-contained false \
-  -p:DebugType=None -p:DebugSymbols=false \
-  -p:ModuleVersion="<manifest version>" \
-  --output <stage>/modules/<id> \
-  --nologo \
-  --runtime <host-rid>         # win-x64, linux-x64 or osx-arm64; omit for --portable
+# Publish for the host RID, strip, sign, verify and archive.
+rl module pack <module-dir> --key <private.pem>
 
-# 1. strip host-owned assemblies and native assets
-<rook>/scripts/check-module-provenance.sh --strip <stage>/modules/<id>
+# Cross-publish, or omit the RID for a portable build.
+rl module pack <module-dir> --rid win-x64 --key <private.pem>
+rl module pack <module-dir> --portable --key <private.pem>
 
-# 2. sign with your publisher key (version 3 default)
-RL_MODULE_SIGNING_KEY=<private.pem> \
-  <rook>/scripts/sign-module.sh <stage>/modules/<id> [private.pem]
+# Re-pack an already published directory without invoking dotnet publish.
+rl module pack --from-publish <stage>/modules/<id> --key <private.pem>
 
-# 3. deterministic archive (works on Linux, macOS and Git Bash)
-python3 <devkit>/tools/lib/archive.py create \
-  artifacts/modules/<id>-<version>.tar.gz <stage>/modules <id>
+# Write the archive somewhere else.
+rl module pack <module-dir> --output dist --key <private.pem>
 ```
 
-On Windows run the same pipeline through `tools\rook.ps1`; the devkit wrapper uses Git Bash and
-converts the paths. The official `package-module.sh` scripts remain authoritative for official
-repositories.
+`--key` falls back to `RL_MODULE_SIGNING_KEY`. The launcher verifies the staged package through the
+same trust audit before it writes the archive. It needs no checkout, `jq` or GNU tar. The official
+`package-module.sh` scripts remain for official repositories, but an external author should use the
+launcher command.
 
 Rules:
 
@@ -66,14 +60,14 @@ Rules:
   `Re.Module.Sdk`, `Re.Abi`, `Re.Accounts`, `Re.Application`, `Re.Host`, `Re.Kernel`, `Re.Product`,
   `Re.Platform.Local`, `Re.Cli*`, `Re.Modules`, `Re.Vocab.Core`, `Re.Contracts.*`, Respect,
   Spectre, Microsoft.Extensions, SkiaSharp, SQLite, native assets, PDB/XML) are stripped.
-- `check-module-provenance.sh` writes `provenance.json` and fails if a platform contract DLL remains.
+- `rl module pack` writes `provenance.json` and refuses to continue while a platform contract DLL remains.
 - Two modules that ship the same module-owned library must ship identical bytes.
 - The devkit chooses the host RID by default (`win-x64`, `linux-x64`, `osx-arm64` or `osx-x64`);
   pass `--rid` to cross-publish and `--portable` to omit `--runtime` for local or evaluator use.
 - `RL_REQUIRE_SIGNED_MODULES=1` refuses an unsigned release archive.
 
-`tools/rook package` wraps this pipeline when a Rook checkout is available. It never replaces the
-authoritative strip/sign scripts. Verify a signed archive with the publisher key:
+`tools/rook package` is a thin wrapper over `rl module pack`; it adds no packaging logic. Verify a
+signed archive with the publisher key:
 
 ```bash
 tools/rook verify artifacts/modules/<id>-<version>.tar.gz \
@@ -89,9 +83,8 @@ Trust modes:
 | `permissive` (default) | Nothing; a present digest/signature is still verified and fails closed on tamper |
 | `pinned` | `sha256`, `files[]`, `signatureVersion: 3`, a signature from an anchored key |
 
-There is no supported older release line. The `1.0.0` artifact was withdrawn; do not sign for it,
-and do not carry a contract-2 manifest into a source package. The pinned requirements above are the
-only supported release contract.
+The pinned requirements above are the only supported release contract. A contract-2 manifest is not
+a target; rebuild against the current SDK package.
 
 Signature versions:
 
@@ -105,12 +98,12 @@ Signature versions:
 The canonical text is exact UTF-8 with `\n`, permissions sorted. A single changed declaration or
 file requires a re-sign. The full payload is in [`references/signing.md`](references/signing.md).
 
-Use your own key for a community module:
+Use your own P-256 key for a community module:
 
 ```bash
 openssl ecparam -name prime256v1 -genkey -noout -out publisher-private.pem
 openssl ec -in publisher-private.pem -pubout -out publisher-public.pem
-<rook>/scripts/sign-module.sh <package-dir> publisher-private.pem
+rl module pack <module-dir> --key publisher-private.pem
 ```
 
 Verify before publishing:

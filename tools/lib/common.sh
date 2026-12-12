@@ -206,10 +206,14 @@ source_package_version() {
     "$root/src/Re.Module.Contracts/Re.Module.Contracts.csproj" 2>/dev/null | head -1
 }
 
-# Resolve the source launcher. An installed rl is deliberately not a fallback:
-# the withdrawn 1.0.0 artifact must not be treated as a supported host.
+# Resolve the module launcher: an explicit path, a source build, or a released
+# contract-3 rl on PATH. Contract-2 installs are not selected.
 resolve_rl() {
   local root="${1:-}" explicit="${2:-}"
+  if [[ -z "$explicit" && -n "${RL_BINARY:-}" ]]; then
+    [[ -f "$RL_BINARY" ]] || die "RL_BINARY '$RL_BINARY' does not exist."
+    printf '%s\n' "$RL_BINARY"; return 0
+  fi
   if [[ -n "$explicit" ]]; then
     [[ -f "$explicit" ]] || die "--rl '$explicit' does not exist."
     if [[ ! -x "$explicit" && "$explicit" != *.exe && "$explicit" != *.cmd && "$explicit" != *.bat ]]; then
@@ -219,6 +223,15 @@ resolve_rl() {
   fi
   if [[ -n "$root" ]]; then
     find_built_rl "$root" && return 0
+  fi
+  # A released launcher is the normal external case. Contract-2 installs are not
+  # selected.
+  if installed="$(find_installed_rl)"; then
+    line="$(run_soft 15 "$installed" --version | head -1)"
+    if [[ "$line" == *"module contract 3"* ]]; then
+      printf '%s\n' "$installed"
+      return 0
+    fi
   fi
   return 1
 }

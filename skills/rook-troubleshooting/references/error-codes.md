@@ -192,4 +192,4 @@ a warning.
 ## Reporting a missing code
 
 Add the observed code, the command, the module version and the expected action to
-`docs/UPSTREAM-FINDINGS.md`. A code that cannot name the fixing action is itself a defect.
+the module author guide or friction log. A code that cannot name the fixing action is itself a defect.
