@@ -25,7 +25,8 @@ import os,re,sys
 root=sys.argv[1]; errors=[]
 link=re.compile(r'\[[^\]]*\]\(([^)]+)\)')
 for base,dirs,files in os.walk(root):
-    dirs[:]=[d for d in dirs if d not in ('.git','bin','obj','artifacts')]
+    dirs[:]=[d for d in dirs if d not in ('.git','bin','obj','artifacts')
+             and not os.path.isdir(os.path.join(base,d,'.git'))]
     for name in files:
         if not name.endswith('.md'): continue
         path=os.path.join(base,name)
@@ -47,7 +48,7 @@ then okay "markdown links"; else bad "markdown links"; fi
 # 3. Shell syntax, and ShellCheck when installed.
 shell_files=()
 while IFS= read -r -d '' file; do shell_files+=("$file"); done \
-  < <(find . -type f \( -name '*.sh' -o -path './tools/rook' \) -not -path './.git/*' -print0)
+  < <(find . -name .git -prune -o -type f \( -name '*.sh' -o -path './tools/rook' \) -print0)
 syntax_ok=1
 for file in "${shell_files[@]}"; do
   bash -n "$file" || { bad "bash -n $file"; syntax_ok=0; }
