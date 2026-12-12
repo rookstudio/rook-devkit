@@ -37,6 +37,10 @@ case "$line" in
   *"module contract 3"*) ;;
   *) printf 'platform: this check needs a contract-3 binary, got: %s\n' "$line" >&2; exit 2 ;;
 esac
+if ! "$rl" --no-color module pack --help 2>&1 | grep -q 'rl module pack'; then
+  printf 'platform: this launcher has no `module pack`; update the rook checkout (native authoring is required)\n' >&2
+  exit 2
+fi
 
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/rook-platform.XXXXXX")"
 clean="$(mktemp -d "${TMPDIR:-/tmp}/rook-platform-modules.XXXXXX")"

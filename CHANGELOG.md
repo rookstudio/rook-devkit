@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.4
+
+- Make the platform smoke fail with a named error when the launcher predates `rl module pack` instead
+  of failing later on an unknown command.
+
 ## 0.4.3
 
 - Let the Windows smoke run on a bare runner without a launcher while still rejecting any other
