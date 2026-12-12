@@ -120,7 +120,7 @@ Read `skills/rook-platform-contrib/SKILL.md` before touching a contract. The sho
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `NU1102` / `NU1603` for `Re.Module.Contracts 0.1.0-pre` | The current SDK line is not on nuget.org | Use source mode project references or `rook/artifacts/sdk-feed`; see `docs/COMPATIBILITY.md`. |
+| `NU1102` / `NU1603` for `Re.Module.Contracts 0.1.0-pre` | The current SDK line is not on nuget.org | Run from a source checkout: the CLI auto-detects it. An external source author uses `rook/artifacts/sdk-feed`; see `docs/COMPATIBILITY.md`. |
 | Source CLI prints many `MODULE_ABI_MISMATCH` lines | Contract-2 modules in the user root; the source line refuses them in under a second now | `RL_MODULES=/tmp/rook-empty-modules ...` keeps the output quiet |
 | `MODULE_ABI_MISMATCH` | Module built for another contract major | Rebuild against the host's Contracts package; a rebuild is mandatory. |
 | `game.no-presence` | `kind: "game"` but no `AddGame` | Add the game status or change the manifest kind. |

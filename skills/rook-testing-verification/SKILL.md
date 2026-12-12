@@ -164,8 +164,10 @@ calls `rl module verify` only when it can find a built assembly (the module dir,
 `bin/`). `rl module verify` does not load the assembly; it proves the manifest, digest, signature,
 files and declared `after` dependencies. Its result says
 `Validation: trust-only passed (... no assembly loaded)` and prints the `module install` command that
-proves entry, registration and commands. A wrong `entry` still passes `verify` and fails `install`,
-which executes the loader. That is why host conformance comes first.
+proves entry, registration and commands. Add `--load` to stage the package in a temporary root and
+run the production loader; that proves the entry and `Register` without installing, but executes
+module code. Without `--load`, a wrong `entry` passes `verify` and fails `install`. That is why host
+conformance comes first.
 
 For trust modes:
 

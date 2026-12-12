@@ -2,20 +2,23 @@
 # tools/rook verify
 set -euo pipefail
 
-path=""; run_tests=0; json=0; explicit_rl=""; source_root=""
+path=""; run_tests=0; json=0; load=0; explicit_rl=""; source_root=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --tests) run_tests=1; shift ;;
     --json) json=1; shift ;;
+    --load) load=1; shift ;;
     --rl) explicit_rl="${2:-}"; shift 2 ;;
     --source|--root) source_root="${2:-}"; shift 2 ;;
     -h|--help)
       cat <<'EOF'
-Usage: tools/rook verify <dir|archive> [--tests] [--json] [--rl PATH] [--source ROOT]
+Usage: tools/rook verify <dir|archive> [--tests] [--load] [--json] [--rl PATH] [--source ROOT]
 
 Validates module.json, runs the module test project when requested, and calls
-`rl module verify` when a launcher and a built assembly are available.
+`rl module verify` when a launcher and a built assembly are available. --load asks
+that command to stage the package in a temporary root and prove entry/registration;
+that executes module code.
 EOF
       exit 0 ;;
     -*) die "Unknown verify option '$1'." ;;
@@ -162,7 +165,9 @@ if [[ -n "$rl" && -n "$verify_dir" ]]; then
   # from the root.
   clean_root="$(mktemp -d "${TMPDIR:-/tmp}/rook-verify-modules.XXXXXX")"
   set +e
-  verify_out="$(RL_MODULES="$clean_root" timeout 60 "$rl" module verify "$verify_dir" 2>&1)"
+  verify_args=(module verify "$verify_dir")
+  if (( load )); then verify_args+=(--load); fi
+  verify_out="$(RL_MODULES="$clean_root" timeout 60 "$rl" "${verify_args[@]}" 2>&1)"
   verify_status=$?
   set -e
   rm -rf "$clean_root"
@@ -175,9 +180,9 @@ fi
 
 if (( json )); then
   python3 - "$manifest" "$manifest_report" "$manifest_valid" "$manifest_id" \
-    "$test_status" "$verify_status" "$verify_ran" "${test_csproj:-}" <<'PY'
+    "$test_status" "$verify_status" "$verify_ran" "$load" "${test_csproj:-}" <<'PY'
 import json,sys
-manifest,report,valid,module_id,test_status,verify_status,verify_ran,test_project=sys.argv[1:]
+manifest,report,valid,module_id,test_status,verify_status,verify_ran,load,test_project=sys.argv[1:]
 data=json.loads(report)
 payload={
   "manifest":manifest,
@@ -187,7 +192,7 @@ payload={
   "warnings":data.get("warnings",[]),
   "fields":data.get("fields",{}),
   "tests":{"ran":bool(test_project),"project":test_project or None,"exitCode":int(test_status)},
-  "rlVerify":{"ran":verify_ran=="1","exitCode":int(verify_status)},
+  "rlVerify":{"ran":verify_ran=="1","load":load=="1","exitCode":int(verify_status)},
 }
 json.dump(payload,sys.stdout,indent=2); print()
 PY

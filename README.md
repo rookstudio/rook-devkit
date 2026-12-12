@@ -164,9 +164,10 @@ Building this devkit surfaced seven findings. The platform fixes in this change 
 scaffolder defects and the contract-skew stall; the rest are now explicit release or documentation
 conditions. Evidence and current status: [`docs/UPSTREAM-FINDINGS.md`](docs/UPSTREAM-FINDINGS.md).
 
-1. The contract-3 SDK packages (`0.1.0-pre`) are not on nuget.org. A source scaffold needs
-   `--contracts-project` or the local `artifacts/sdk-feed` until the SDK release lands. **Open,
-   release blocker.**
+1. The contract-3 SDK packages (`0.1.0-pre`) are not on nuget.org. A source CLI now detects its
+   checkout and uses project references, so an in-workspace scaffold works without flags; an
+   external author still needs the local `artifacts/sdk-feed` until the SDK release. **Open for
+   external authors, release blocker.**
 2. A contract-2 installed module set used to stall a contract-3 build for 40 s to minutes. The
    loader now refuses the entry PE reference before snapshotting; the same root answers in 481 ms.
    **Fixed.**
@@ -177,8 +178,9 @@ conditions. Evidence and current status: [`docs/UPSTREAM-FINDINGS.md`](docs/UPST
    metadata. **Documented;** `doctor` and the compatibility table are the guard.
 5. Absolute `--contracts-project` references were reported broken. They build from a temp
    directory; the original finding was wrong. **Retracted.**
-6. `rl module verify` does not load the assembly. Its output now says `trust-only passed` and
-   names the install step that proves entry and registration. **Mitigated.**
+6. `rl module verify` does not load the assembly by default. `--load` now stages the package in a
+   temporary root and runs the production loader; the default stays trust-only and prints the
+   install probe. **Fixed with an explicit opt-in.**
 7. The game guide's manifest was schema 1 while shipping games use schema 3. The guide and the CLI
    contract note are corrected; the sample/logo wording remains a content gap. **Partly fixed.**
 

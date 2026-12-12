@@ -56,7 +56,7 @@ fallback. Rebuilding against the matching Contracts package is the only fix.
 |---|---|---|
 | `rl --version` | `0.1.0-pre (module contract 3; contracts 3.0.0)` | `1.0.0 (module contract 2; contracts 2.0.0)` or another published line |
 | `module.json` generated | schema 3 with `contributes.games`, `minHostApi: 3`, package `0.1.0-pre` | schema 1, `minHostApi: 2`, package `1.0.0` |
-| Restore source | `0.1.0-pre` is **not on nuget.org**; use project references or the local feed | Package restores from nuget.org |
+| Restore source | Source CLI auto-detects its checkout and uses project references; an external source author uses the local feed. `0.1.0-pre` is **not on nuget.org** | Package restores from nuget.org |
 | Typical command | `./tools/rook new-game ... --source <rook-checkout>` | `./tools/rook new-game ... --release` |
 
 Without `--source`, the tool may auto-detect a sibling Rook checkout and use source mode; pass
@@ -69,11 +69,13 @@ display name. The `1.0.0` release host still refuses schema 3, so release mode l
 
 ### Option A: project references (in-workspace development)
 
-The generated csproj references `Re.Module.Contracts`, `Re.Abi` and `Re.Contracts.Commands` with
-relative paths computed from the module root; those paths build from a temp directory outside the
-workspace as well. `--contracts-project` also infers the sibling `Re.Module.Testing` host test.
-The devkit adds `Re.Module.Sdk` because a game normally needs host services, kernel sessions,
-`ProductPaths`/`IStore` or terminal UI; pass `--no-sdk` for a contract-only module.
+The source CLI detects its checkout from the launch directory and uses the local
+`Re.Module.Contracts`, `Re.Abi` and `Re.Contracts.Commands` projects automatically; `rl module new
+Acme.Game` works without flags inside the workspace. The generated paths are relative to the module
+root and build from a temp directory outside the workspace as well. The sibling
+`Re.Module.Testing` host test is inferred. The devkit adds `Re.Module.Sdk` because a game normally
+needs host services, kernel sessions, `ProductPaths`/`IStore` or terminal UI; pass `--no-sdk` for a
+contract-only module.
 
 ### Option B: local SDK feed (package-shaped testing)
 

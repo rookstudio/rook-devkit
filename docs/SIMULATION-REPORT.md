@@ -116,8 +116,9 @@ below were applied to the devkit; the raw reports are in
 - The source platform now emits schema 3 with `contributes.games`, infers the test host from
   `--contracts-project`, and refuses an old ABI before snapshotting. The earlier schema/refs/stall
   gaps are closed; see `docs/UPSTREAM-FINDINGS.md`.
-- The `0.1.0-pre` packages are still unpublished on nuget.org. Source mode uses project references
-  or the local feed; this is the remaining release blocker.
+- The `0.1.0-pre` packages are still unpublished on nuget.org. The source CLI auto-detects its
+  checkout, so an in-workspace scaffold uses project references without flags; an external author
+  still needs the local feed. This is the remaining release blocker.
 - The release `1.0.0` generator still emits schema 1; that is correct for a contract-2 host and is
   kept line-specific.
 - A second full persona pass is recommended after the next contract bump, not after every wording

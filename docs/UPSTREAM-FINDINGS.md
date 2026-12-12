@@ -4,8 +4,8 @@ Verified while building the devkit on 2026-12-12 against workspace `main`, then 
 platform fixes in this change. Each finding keeps the evidence and names the guard or the remaining
 release condition.
 
-Status: **F1 retracted, F3/F6 fixed, F5 partly fixed, F7 mitigated, F2 open as a release blocker,
-F4 documented.**
+Status: **F1 retracted, F3/F6/F7 fixed, F5 partly fixed, F4 documented, F2 open for external
+authors as a release blocker.**
 
 ## F1 - Absolute `--contracts-project` paths produce broken project references (retracted)
 
@@ -41,18 +41,21 @@ $ curl -s https://api.nuget.org/v3-flatcontainer/re.module.sdk/index.json
 {"versions":["1.0.0","1.1.0","2.0.0"]}
 ```
 
-The source line is `0.1.0-pre` with assembly `3.0.0.0`. A no-argument source scaffold references
-that version and fails restore with `NU1603` because `TreatWarningsAsErrors` promotes the warning.
+The source line is `0.1.0-pre` with assembly `3.0.0.0`. The source CLI now detects its checkout and
+uses local project references, so `rl module new` followed by `dotnet test` works without flags
+inside the workspace. An external author with no checkout still needs the local feed; a no-argument
+package scaffold would fail restore with `NU1603` because `TreatWarningsAsErrors` promotes the
+warning.
 
-**Impact.** `rl module new` followed by `dotnet test` still does not work for an external author
-without a checkout or a configured feed. The project-reference path and the local feed path work.
+**Impact.** The source-checkout hole is closed. The remaining external path is the SDK release.
 
-**Remaining fix.** Publish the contract-3 SDK from `sdk-release.yml`, or make a future source
-scaffold target a published version. This is a release decision, not a generator bug. Until then the
-scaffold accepts `--contracts-project` (inferred test host) and `--contracts-version` (local feed).
+**Remaining fix.** Publish the contract-3 SDK from `sdk-release.yml`, or make a future package
+scaffold target a published version. This is a release decision, not a generator bug. Until then an
+external source author uses the local feed with `--contracts-version`.
 
-**Devkit workaround.** `doctor` reports the gap; `new-game --source` passes `--contracts-project`;
-`docs/COMPATIBILITY.md` documents the local feed. Remove the workaround when the SDK release lands.
+**Devkit workaround.** `doctor` reports the gap; `new-game --source` passes an explicit contracts
+project; `docs/COMPATIBILITY.md` documents the local feed. The platform no longer needs the
+project-reference rewrite. Remove the feed workaround when the SDK release lands.
 
 ## F3 - A contract-2 installed module set stalls a contract-3 source build (fixed)
 
@@ -118,18 +121,25 @@ Guards: `tests/Re.Module.Sdk.Tests/ModuleTemplateTests.cs` and
 `scripts/check-module-template.sh` (asserts schema 3/catalog, builds, tests, verifies, installs and
 runs the command). The release `1.0.0` generator remains schema 1 by design.
 
-## F7 - `rl module verify` is not a build verifier (mitigated)
+## F7 - `rl module verify` is not a build verifier (fixed with an opt-in)
 
-The command is still trust-only, but its result no longer says a bare `passed`:
+`rl module verify` is trust-only by default and no longer says a bare `passed`:
 
 ```text
 Validation: trust-only passed (manifest, digest, signature, dependencies; no assembly loaded)
 Next:       rl module install "./publish" to prove entry, registration and commands
 ```
 
-The devkit still orders conformance and `ModuleTestHost` before package verification. A future
-`--load` flag would execute untrusted code before install; the current split is deliberate. This is a
-documentation and output fix, not a code defect.
+`--load` stages the package in a temporary module root and runs the production loader, proving the
+entry type and `Register` without installing:
+
+```text
+Validation: passed (trust checks plus temporary load; entry constructed and Register ran)
+Loaded:     yes (temporary root, then unloaded)
+```
+
+The opt-in is explicit because it executes module code. The devkit still orders conformance and
+`ModuleTestHost` before package verification; `--load` is the fallback when no test host is present.
 
 ## Reporting a new finding
 
