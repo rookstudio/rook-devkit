@@ -8,6 +8,7 @@
 | `rook-core/gate.sh` | ABI build/tests, approval baselines, contract locks |
 | `rook-games/gate.sh` | Every game build/test/package/registry; `--game <id>` for one corner |
 | `rook-modules/gate.sh` | Modules build/test/package, registry canonical parity, pack supply/index/feed checks, signatures |
+| `rook-registry/scripts/verify-packages.sh` | Native package gate: entry/archive agreement, manifest, ABI, provenance, host-owned files and publisher signature |
 | `rook/workspace/verify.sh` | Managed repo state, contract locks, friction register, downstream consumer build in seconds |
 | `rook/workspace/train.sh` | Every managed repository gate; nightly and release equivalent |
 

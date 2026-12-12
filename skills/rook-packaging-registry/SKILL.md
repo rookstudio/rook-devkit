@@ -169,16 +169,28 @@ registries/acme/
 }
 ```
 
-Build with the canonical Python builder from a rook-registry checkout:
+Run the native publication gate before the canonical builder:
+
+```bash
+rl module registry check registries/acme \
+  --trust-key keys/acme-public.pem
+```
+
+It reads every entry, hashes the exact archive, extracts it with the launcher limits, matches the
+manifest id/version/kind/host API and `after` edges, inspects every managed DLL for the contract
+major, rejects host-owned assemblies, PDB/XML files and unreferenced archives, verifies
+`provenance.json`, and requires a version-3 signature under the supplied key. It never loads
+module code. `--allow-unsigned` is only for a local draft.
+
+Then build:
 
 ```bash
 python3 scripts/build-registry.py --dir registries/acme --name "Acme games" \
   --package-base-url https://example.invalid/acme/
 ```
 
-The builder computes `package.sha256`, and signs with `--key` when given. The registry validates:
-id/version/kind/displayName/summary/url/sha256, semver versions, ranges, `kind: assets` has no
-dependencies, and no duplicate `id@version` with different digests across children.
+The builder computes `package.sha256`, and signs with `--key` when given. The builder validates the
+document fields; `rl module registry check` is the package-content gate.
 
 `source.json` carries publisher metadata (`id`, `displayName`, `publisher`, `tier`, `enabled`,
 `tags`, `homepage`). `tier` is `official` or `community`; the field is descriptive unless a root
@@ -222,6 +234,7 @@ a technical limit of the registry format.
 
 - [ ] Manifest schema/kind/version/id/catalog/entry/assembly are consistent.
 - [ ] `rl module verify` passes under the intended trust mode.
+- [ ] `rl module registry check` passes for every staged archive with the publisher key.
 - [ ] A clean `RL_MODULES` root installs the package and `rl module list --health` is healthy.
 - [ ] The game/extension appears in `rl status`/`rl module show` and its commands route.
 - [ ] The archive contains no host-owned DLL, PDB, XML or private key.

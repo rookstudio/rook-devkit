@@ -96,7 +96,7 @@ helper still uses the official `rook-registry` builder.
 | Piece | Purpose |
 |---|---|
 | `skills/` | Nine agent skills with decision trees, exact contract references, anti-patterns and verification. |
-| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`/`new-module`, `verify`, `package`, `registry`, `friction`, `brief`, `version`. Authoring commands delegate to `rl`. |
+| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`/`new-module`, `check`, `verify`, `package`, `registry` (including `registry verify`), `friction`, `brief`, `version`. Authoring and registry checks delegate to `rl`. |
 | `templates/` | Briefs and review/support checklists to fill before code. |
 | `prompts/` | Maintainer persona prompts for testing the guidance. |
 | `docs/` | Platform map, workflow, compatibility, onboarding, friction and release process. |

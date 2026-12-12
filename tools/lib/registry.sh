@@ -7,7 +7,7 @@ if [[ $# -gt 0 ]]; then shift; fi
 
 usage() {
   cat <<'EOF'
-Usage: tools/rook registry <init|add|build> [options]
+Usage: tools/rook registry <init|add|verify|build> [options]
 
   init DIR [--name NAME]
       Create DIR/modules and DIR/packages for a child registry.
@@ -18,14 +18,19 @@ Usage: tools/rook registry <init|add|build> [options]
                --homepage URL --source URL --depends ID=RANGE (repeatable)
                --optional --default --min-host-api N
 
+  verify DIR [--rl PATH] [--trust-key PEM] [--allow-unsigned]
+      Run the launcher's native publication gate over every modules/*.json entry and
+      package archive. Unsigned packages are refused unless --allow-unsigned is explicit.
+
   build DIR --rook-registry ROOT [options]
       Invoke the official canonical builder (rook-registry/scripts/build-registry.py).
       Options: --name NAME --key PRIVATE.pem --package-base-url URL
-               --expires-days N --out FILE
+               --expires-days N --out FILE --rl PATH --trust-key PEM
+               --allow-unsigned (local draft only)
 
-The devkit does not reimplement the registry canonical text or signature. Build
-uses the platform's own script; copy the resulting registry.json and packages
-directory to the same HTTPS host.
+The devkit does not reimplement the registry canonical text, signature, or package
+checks. Verify uses `rl module registry check`; build runs it before the official
+script. Copy the resulting registry.json and packages directory to the same host.
 EOF
   exit 0
 }
@@ -150,14 +155,57 @@ PY
   printf '  next    tools/rook registry build %s --rook-registry <checkout> --name "..." [--key ...]\n' "$registry"
 }
 
+resolve_verify_rl() {
+  local root explicit out
+  explicit="${1:-}"
+  root="$(find_rook_root "" 2>/dev/null || true)"
+  out="$(resolve_rl "$root" "$explicit" 2>/dev/null || true)"
+  [[ -n "$out" ]] || die "No contract-3 rl found. Install the launcher release, build a checkout, or pass --rl."
+  "$out" module registry check --help >/dev/null 2>&1 ||
+    die "$out does not provide 'module registry check'; use a current launcher build."
+  printf '%s\n' "$out"
+}
+
+cmd_verify() {
+  dir=""; explicit_rl=""; key=""; allow_unsigned=0
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --rl) explicit_rl="${2:-}"; shift 2 ;;
+      --trust-key) key="${2:-}"; shift 2 ;;
+      --allow-unsigned) allow_unsigned=1; shift ;;
+      -h|--help) usage ;;
+      -*) die "Unknown registry verify option '$1'." ;;
+      *) dir="$1"; shift ;;
+    esac
+  done
+  need_arg "$dir" "registry directory"
+  [[ -d "$dir/modules" ]] || die "'$dir' has no modules/ directory."
+  if [[ "$allow_unsigned" -eq 0 && -z "$key" ]]; then
+    die "Pass --trust-key PEM for a publication check, or --allow-unsigned for a local draft."
+  fi
+  rl="$(resolve_verify_rl "$explicit_rl")"
+  args=(--no-color module registry check "$dir")
+  if [[ "$allow_unsigned" -eq 1 ]]; then
+    args+=(--allow-unsigned)
+    [[ -z "$key" ]] || args+=(--trust-key "$key")
+  else
+    args+=(--trust-key "$key")
+  fi
+  "$rl" "${args[@]}"
+}
+
 cmd_build() {
   dir=""; rook_registry="${ROOK_REGISTRY:-}"; name="Rook community modules"
-  key=""; base_url=""; days="90"; out="registry.json"
+  key=""; base_url=""; days="90"; out="registry.json"; trust_key=""; allow_unsigned=0
+  explicit_rl=""
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --rook-registry) rook_registry="${2:-}"; shift 2 ;;
       --name) name="${2:-}"; shift 2 ;;
       --key) key="${2:-}"; shift 2 ;;
+      --rl) explicit_rl="${2:-}"; shift 2 ;;
+      --trust-key) trust_key="${2:-}"; shift 2 ;;
+      --allow-unsigned) allow_unsigned=1; shift ;;
       --package-base-url) base_url="${2:-}"; shift 2 ;;
       --expires-days) days="${2:-}"; shift 2 ;;
       --out) out="${2:-}"; shift 2 ;;
@@ -170,6 +218,19 @@ cmd_build() {
   need_arg "$rook_registry" "--rook-registry (or ROOK_REGISTRY)"
   builder="$rook_registry/scripts/build-registry.py"
   [[ -f "$builder" ]] || die "Missing $builder; point --rook-registry at a rook-registry checkout."
+  if [[ -z "$trust_key" && -f "$rook_registry/keys/official-module-public.pem" ]]; then
+    trust_key="$rook_registry/keys/official-module-public.pem"
+  fi
+  rl="$(resolve_verify_rl "$explicit_rl")"
+  check=(--no-color module registry check "$dir")
+  if [[ "$allow_unsigned" -eq 1 ]]; then
+    check+=(--allow-unsigned)
+    [[ -z "$trust_key" ]] || check+=(--trust-key "$trust_key")
+  else
+    [[ -n "$trust_key" ]] || die "Pass --trust-key PEM or --allow-unsigned for the package gate."
+    check+=(--trust-key "$trust_key")
+  fi
+  "$rl" "${check[@]}" || die "Registry packages failed the publication gate."
   args=(--dir "$dir" --name "$name" --expires-days "$days" --out "$out")
   if [[ -n "$key" ]]; then args+=(--key "$key"); fi
   if [[ -n "$base_url" ]]; then args+=(--package-base-url "$base_url"); fi
@@ -183,6 +244,7 @@ case "$sub" in
   help|-h|--help) usage ;;
   init) cmd_init "$@" ;;
   add) cmd_add "$@" ;;
+  verify) cmd_verify "$@" ;;
   build) cmd_build "$@" ;;
   *) die "Unknown registry command '$sub'. Run 'tools/rook registry --help'." ;;
 esac

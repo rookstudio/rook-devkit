@@ -115,12 +115,15 @@ tools/rook registry init ~/registry --name "Acme modules"
 tools/rook registry add ~/src/Acme.Game/artifacts/modules/acme-1.0.0.tar.gz \
   --registry ~/registry --display-name "Acme" --summary "Acme game integration" \
   --group games --license MPL-2.0
+tools/rook registry verify ~/registry --trust-key publisher-public.pem
 tools/rook registry build ~/registry --rook-registry /path/to/rook-registry \
-  --name "Acme modules" --key publisher-private.pem \
+  --name "Acme modules" --key publisher-private.pem --trust-key publisher-public.pem \
   --package-base-url https://example.invalid/acme
 ```
 
-The wrapper copies the archive, writes `modules/<id>.json` and invokes
+`registry build` runs the native `rl module registry check` gate before the canonical builder, so a
+mismatched manifest, ABI, provenance, host-owned assembly or unsigned package cannot reach the
+signed document. The wrapper copies the archive, writes `modules/<id>.json` and invokes
 `rook-registry/scripts/build-registry.py`; signing and canonical ordering stay in the official
 script. Serve `registry.json` and `packages/` from the same HTTPS base.
 
@@ -144,7 +147,10 @@ python3 scripts/build-registry-set.py [--key publisher-private.pem]
 ./scripts/release-registry.sh registry-vYYYY-MM-DD.N --key <registry-private.pem>
 ```
 
-`build-registry.py` computes `package.sha256` from the staged archive and validates every entry.
+`build-registry.py` computes `package.sha256` from the staged archive and validates the document
+fields; `rl module registry check` validates the archive bytes, manifest, ABI, provenance and
+signature. The official release runs the latter with the official module key and refuses unsigned
+packages.
 `build-registry-set.py` fills the root index and can sign it. `stage-packages.sh` routes archives
 by the first path segment (the module id) and refuses a version bump without `--update`.
 

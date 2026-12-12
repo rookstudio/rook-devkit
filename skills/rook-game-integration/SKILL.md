@@ -456,7 +456,8 @@ The script publishes Release, strips host-owned DLLs, writes provenance, optiona
 `registries/acme/packages/`. The registry source entry must name the same version and filename or
 packaging fails.
 
-Third-party: follow `rook-packaging-registry`; there is no `rl module pack` command.
+Third-party: `rl module pack` is the same packer without the game-repository wrapper. Follow
+`rook-packaging-registry`; the registry source entry must still match the archive id/version.
 
 ## 11. Definition of done
 

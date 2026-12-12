@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0
+
+- `rl module registry check` and `tools/rook registry verify`: the native publication gate reads
+  every child-registry entry and archive, matches manifest id/version/kind/host API/dependencies,
+  checks ABI, provenance, host-owned files and the publisher signature, and never loads module
+  code.
+- `tools/rook registry build` runs that gate before the canonical registry builder; the official
+  `rook-registry` release path runs it with the official module key and refuses unsigned packages.
+- `tools/rook check` wraps `rl module check`, so the documented path is
+  `new -> check -> verify -> package -> registry`.
+- The stale claim that third-party authors have no `rl module pack` was removed; the packaging
+  skill and registry references now name the native commands.
+
 ## 0.5.0
 
 - `rl module new --template game|extension` and `tools/rook new-module`; a game gets

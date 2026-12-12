@@ -102,13 +102,17 @@ install or launch claim.
 ## Phase 6 - Package and publish
 
 ```bash
+rl module check ~/src/Acme.Game --tests --load
 rl module pack ~/src/Acme.Game --key publisher.pem
 rl module verify ~/src/Acme.Game/artifacts/modules/acme-game-1.0.0.tar.gz \
   --trust-key publisher-public.pem --trust-mode pinned
+rl module registry check ~/registry --trust-key publisher-public.pem
 ```
 
-The launcher publishes, strips host-owned assemblies, writes `provenance.json`, signs version 3 when
-a key is supplied, and writes an archive with stable ordering and timestamps. Hosting and registry publication follow
+The launcher builds, publishes, strips host-owned assemblies, writes `provenance.json`, signs
+version 3 when a key is supplied, and writes an archive with stable ordering and timestamps. The
+registry check reads the exact archive bytes, manifest, ABI, provenance and signature before a
+builder signs the child document. Hosting and registry publication follow
 `rook-packaging-registry`; the official registry builder remains in `rook-registry`.
 
 **Exit evidence:** pinned verification passes; a clean `RL_MODULES` root installs and lists the
