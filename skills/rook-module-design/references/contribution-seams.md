@@ -149,8 +149,9 @@ Supporting records worth opening in the source:
 ## Product commands
 
 ```csharp
+[Payload(typeof(AcmeStatus))]
 [Command("re.product/acme.status", Summary = "Show Acme status",
-    PayloadType = "AcmeStatus", Examples = new[] { "rl acme status" })]
+    Examples = new[] { "rl acme status" })]
 public sealed class StatusCommand(IAcmeOperations service)
     : ProductCommand<IAcmeOperations, StatusInput>(service, "acme.status");
 
@@ -158,8 +159,8 @@ internal sealed record StatusInput();
 ```
 
 `[Command]` fields: `Id`, `Summary`, `Description`, `Examples`, `Stability`, `Execution`
-(`Standard`, `ReadOnly`, `LongRunning`, `ExternalHandoff`), `Preflight`, `PayloadType`,
-`Visibility` (`Normal`, `Hidden`, `Deprecated`).
+(`Standard`, `ReadOnly`, `LongRunning`, `ExternalHandoff`), `Preflight`, `Visibility` (`Normal`,
+`Hidden`, `Deprecated`). `[Payload(typeof(...))]` declares the typed machine payload.
 
 Parameters: `[Argument]`, `[Option]`, `[Flag]`, `[Completer]`, `[Passthrough]`. `ParamEffect`
 (`Network`, `Process`, `Write`, `Delete`) is surface metadata. `Requires` is enforced as a

@@ -83,20 +83,21 @@ module groups, so a platform path wins a collision; a module must not reuse anot
 Declaration fields:
 
 ```csharp
+[Payload(typeof(AcmePlayView))]
 [Command("re.product/acme.play",
     Summary = "Play Acme",
     Description = "Starts the selected instance through the supervised launch path.",
     Examples = new[] { "rl acme play", "rl acme play --allow-launch" },
     Execution = CommandExecution.LongRunning,
     Preflight = "re.product/acme.play.plan",
-    PayloadType = "AcmePlayView",
     Stability = Stability.Stable)]
 ```
 
 - `Execution`: `Standard`, `ReadOnly`, `LongRunning`, `ExternalHandoff`. Routing metadata only.
 - `Preflight`: id of a read-only command whose result is evidence for a consent flag. It is not an
   authorization.
-- `PayloadType`: stable name of the typed payload; a surface may switch on it or ignore it.
+- `[Payload(typeof(...))]`: stable typed payload; the catalog carries the type name, and a surface
+  may switch on it or ignore it.
 - `Visibility.Hidden`: routable when named, omitted from normal help/completion. Use for internal
   handoffs.
 - `Stability`: `Experimental`, `Stable`, `Deprecated`. Mark experimental surfaces honestly.

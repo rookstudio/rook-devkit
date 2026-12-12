@@ -37,7 +37,7 @@ action; a code without one is a platform or module gap.
 | `command.attribute-missing` | Registered type lacks `[Command]` |
 | `command.id-empty` | Blank command id |
 | `command.id-duplicate` | Same command id twice |
-| `command.payload-type-empty` | `PayloadType` set but whitespace |
+| `command.payload-type-invalid` | Typed payload is generic, abstract, interface, by-ref-like or `void` |
 | `command.root-undeclared` | Route root not in a declared group |
 
 ## Launch

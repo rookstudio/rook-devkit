@@ -41,7 +41,7 @@ report.Commands.Should().ContainSingle();
 
 Coverage: registration exception, plugin configuration exception, empty/duplicate group, duplicate
 plugin/game/account/share/daemon id, empty provider/share id, `game.no-presence`, command missing
-attribute/empty id/duplicate id/empty payload type/undeclared root.
+attribute/empty id/duplicate id/invalid payload type/undeclared root.
 
 It does **not** prove manifest identity, ABI, signature, dependencies, activation, consent, handler
 behavior or isolation. Those are loader/trust/acceptance concerns.

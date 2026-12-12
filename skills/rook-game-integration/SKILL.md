@@ -347,8 +347,9 @@ Rules:
 One group, declarative commands, a thin adapter over a product service:
 
 ```csharp
+[Payload(typeof(AcmeStatusView))]
 [Command("re.product/acme.status", Summary = "Show Acme status",
-    PayloadType = "AcmeStatusView", Examples = new[] { "rl acme status" })]
+    Examples = new[] { "rl acme status" })]
 public sealed class AcmeStatusCommand(IAcmeOperations service)
     : ProductCommand<IAcmeOperations, AcmeStatusInput>(service, "acme.status");
 
@@ -371,7 +372,8 @@ internal sealed class AcmeOperations(...) : IAcmeOperations
   registers every attributed command whose constructor takes the service.
 - Return `ProductCommandResult` or `FetchProductResult`; on failure return
   `Refusal(code, message)` or `Failed(new ProductError(code, message, next, details))`.
-- Every command declares `Summary` and `Examples`; every typed payload names the `PayloadType`.
+- Every command declares `Summary` and `Examples`; every typed payload declares
+  `[Payload(typeof(...))]`.
 - Consent flags: `[Flag("--allow-launch", Effect = ParamEffect.Process)]`,
   `[Flag("--allow-network", Effect = ParamEffect.Network)]`, `[Flag("--yes", Effect = ParamEffect.Write | ParamEffect.Delete, Requires = [...])]`.
   `ParamEffect` is a surface warning, not enforcement. The handler still refuses.
