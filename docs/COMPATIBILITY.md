@@ -120,6 +120,11 @@ RL_MODULES=/tmp/rook-empty-modules <rook>/artifacts/rl-publish/rl status
 clean root is truly empty. Use it for every source-mode smoke test. Restore the normal environment
 afterwards.
 
+The loader scans the immediate subdirectories of a root. A development root therefore points at the
+parent of the framework output, for example `RL_MODULES=<project>/bin/Debug`, not
+`.../bin/Debug/net10.0` (the latter contains no child module directory). The generated run line and
+game brief use the parent form.
+
 ## Release mode setup
 
 Use the installed `rl` and the SDK packages its contract accepts. The scaffold uses the package
@@ -130,7 +135,11 @@ version of the running CLI:
 # or, directly:
 rl module new Acme.Game --output ~/src
 dotnet test ~/src/Acme.Game/tests/Acme.Game.Tests/Acme.Game.Tests.csproj
+./tools/rook verify ~/src/Acme.Game --tests
 ```
+
+The installed `1.0.0` verifier has no `--load` option; that probe was added to the contract-3
+source line. Use `--load` only with the built source binary.
 
 The generated manifest is schema 1, `minHostApi: 2`, and the project references the published
 `Re.Module.Sdk`/`Re.Module.Contracts` package line that host speaks. Do not add

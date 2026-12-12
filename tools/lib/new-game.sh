@@ -207,7 +207,7 @@ printf '  host      contract %s\n' "$host_contract"
 printf '  manifest  %s\n' "$manifest"
 printf '  brief     %s\n' "$brief"
 printf '  run       RL_MODULES=%s %s %s hello world\n' \
-  "$project_dir/bin/Debug/net10.0" "$rl" "$group"
+  "$project_dir/bin/Debug" "$rl" "$group"
 printf '  next      %s\n' "$project_dir/GAME-BRIEF.md"
 
 if (( no_test )); then

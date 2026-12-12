@@ -41,14 +41,18 @@ versioned together; do not mix a release archive with skills installed from anot
 ./tools/rook install-skills --harness claude --scope user
 # or: ./tools/rook bootstrap --harness claude --scope user
 
-# 3. Scaffold a game module against the source checkout you are developing
-./tools/rook new-game Acme.Game --source /path/to/rookstudio/rook --output ~/src
+# 3a. Scaffold against an installed Rook release (no checkout)
+./tools/rook new-game Acme.Game --release --output ~/src
 
-# 4. Verify the scaffold, its tests and its loadable entry
-./tools/rook verify ~/src/Acme.Game --tests --load
+# 3b. Or scaffold against the source checkout you are developing
+./tools/rook new-game Acme.Game --source /path/to/rookstudio/ws/rook --output ~/src
 
-# 5. Package and build a child registry
-./tools/rook package ~/src/Acme.Game --rook /path/to/rook
+# 4. Verify the scaffold and its tests. --load is a contract-3 source probe:
+./tools/rook verify ~/src/Acme.Game --tests --load   # source line
+./tools/rook verify ~/src/Acme.Game --tests          # installed 1.0.0 has no --load
+
+# 5. Package and build a child registry (both need their source checkouts)
+./tools/rook package ~/src/Acme.Game --rook /path/to/rookstudio/ws/rook
 ./tools/rook registry init ~/registry --name "Acme modules"
 ./tools/rook registry add ~/src/Acme.Game/artifacts/modules/acme-game-1.0.0.tar.gz \
   --registry ~/registry --display-name Acme --summary "Acme game integration"
@@ -63,14 +67,20 @@ the published SDK line. Without `--source` or `--release`, a sibling Rook checko
 and source mode is used. The two modes are not interchangeable - see
 [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
 
+Release mode covers scaffold, tests and trust-only verification without a checkout. Packaging
+still uses Rook's provenance/sign scripts, and `registry build` uses `rook-registry`; both need
+their source checkouts. Source-mode setup and the required checkout layout are in
+[`docs/ONBOARDING.md`](docs/ONBOARDING.md).
+
 ### Prerequisites
 
 - Bash 5, coreutils, `git`, `python3`, `jq`, `curl` and the .NET 10 SDK.
-- Source mode additionally needs a Rook checkout, a sibling `rook-core`, and a built
-  `rook/artifacts/rl-publish/rl` (contract 3). The scaffolder refuses a source-mode request without
-  a matching built binary; it never pairs contract-3 project references with an installed
-  contract-2 launcher.
+- Source mode additionally needs a Rook checkout, a sibling `rook-core`, a `Respect.CommandLine`
+  checkout two levels above `rook`, and a built `rook/artifacts/rl-publish/rl` (contract 3). The
+  scaffolder refuses a source-mode request without a matching built binary; it never pairs
+  contract-3 project references with an installed contract-2 launcher.
 - Release mode needs an installed `rl` and network access for the published package line.
+- Packaging needs a Rook checkout; child-registry builds need `rook-registry`.
 - The full launcher gate also needs Rust/`cargo` and `protoc`; the devkit does not.
 
 ## What is in the box

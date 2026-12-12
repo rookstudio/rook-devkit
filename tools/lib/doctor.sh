@@ -160,8 +160,11 @@ PY
     add_check INFO "installed modules" \
       "$mod_skew of $mod_total are from another host line: $mod_ids" \
       "Expected with a release install; use RL_MODULES with an empty directory for quiet source-mode commands."
-  else
+  elif [[ -n "$source_contract" ]]; then
     add_check PASS "installed modules" "$mod_total module(s) in $mods_root match the source line" ""
+  else
+    add_check INFO "installed modules" "$mod_total module(s) in $mods_root; no source checkout to compare" \
+      "Pass --root or set ROOK_ROOT to check the installed set against a source line."
   fi
   if [[ -n "$mod_bad" ]]; then
     add_check WARN "module manifests" "unreadable: $mod_bad" "Fix or remove the malformed module directory."

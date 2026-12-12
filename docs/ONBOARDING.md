@@ -18,23 +18,46 @@ when you want to change or add behavior.
 
 ## Path B - A developer or agent adding a module
 
-### 1. Get a Rook checkout (recommended)
+A module for the installed release does not need a source checkout:
 
 ```bash
-git clone https://github.com/rookstudio/rook.git
-git clone https://github.com/rookstudio/rook-core.git
-git clone https://github.com/rookstudio/rook-games.git
-git clone https://github.com/rookstudio/rook-modules.git
+./tools/rook new-game Acme.Game --release --output ~/src
+./tools/rook verify ~/src/Acme.Game --tests
 ```
 
-Keep them as siblings. `rook` expects `../rook-core`, `../../Respect.CommandLine` and (for games)
-`../libs/ReLib`; see `rook/CONTRIBUTING.md` for the exact properties. Build the launcher once:
+`--load` is a contract-3 source probe; the installed `1.0.0` verifier has no such option. The
+release path stops at packaging: `tools/rook package` and `registry build` use the platform
+checkout scripts. Use the source path below for those, or when the module must target `main`.
+
+### 1. Get a Rook checkout (recommended)
+
+Use the layout the project files expect. `rook` resolves `rook-core` as a sibling and
+`Respect.CommandLine` two levels above `rook`; putting every checkout under `ws/` matches the
+public CI:
 
 ```bash
-cd rook
+mkdir -p ~/Projects/rookstudio/ws
+git clone https://github.com/rookstudio/rook.git ~/Projects/rookstudio/ws/rook
+git clone https://github.com/rookstudio/rook-core.git ~/Projects/rookstudio/ws/rook-core
+git clone https://github.com/rookstudio/rook-games.git ~/Projects/rookstudio/ws/rook-games
+git clone https://github.com/rookstudio/rook-modules.git ~/Projects/rookstudio/ws/rook-modules
+git clone https://github.com/rookstudio/rook-registry.git ~/Projects/rookstudio/ws/rook-registry
+git clone https://github.com/Hoxiee/Respect.CommandLine.git ~/Projects/rookstudio/Respect.CommandLine
+```
+
+`rook-core` must be beside `rook`; `Respect.CommandLine` must be one directory above `ws`. If your
+checkout moves, build with `-p:RespectRoot=/absolute/path/to/Respect.CommandLine` or set
+`RespectRoot` in `rook/Directory.Build.props.user`. See `rook/CONTRIBUTING.md` for the remaining
+game-specific properties.
+
+Build the launcher once:
+
+```bash
+cd ~/Projects/rookstudio/ws/rook
 ./gate.sh --app-only        # iteration build; the full gate is the green authority
 # or, for a narrow build:
-dotnet build src/Re.Cli.App/Re.Cli.App.csproj
+dotnet publish src/Re.Cli.App/Re.Cli.App.csproj -c Release \
+  -p:PublishProfile=linux-x64 -o artifacts/rl-publish
 ```
 
 The built binary is `artifacts/rl-publish/rl`. Verify it:
@@ -62,7 +85,7 @@ uses `.claude/skills`; omp uses `.omp/skills`.
 
 ```bash
 ./tools/rook new-game Acme.Game \
-  --source ~/Projects/rookstudio/rook \
+  --source ~/Projects/rookstudio/ws/rook \
   --output ~/src
 ```
 
@@ -121,6 +144,8 @@ Read `skills/rook-platform-contrib/SKILL.md` before touching a contract. The sho
 | Symptom | Cause | Fix |
 |---|---|---|
 | `NU1102` / `NU1603` for `Re.Module.Contracts 0.1.0-pre` | The current SDK line is not on nuget.org | Run from a source checkout: the CLI auto-detects it. An external source author uses `rook/artifacts/sdk-feed`; see `docs/COMPATIBILITY.md`. |
+| Build cannot find `Respect.CommandLine` | `rook` resolves it two levels above its root | Use the `ws/` layout above, or pass `-p:RespectRoot=/absolute/path`. |
+| `Unknown option '--load'` | The installed `1.0.0` verifier predates the contract-3 load probe | `tools/rook verify ... --tests` for release mode; `--load` needs the built source binary. |
 | Source CLI prints many `MODULE_ABI_MISMATCH` lines | Contract-2 modules in the user root; the source line refuses them in under a second now | `RL_MODULES=/tmp/rook-empty-modules ...` keeps the output quiet |
 | `MODULE_ABI_MISMATCH` | Module built for another contract major | Rebuild against the host's Contracts package; a rebuild is mandatory. |
 | `game.no-presence` | `kind: "game"` but no `AddGame` | Add the game status or change the manifest kind. |

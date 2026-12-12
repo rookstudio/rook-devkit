@@ -82,8 +82,9 @@ and the published package line.
 
 **Output:** a buildable project, a conformance test, a host test in source mode and a manifest.
 **Exit evidence:** `dotnet test` of the generated test project passes; `tools/rook verify` accepts
-the source tree and says `trust-only passed` for the package; add `--load` when you want the
-production loader to prove entry and registration without installing.
+the source tree and says `trust-only passed` for the package. Add `--load` on the contract-3 source
+line when you want the production loader to prove entry and registration without installing; the
+installed `1.0.0` verifier has no `--load`.
 
 ## Phase 4 - Implement the module
 
@@ -118,7 +119,7 @@ pass; every refusal path returns a typed code and a `Next` command.
 | Conformance | `dotnet test` on the module test project | Shape: registration, ids, routes, presence |
 | Host journey | `ModuleTestHost` tests | Real host/parser/dispatcher over an in-memory platform |
 | Acceptance | module-owned tests with temp root, kernel workspace, fake HTTP/process | Install, launch, content, save, refusal and recovery behavior |
-| Package | `tools/rook verify <dir> --tests --load`, then `tools/rook package` | Manifest, references, entry/registration and package shape |
+| Package | `tools/rook verify <dir> --tests --load` (source line), then `tools/rook package` | Manifest, references, entry/registration and package shape |
 | Repository | owning repo gate (`rook/gate.sh`, `rook-games/gate.sh`, ...) | The whole repository's contract |
 
 **Output:** tests and captured command output.

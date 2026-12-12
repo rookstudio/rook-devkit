@@ -11,7 +11,7 @@ Fill this before writing implementation code. A row that cannot be answered is a
 
 ```bash
 dotnet build
-RL_MODULES=bin/Debug/net10.0 {{RL}} {{GROUP}} hello world
+RL_MODULES=bin/Debug {{RL}} {{GROUP}} hello world
 ```
 
 This loads the module from its build output without touching the user's module root.

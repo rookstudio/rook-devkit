@@ -3,6 +3,17 @@
 All notable changes to the devkit. The platform itself is versioned by its own repositories; this
 file tracks guidance and tooling.
 
+## 0.1.1
+
+- `doctor` no longer claims installed modules match the source line when no checkout is available;
+  that check is now `INFO`, not a false `PASS`.
+- `verify --load` refuses an installed launcher that lacks the contract-3 probe instead of printing
+  a raw `Unknown option '--load'`.
+- Generated run lines and the game brief point `RL_MODULES` at `bin/Debug`, the parent the loader
+  scans, so the first command works.
+- Source-mode onboarding documents the required `ws/` layout and the `Respect.CommandLine` checkout;
+  release-mode quickstart, `--load` and packaging prerequisites are explicit.
+
 ## 0.1.0
 
 - `tests/platform.sh` and the `platform` workflow: build a real `rook` checkout, scaffold with and
