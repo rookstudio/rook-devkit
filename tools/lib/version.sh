@@ -2,7 +2,7 @@
 # tools/rook version
 set -euo pipefail
 
-root="$(find_rook_root)"
+if ! root="$(find_rook_root)"; then root=""; fi
 installed_version=""
 built=""
 built_version=""

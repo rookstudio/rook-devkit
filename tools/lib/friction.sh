@@ -156,7 +156,7 @@ case "$cmd" in
       check_secret "${pair%%|*}" "${pair#*|}"
     done
     ensure_file
-    root="$(find_rook_root 2>/dev/null || true)"
+    if ! root="$(find_rook_root 2>/dev/null)"; then root=""; fi
     contract="$(source_contract_version "$root" 2>/dev/null || true)"
     environment="devkit $DEVKIT_VERSION"
     if [[ -n "$contract" ]]; then environment+="; source contract $contract"; fi

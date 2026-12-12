@@ -46,7 +46,7 @@ done
 need_arg "$name" "module name"
 mkdir -p "$output"
 output="$(cd "$output" && pwd)"
-rook_root="$(find_rook_root "$source_root" 2>/dev/null || true)"
+if ! rook_root="$(find_rook_root "$source_root")"; then rook_root=""; fi
 [[ -n "$rook_root" ]] || die "No Rook checkout found. Rook has no supported public release; clone rook and rook-core, build artifacts/rl-publish/rl, then pass --source or set ROOK_ROOT."
 core_root="${ROOK_CORE_ROOT:-}"
 if [[ -z "$core_root" ]]; then

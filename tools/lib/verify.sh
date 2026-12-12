@@ -131,7 +131,7 @@ if (( run_tests )); then
   fi
 fi
 
-rook_root="$(find_rook_root "$source_root" 2>/dev/null || true)"
+if ! rook_root="$(find_rook_root "$source_root" 2>/dev/null)"; then rook_root=""; fi
 if [[ -n "$explicit_rl" ]]; then
   rl="$explicit_rl"
 else

@@ -38,7 +38,7 @@ need_arg "$dir" "module directory"
 dir="$(cd "$dir" && pwd)"
 [[ -f "$dir/module.json" ]] || die "No module.json in $dir."
 
-rook_root="$(find_rook_root "$rook_arg")"
+if ! rook_root="$(find_rook_root "$rook_arg")"; then exit 1; fi
 [[ -n "$rook_root" ]] || die "Package needs a Rook checkout for the provenance/sign scripts; pass --rook or set ROOK_ROOT."
 [[ -x "$rook_root/scripts/check-module-provenance.sh" ]] || die "Missing $rook_root/scripts/check-module-provenance.sh."
 if [[ -n "$sign_key" ]]; then

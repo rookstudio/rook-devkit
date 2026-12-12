@@ -25,14 +25,18 @@ today() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 find_rook_root() {
   local explicit="${1:-}"
   if [[ -n "$explicit" ]]; then
-    [[ -f "$explicit/src/Re.Module.Contracts/Re.Module.Contracts.csproj" ]] \
-      || die "--source/--root '$explicit' does not look like a rook checkout."
+    [[ -f "$explicit/src/Re.Module.Contracts/Re.Module.Contracts.csproj" ]] || {
+      log "error: --source/--root '$explicit' does not look like a rook checkout."
+      return 1
+    }
     (cd "$explicit" && pwd)
     return 0
   fi
   if [[ -n "${ROOK_ROOT:-}" ]]; then
-    [[ -f "$ROOK_ROOT/src/Re.Module.Contracts/Re.Module.Contracts.csproj" ]] \
-      || die "ROOK_ROOT '$ROOK_ROOT' does not look like a rook checkout."
+    [[ -f "$ROOK_ROOT/src/Re.Module.Contracts/Re.Module.Contracts.csproj" ]] || {
+      log "error: ROOK_ROOT '$ROOK_ROOT' does not look like a rook checkout."
+      return 1
+    }
     (cd "$ROOK_ROOT" && pwd)
     return 0
   fi
@@ -53,7 +57,7 @@ find_rook_root() {
 }
 
 # Directory that holds the CLI install root, for a readable doctor message.
-xdg_data_home() { printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}"; }
+xdg_data_home() { printf '%s\n' "${XDG_DATA_HOME:-${HOME:-${TMPDIR:-/tmp}}/.local/share}"; }
 
 user_module_root() {
   printf '%s\n' "${RL_MODULES:-$(xdg_data_home)/rook/user-modules}"

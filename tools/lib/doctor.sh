@@ -19,7 +19,7 @@ EOF
   esac
 done
 
-rook_root="$(find_rook_root "$root_arg")"
+if ! rook_root="$(find_rook_root "$root_arg")"; then exit 1; fi
 source_contract="$(source_contract_version "$rook_root" 2>/dev/null || true)"
 source_package="$(source_package_version "$rook_root" 2>/dev/null || true)"
 
