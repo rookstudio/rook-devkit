@@ -10,6 +10,10 @@
   `rook-registry` release path runs it with the official module key and refuses unsigned packages.
 - `tools/rook check` wraps `rl module check`, so the documented path is
   `new -> check -> verify -> package -> registry`.
+- `tools/rook dev` packs the exact archive into an isolated root beside the bundled modules and
+  runs a nested `rl`; the user's installed modules are untouched.
+- `tools/rook audit` runs the native source/package/registry gates plus the static module policy;
+  `--publish` requires a signed package and matching key. Hard failures block a publish claim.
 - The stale claim that third-party authors have no `rl module pack` was removed; the packaging
   skill and registry references now name the native commands.
 
