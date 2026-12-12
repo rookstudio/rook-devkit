@@ -26,6 +26,9 @@ negotiation.
 | `rl module pack <project> [--key PEM]` | Publishes, strips host-owned binaries, writes `provenance.json`, signs version 3 when requested, and writes an archive with stable ordering and timestamps (the signature itself is randomized). |
 | `rl module verify <package> [--load]` | Manifest, digest, signature, trust policy, dependencies, and optionally entry/registration. |
 | `rl module install <package>` | Admission into the user module root; it stages, loads, audits and commits. |
+| `tools/rook check` | Thin wrapper over `rl module check`; keeps the user module root empty. |
+| `tools/rook dev` | Packs the exact archive, stages it beside bundled modules in an isolated root, and runs a nested `rl`; the user's modules are untouched. |
+| `tools/rook audit` | Native check + package + `rl module registry check` + static policy; hard failures block a publish claim. |
 | `tools/rook package` | Thin wrapper over `rl module pack`; it adds no packaging logic. |
 | `tools/rook verify` | Thin wrapper over `rl module verify`; `--trust-key` sets `RL_MODULE_TRUST_KEY`. |
 

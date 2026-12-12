@@ -69,6 +69,8 @@ printf '  brief     %s\n' "$project/$brief_name"
 printf '  friction  %s\n' "$project/ROOK-FRICTION.md"
 printf '  template  %s\n' "$template"
 printf '  check     %s module check %s --tests\n' "$rl" "$project"
+printf '  dev       tools/rook dev %s -- --json commands\n' "$project"
+printf '  audit     tools/rook audit %s\n' "$project"
 printf '  pack      %s module pack %s\n' "$rl" "$project"
 printf '  next      %s\n' "$project/$brief_name"
 

@@ -121,11 +121,13 @@ else
     tmp_game="$(mktemp -d)"
     if ./tools/rook new-game Devkit.Check --output "$tmp_game" --rl "$rl" --no-test >/tmp/rook-devkit-new.log 2>&1 \
       && ./tools/rook check "$tmp_game/Devkit.Check" --tests --load --rl "$rl" >/tmp/rook-devkit-check.log 2>&1 \
+      && ./tools/rook audit "$tmp_game/Devkit.Check" --no-tests --rl "$rl" >/tmp/rook-devkit-audit.log 2>&1 \
+      && ./tools/rook dev "$tmp_game/Devkit.Check" --rl "$rl" -- --json commands >/tmp/rook-devkit-dev.log 2>&1 \
       && ./tools/rook verify "$tmp_game/Devkit.Check" --tests --load --rl "$rl" >/tmp/rook-devkit-verify.log 2>&1; then
-      okay "game scaffold + native check/verify"
+      okay "game scaffold + native check/audit/dev/verify"
     else
       bad "game scaffold + native check/verify"
-      tail -30 /tmp/rook-devkit-new.log /tmp/rook-devkit-check.log /tmp/rook-devkit-verify.log 2>/dev/null >&2 || true
+      tail -30 /tmp/rook-devkit-new.log /tmp/rook-devkit-check.log /tmp/rook-devkit-audit.log /tmp/rook-devkit-dev.log /tmp/rook-devkit-verify.log 2>/dev/null >&2 || true
     fi
     if "$rl" module new --help 2>&1 | grep -q -- '--template'; then
       if ./tools/rook new-game Devkit.Extension --template extension --output "$tmp_game" --rl "$rl" --no-test >/tmp/rook-devkit-ext-new.log 2>&1 \

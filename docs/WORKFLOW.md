@@ -103,6 +103,8 @@ install or launch claim.
 
 ```bash
 rl module check ~/src/Acme.Game --tests --load
+tools/rook dev ~/src/Acme.Game -- --json commands
+tools/rook audit ~/src/Acme.Game
 rl module pack ~/src/Acme.Game --key publisher.pem
 rl module verify ~/src/Acme.Game/artifacts/modules/acme-game-1.0.0.tar.gz \
   --trust-key publisher-public.pem --trust-mode pinned

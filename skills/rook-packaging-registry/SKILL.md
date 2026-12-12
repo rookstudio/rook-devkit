@@ -66,7 +66,8 @@ Rules:
   pass `--rid` to cross-publish and `--portable` to omit `--runtime` for local or evaluator use.
 - `RL_REQUIRE_SIGNED_MODULES=1` refuses an unsigned release archive.
 
-`tools/rook package` is a thin wrapper over `rl module pack`; it adds no packaging logic. Verify a
+`tools/rook audit` runs the native source/package/registry gates plus the static module policy;
+`tools/rook package` is a thin wrapper over `rl module pack`. Verify a
 signed archive with the publisher key:
 
 ```bash

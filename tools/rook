@@ -23,6 +23,8 @@ Commands:
   new-game         Scaffold a game module through the launcher and add a brief/friction file.
   new-module       Scaffold a game or extension module; new-game is the game alias.
   check            Delegate to rl module check; build and optionally test/load the source tree.
+  dev              Pack into an isolated root and run a nested rl against it.
+  audit            Native source/package/registry gates plus the devkit quality policy.
   verify           Delegate to rl module verify; optionally run tests and the load probe.
   package          Delegate to rl module pack; publish, strip, sign and archive.
   registry         Initialize a child registry, add a package and build it with the official script.
@@ -48,6 +50,8 @@ case "$cmd" in
   install-skills) source "$DEVKIT_ROOT/tools/lib/install-skills.sh" ;;
   new-game|new-module) DEVKIT_COMMAND="$cmd"; export DEVKIT_COMMAND; source "$DEVKIT_ROOT/tools/lib/new-game.sh" ;;
   check) source "$DEVKIT_ROOT/tools/lib/check.sh" ;;
+  dev) source "$DEVKIT_ROOT/tools/lib/dev.sh" ;;
+  audit) source "$DEVKIT_ROOT/tools/lib/audit.sh" ;;
   verify) source "$DEVKIT_ROOT/tools/lib/verify.sh" ;;
   package) source "$DEVKIT_ROOT/tools/lib/package.sh" ;;
   registry) source "$DEVKIT_ROOT/tools/lib/registry.sh" ;;

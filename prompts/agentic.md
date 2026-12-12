@@ -14,7 +14,8 @@ Thunderstore community, has one install, supports offline profiles, and launches
 4. Implement a `status` command, an `IGameStatus` with one `Global` target, a Steam handoff play
    command with `--allow-launch` consent, and a typed refusal for a missing install.
 5. Add a `ModuleTestHost` test that lists the command, inspects the game and runs `status --json`.
-6. Run the tests and `tools/rook verify`.
+6. Run `tools/rook check --tests`, `tools/rook dev <module> -- --json commands`,
+   `tools/rook audit <module>`, and `tools/rook verify`.
 7. List the capability interfaces you deliberately did not implement and why.
 
 ## Constraints

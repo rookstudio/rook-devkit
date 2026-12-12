@@ -70,6 +70,8 @@ The devkit wrappers add only the agent-facing pieces:
 ```bash
 ./tools/rook new-module Acme.Game --output ~/src   # game brief
 ./tools/rook new-module Acme.Plugin --template extension --output ~/src  # module brief
+./tools/rook dev ~/src/Acme.Game -- --json commands  # isolated dev root
+./tools/rook audit ~/src/Acme.Game                   # hard quality gate
 ./tools/rook verify ~/src/Acme.Game --tests --load
 ./tools/rook package ~/src/Acme.Game --key publisher.pem
 ./tools/rook brief game --name Acme.Game --output ~/src/Acme.Game/GAME-BRIEF.md
@@ -96,7 +98,7 @@ helper still uses the official `rook-registry` builder.
 | Piece | Purpose |
 |---|---|
 | `skills/` | Nine agent skills with decision trees, exact contract references, anti-patterns and verification. |
-| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`/`new-module`, `check`, `verify`, `package`, `registry` (including `registry verify`), `friction`, `brief`, `version`. Authoring and registry checks delegate to `rl`. |
+| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`/`new-module`, `check`, `dev`, `audit`, `verify`, `package`, `registry` (including `registry verify`), `friction`, `brief`, `version`. Authoring, dev, audit and registry checks delegate to `rl`. |
 | `templates/` | Briefs and review/support checklists to fill before code. |
 | `prompts/` | Maintainer persona prompts for testing the guidance. |
 | `docs/` | Platform map, workflow, compatibility, onboarding, friction and release process. |

@@ -13,7 +13,7 @@ imply the next one. Report the exact command and result, not "tests pass".
 | 1. Conformance | Shape: registration, ids, routes, game presence | `dotnet test` on the module test project |
 | 2. Host journey | Real host/parser/dispatcher over an in-memory platform | `dotnet test` with `ModuleTestHost` tests |
 | 3. Acceptance | Install/launch/content/save behavior on a temp root | module-owned test project |
-| 4. Package | Manifest, project shape, tests, digest/signature/file list/dependencies | `tools/rook verify <dir> --tests` (manifest/tests) then `rl module verify <archive|publish>` (trust) |
+| 4. Package | Manifest, project shape, tests, digest/signature/file list/dependencies, ABI, provenance, registry entry | `tools/rook audit <dir>` then `rl module verify <archive|publish>` (trust) |
 | 5. Repository gate | The whole repository's contract, baselines, packaging | `<owning repo>/gate.sh` |
 
 ## 0. Environment first
