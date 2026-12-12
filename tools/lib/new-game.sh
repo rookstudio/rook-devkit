@@ -31,10 +31,12 @@ Usage: tools/rook new-game <Name> [options]
   --no-test           Do not run the generated conformance test
   --no-sdk            Do not add Re.Module.Sdk (minimal contract-only module)
 
-Source mode rewrites the generated project references to absolute paths, upgrades the
-manifest to schema 3 with contributes.games, and adds the test host reference.
+Source mode asks rl module new for a local contracts project; the generator emits
+schema 3, contributes.games, a unique command root and an inferred test host. The
+devkit only adds the Re.Module.Sdk reference, a display name and a pasteable run
+line. Release mode keeps the installed 1.0.0 shape and the published package line.
 Without --source, a sibling Rook checkout is used when found; --release forces the
-installed launcher and skips the schema-3 catalog.
+installed launcher.
 EOF
       exit 0 ;;
     -*) die "Unknown new-game option '$1'." ;;
@@ -99,6 +101,9 @@ fi
 
 info "Scaffolding $name ($mode, host contract $host_contract) with $rl"
 scaffold_args=(module new "$name" --output "$output" --id "$id" --group "$group")
+if [[ "$mode" == "source" ]]; then
+  scaffold_args+=(--contracts-project "$rook_root/src/Re.Module.Contracts")
+fi
 
 set +e
 RL_MODULES="$clean" timeout 180 "$rl" "${scaffold_args[@]}"
@@ -134,47 +139,35 @@ json.dump(data,open(path,"w",encoding="utf-8"),indent=2)
 open(path,"a",encoding="utf-8").write("\n")
 PY
 
-# Patch project references. The generator's relative paths are wrong for an
-# out-of-tree project when --contracts-project is absolute.
-python3 - "$module_csproj" "$test_csproj" "$mode" "$rook_root" "$core_root" "$with_sdk" <<'PY'
+if [[ "$mode" == "source" ]]; then
+  jq -e '.schemaVersion == 3
+      and (.contributes.games | length) == 1
+      and .contributes.games[0].id == ("eco:" + .id)' "$manifest" >/dev/null \
+    || die "The source generator did not emit a schema-3 game catalog; rebuild the checkout."
+fi
+
+# The platform generator now emits the local contracts/ABI references and, for a
+# local contracts project, the inferred test host. Add only Re.Module.Sdk here for
+# the full module API; do not rebuild the generator's reference graph.
+python3 - "$module_csproj" "$mode" "$rook_root" "$with_sdk" <<'PY'
 import re,sys
-module_csproj,test_csproj,mode,rook,core,with_sdk=sys.argv[1:]
+module_csproj,mode,rook,with_sdk=sys.argv[1:]
 with_sdk=with_sdk=="1"
-
 text=open(module_csproj,encoding="utf-8").read()
-version_match=re.search(r'<PackageReference Include="Re\.Module\.Contracts" Version="([^"]+)"',text)
-version=version_match.group(1) if version_match else "0.1.0-pre"
-text=re.sub(r'\s*<PackageReference Include="Re\.Module\.Contracts"[^>]*/>','',text)
-text=re.sub(r'\s*<PackageReference Include="Re\.Module\.Sdk"[^>]*/>','',text)
-text=re.sub(r'\n\s*<ItemGroup>\s*</ItemGroup>','',text)
 
-if mode=="source":
-    refs=[]
-    if with_sdk:
-        refs.append(f'    <ProjectReference Include="{rook}/src/Re.Module.Sdk/Re.Module.Sdk.csproj" />')
-    refs += [
-        f'    <ProjectReference Include="{rook}/src/Re.Module.Contracts/Re.Module.Contracts.csproj" />',
-        f'    <ProjectReference Include="{core}/src/Re.Abi/Re.Abi.csproj" />',
-        f'    <ProjectReference Include="{core}/src/Re.Contracts.Commands/Re.Contracts.Commands.csproj" />',
-    ]
-    block="\n  <ItemGroup>\n"+"\n".join(refs)+"\n  </ItemGroup>\n"
-else:
-    package="Re.Module.Sdk" if with_sdk else "Re.Module.Contracts"
-    block=f'\n  <ItemGroup>\n    <PackageReference Include="{package}" Version="{version}" />\n  </ItemGroup>\n'
+if with_sdk and mode=="source":
+    if "Re.Module.Sdk.csproj" not in text:
+        ref=f'    <ProjectReference Include="{rook}/src/Re.Module.Sdk/Re.Module.Sdk.csproj" />'
+        block="\n  <ItemGroup>\n"+ref+"\n  </ItemGroup>\n"
+        text=text.replace("</Project>",block+"</Project>")
+elif with_sdk:
+    if 'Include="Re.Module.Sdk"' not in text:
+        match=re.search(r'<PackageReference Include="Re\.Module\.Contracts" Version="([^"]+)"',text)
+        version=match.group(1) if match else "1.0.0"
+        block=f'\n  <ItemGroup>\n    <PackageReference Include="Re.Module.Sdk" Version="{version}" />\n  </ItemGroup>\n'
+        text=text.replace("</Project>",block+"</Project>")
 
-text=text.replace("</Project>",block+"</Project>")
 open(module_csproj,"w",encoding="utf-8").write(text)
-
-if mode=="source" and test_csproj:
-    text=open(test_csproj,encoding="utf-8").read()
-    text=re.sub(r'\n\s*<ItemGroup>\s*</ItemGroup>','',text)
-    refs=[
-        f'    <ProjectReference Include="{rook}/src/Re.Module.Testing/Re.Module.Testing.csproj" />',
-        f'    <ProjectReference Include="{rook}/src/Re.Module.Sdk/Re.Module.Sdk.csproj" />',
-    ]
-    block="\n  <ItemGroup>\n"+"\n".join(refs)+"\n  </ItemGroup>\n"
-    text=text.replace("</Project>",block+"</Project>")
-    open(test_csproj,"w",encoding="utf-8").write(text)
 PY
 
 # Make the scaffold's first status point at its own example command.

@@ -1,44 +1,36 @@
 # Upstream findings
 
-Verified while building the devkit on 2026-12-12 against workspace `main`. Each finding names the
-evidence, the impact on a new module author and the narrow fix. The devkit works around all of
-them; the workaround must be removed when the upstream fix lands.
+Verified while building the devkit on 2026-12-12 against workspace `main`, then rechecked after the
+platform fixes in this change. Each finding keeps the evidence and names the guard or the remaining
+release condition.
 
-## F1 - Absolute `--contracts-project` paths produce broken project references
+Status: **F1 retracted, F3/F6 fixed, F5 partly fixed, F7 mitigated, F2 open as a release blocker,
+F4 documented.**
 
-**Evidence.** From `/tmp/devkit-probe6`, a source-mode scaffold:
+## F1 - Absolute `--contracts-project` paths produce broken project references (retracted)
 
-```bash
-rl module new Acme.Six --output . \
-  --contracts-project /home/me/rookstudio/rook/src/Re.Module.Contracts \
-  --testing-project /home/me/rookstudio/rook/src/Re.Module.Testing
-```
-
-Generated `Acme.Six/Acme.Six.csproj`:
+**Original evidence.** A scaffold generated from `/tmp` contained:
 
 ```xml
 <ProjectReference Include="../../../home/me/rookstudio/rook/src/Re.Module.Contracts/Re.Module.Contracts.csproj" />
-<ProjectReference Include="../../../home/me/rookstudio/rook-core/src/Re.Abi/Re.Abi.csproj" />
 ```
 
-The generator prefixes `../../../` unconditionally, assuming the in-repo layout
-`games/<id>/modules/<project>`. From `/tmp/devkit-probe6/Acme.Six` the path resolves to
-`/tmp/devkit-probe6/home/...`, which does not exist. The generated test project also has a blank
-line where a `Re.Module.Testing` project reference should be; the host test file is generated, but
-the reference is missing.
+The path was read as relative to the output parent. It is relative to the generated project, and
+`../../../home/...` from `/tmp/Acme.Six` resolves to `/home/...`. A recheck built the generated tree
+from `/tmp` successfully:
 
-**Impact.** The documented command for an external author produces a project that cannot restore or
-build.
+```text
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+```
 
-**Narrow fix.** Convert `--contracts-project`/`--testing-project` to an absolute path with
-`Path.GetFullPath` and emit it verbatim; when the input is already absolute, do not prefix. Do the
-same for the testing project and add a test that builds a scaffold from a temp directory outside
-the assumed layout. The generator is in `rook/src/Re.Modules/ModuleTemplate.cs`.
+The testing project is now inferred from the contracts project, so `--contracts-project` alone
+produces both the conformance and host tests. **No platform fix was needed; the finding was wrong.**
+The devkit no longer rewrites project references. Guard: `scripts/check-module-template.sh` builds
+the scaffold from a temp directory and runs its tests.
 
-**Devkit workaround.** `tools/rook new-game` rewrites every `<ProjectReference>` to an absolute path
-and adds the testing reference when it was requested.
-
-## F2 - The current SDK packages are not published to nuget.org
+## F2 - The current SDK packages are not published to nuget.org (open, release blocker)
 
 **Evidence.**
 
@@ -49,153 +41,95 @@ $ curl -s https://api.nuget.org/v3-flatcontainer/re.module.sdk/index.json
 {"versions":["1.0.0","1.1.0","2.0.0"]}
 ```
 
-The source line in `rook/src/Re.Module.Contracts/Re.Module.Contracts.csproj` is `0.1.0-pre` with
-assembly `3.0.0.0`. A fresh scaffold from the contract-3 CLI references `0.1.0-pre` and fails:
+The source line is `0.1.0-pre` with assembly `3.0.0.0`. A no-argument source scaffold references
+that version and fails restore with `NU1603` because `TreatWarningsAsErrors` promotes the warning.
 
-```text
-error NU1603: Acme.Five depends on Re.Module.Contracts (>= 0.1.0-pre) but
-Re.Module.Contracts 0.1.0-pre was not found. Re.Module.Contracts 1.0.0 was
-resolved instead.
-```
+**Impact.** `rl module new` followed by `dotnet test` still does not work for an external author
+without a checkout or a configured feed. The project-reference path and the local feed path work.
 
-Because the generated project sets `TreatWarningsAsErrors`, the warning is a restore failure.
+**Remaining fix.** Publish the contract-3 SDK from `sdk-release.yml`, or make a future source
+scaffold target a published version. This is a release decision, not a generator bug. Until then the
+scaffold accepts `--contracts-project` (inferred test host) and `--contracts-version` (local feed).
 
-**Impact.** The advertised external path (`rl module new` + `dotnet test`) does not work against the
-current host line. The only working source-mode paths are project references or the local feed
-built by `rook/scripts/pack-sdk.sh`.
+**Devkit workaround.** `doctor` reports the gap; `new-game --source` passes `--contracts-project`;
+`docs/COMPATIBILITY.md` documents the local feed. Remove the workaround when the SDK release lands.
 
-**Narrow fix.** Either publish `0.1.0-pre` to nuget.org from the current SDK line, or make the
-scaffold default to a version that is actually published and document the host contract it
-targets. If the release line is intentionally `2.x`, the source scaffold should target `2.x` until
-the next SDK release, not an unpublished version.
+## F3 - A contract-2 installed module set stalls a contract-3 source build (fixed)
 
-**Devkit workaround.** `doctor` reports the gap; `new-game --source` uses project references;
-`docs/COMPATIBILITY.md` documents the local feed.
+**Evidence.** A normal user module root contained twelve contract-2 modules, each carrying about
+500 MB of portable runtime assets. `rl status` did not finish within 40 s; `rl module new` took about
+130 s before printing the ABI diagnostics. The loader verified trust and copied every module into a
+private snapshot before reading the entry assembly's contract reference. The copy, not admission,
+was the delay.
 
-## F3 - A contract-2 installed module set stalls a contract-3 source build
+**Fix.** `LauncherModuleLoader` reads the entry PE reference and its dependency references before
+`SnapshotModule`; the snapshot is still inspected again after copying as the security boundary. The
+same root now answers `rl status` in **481 ms** with one `MODULE_ABI_MISMATCH` diagnostic per old
+module.
 
-**Evidence.** The normal user module root contained modules from the released line:
+Guard: `tests/Re.Modules.Tests/ModuleAbiTests.cs`,
+`Loader_RefusesAnOldAbiBeforeSnapshottingTheModule`, puts a symlinked directory in the module (which
+would fail snapshotting) and requires the ABI error instead. The devkit still recommends a clean
+`RL_MODULES` root to keep the diagnostic output quiet, not to avoid a hang.
 
-```text
-$ ls ~/.local/share/rook/user-modules
-accounts.elyby accounts.microsoft discord drg hytale library minecraft recipes rimworld steam sunrise terraria
-```
+## F4 - The release and `main` speak different contracts (documented)
 
-With those present, a contract-3 build from `rook/artifacts/rl-publish/rl` took 160 seconds to
-answer `rl module new` and produced no output until then. With a clean root:
+The installed `rl` is `1.0.0` (contract 2); the source build is `0.1.0-pre` (contract 3). The source
+scaffold now emits schema 3 with `contributes.games`; the release scaffold emits schema 1 and
+`minHostApi: 2` because the older host refuses schema 3. The devkit's `doctor` prints both lines,
+`new-game` records the chosen mode in the brief, and `docs/COMPATIBILITY.md` is the table.
 
-```bash
-mkdir -p /tmp/rook-empty-modules
-time RL_MODULES=/tmp/rook-empty-modules ./artifacts/rl-publish/rl module new Acme.Five --output /tmp/x
-# completes immediately
-```
+`rl module new` now prints the running contract as `Contract: <version>.0.0 (minHostApi N)`, and
+the source manifest carries schema 3 with the catalog. A generated project does not embed the host
+contract as metadata; `minHostApi` remains the authoritative field. This is a visibility and
+documentation fix, not a loader bug.
 
-The admission refusal itself must be a diagnostic; the delay suggests repeated verification or a
-daemon reload path over modules that cannot load. This was observed, not profiled.
+## F5 - Documentation drift in the game-authoring path (partly fixed)
 
-**Impact.** A developer working on `main` with a normal install experiences an apparently hung CLI,
-then often "fixes" it by downgrading the SDK or copying binaries.
+Fixed in this change:
 
-**Narrow fix.** Profile the loader with a mixed-contract root; short-circuit a refused module before
-any assembly or file work that does not affect the diagnostic, and ensure the daemon does not wait
-on a generation that cannot admit. Add a test with a fixture module built for a different contract
-major asserting a bounded startup time and one diagnostic.
+- `rook/docs/cli.md` now reports contract 3 for the source line and 2 for release `1.0.0`.
+- `rook-games/docs/adding-a-game.md` shows schema 3 with `contributes.games` and `storeIds`, and the
+  release checklist requires the catalog.
 
-**Devkit workaround.** `doctor` detects the skew and prints the `RL_MODULES` clean-root command;
-all source-mode smoke instructions in `docs/COMPATIBILITY.md` and `docs/ONBOARDING.md` use it.
+Still open in that guide: the `<ModuleProject>` claim (it is a repository build property, not an SDK
+requirement), the illustrative `AddDaemonHandler("terraria-install", ...)` that does not match the
+shipping module, and the sample's four-line logo versus the official 32×32 requirement. These are
+content fixes, not blockers for a first module.
 
-## F4 - The release and `main` speak different contracts, but the generated manifest does not say which
+## F6 - `rl module new` emits schema 1 for a game module (fixed)
 
-**Evidence.**
+**Fix.** The source generator now emits schema 3, `contributes.games` with `eco:<id>`, and a command
+root derived from the module id instead of the last namespace segment. `--contracts-project` also
+infers the sibling `Re.Module.Testing` project and generates the host test.
 
-```text
-$ rl --version
-rl 1.0.0 (module contract 2; contracts 2.0.0)
-$ ./rook/artifacts/rl-publish/rl --version
-rl 0.1.0-pre (module contract 3; contracts 3.0.0)
-```
-
-`rl module new` from the release line writes `minHostApi: 2` and `Re.Module.Contracts 1.0.0`; the
-source line writes `minHostApi: 3` and `0.1.0-pre`. Both manifests are schema 1 and look
-interchangeable. The loader refuses the mismatch before constructing any type. A user who upgrades
-`rl` without rebuilding the module sees `MODULE_ABI_MISMATCH`, which is correct but surprising.
-
-**Impact.** Tutorials, CI caches and local projects silently target the wrong host line.
-
-**Narrow fix.** Print the host contract and package version in the scaffold summary (it prints the
-warning but not the compatibility line), and add a `--contract-version`/`--package-version` echo to
-`module.json` as descriptive metadata. Keep `minHostApi` authoritative; this is about visible
-intent.
-
-**Devkit workaround.** `doctor` prints both lines, `new-game` records the chosen mode in the brief,
-and `docs/COMPATIBILITY.md` is the single compatibility table.
-
-## F5 - Documentation drift in the game-authoring path
-
-**Evidence.**
-
-- `rook/docs/cli.md:43` says the module contract is version 2; the code says 3.
-- `rook-games/docs/adding-a-game.md` shows `"schemaVersion": 1` and a `minHostApi: 3` manifest
-  without `contributes.games`, while every shipping game manifest is schema 3 with
-  `contributes.games`. The same guide says a module project must set `<ModuleProject>true</ModuleProject>`,
-  but `rook/samples/Re.Sample.Game/Re.Sample.Game.csproj` does not, and that property is defined by
-  the `rook-modules`/`rook-games` build props, not by the SDK.
-- The same guide's illustrative `AddDaemonHandler("terraria-install", ...)` does not match the
-  shipping Terraria module, which has no daemon handler.
-- `rook/samples/Re.Sample.Game` draws a four-line `FetchArtLine` logo while the guide requires a
-  32x32 `FetchArt.FromPixels` logo for an official game.
-
-**Impact.** An agent that copies the guide or the sample produces a module that is legal but does
-not match the shipping convention; an official submission then needs rework.
-
-**Narrow fix.** Make the guide's manifest snippet schema 3, remove `<ModuleProject>` from the
-external checklist or explain that it is a repository build property, and update the sample to the
-32x32 art and the shipping command pattern. Link the `rook-games` adding guide from the sample.
-
-**Devkit workaround.** The game-integration skill names the shipping convention as the source of
-truth and marks the sample as a shape reference, not a copy target.
-
-## F6 - `rl module new` emits schema 1 for a game module
-
-**Evidence.** Both contract lines generate schema 1 for a game:
+**Evidence.** A fresh `/tmp` scaffold:
 
 ```json
-{
-  "schemaVersion": 1,
-  "kind": "game",
-  "minHostApi": 3,
-  ...
-}
+{ "schemaVersion": 3, "id": "ref-probe2",
+  "contributes": { "games": [ { "id": "eco:ref-probe2", "name": "Ref.Probe2" } ] } }
 ```
 
-The source line writes `minHostApi: 3`; the `1.0.0` release line writes `minHostApi: 2`. Neither
-writes `contributes.games`. The source loader accepts schema 1, but `rl module show`, the registry
-and the desktop cannot name the game without loading the assembly. The platform's own game docs
-recommend schema 3. The `1.0.0` host refuses schema 3, so the fix is line-specific.
+`Group: ref-probe2`; the generated test suite ran `Passed: 2` (conformance + host journey);
+`rl module verify` reported the trust-only result; install plus `rl ref-probe2 hello world` printed
+`Hello, world from ref-probe2`.
 
-**Impact.** Every scaffolded game on the source line starts one schema behind the shipping
-convention; a release-line scaffold cannot use the catalog at all.
+Guards: `tests/Re.Module.Sdk.Tests/ModuleTemplateTests.cs` and
+`scripts/check-module-template.sh` (asserts schema 3/catalog, builds, tests, verifies, installs and
+runs the command). The release `1.0.0` generator remains schema 1 by design.
 
-**Narrow fix.** For a contract-3 generator, emit schema 3 with a `contributes.games` placeholder
-for `kind: "game"` (or ask for the display name). Keep the minimal manifest valid for an extension
-and for the older line. Do not emit schema 3 unconditionally.
+## F7 - `rl module verify` is not a build verifier (mitigated)
 
-**Devkit workaround.** `new-game` rewrites the manifest to schema 3 only when the selected host
-reports contract 3, and leaves schema 1 on the `1.0.0` line; the brief records the display name.
+The command is still trust-only, but its result no longer says a bare `passed`:
 
-## F7 - `rl module verify` is not a build verifier
+```text
+Validation: trust-only passed (manifest, digest, signature, dependencies; no assembly loaded)
+Next:       rl module install "./publish" to prove entry, registration and commands
+```
 
-**Evidence.** `rook/docs/module-sdk.md` and the command help are clear: `module verify` reads the
-manifest, digest/signature, file list and declared dependencies without loading the assembly. It
-does not prove the entry type exists, that `Register` succeeds or that commands route. Host test
-and conformance do that.
-
-**Impact.** An author can pass `verify` with a wrong `entry`, then fail at install, which executes
-the loader. The devkit must not present `verify` as the last rung.
-
-**Devkit workaround.** The verification skill orders conformance and `ModuleTestHost` before
-package verification, and `tools/rook verify --tests` runs the test project first when present.
-This is a documentation fix upstream, not a code defect.
+The devkit still orders conformance and `ModuleTestHost` before package verification. A future
+`--load` flag would execute untrusted code before install; the current split is deliberate. This is a
+documentation and output fix, not a code defect.
 
 ## Reporting a new finding
 

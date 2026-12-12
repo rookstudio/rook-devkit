@@ -25,7 +25,8 @@ Record:
 - the module's verification evidence (`unsigned`, `digest-only`, `signed`);
 - whether the module is loaded and each plugin's state.
 
-If a source build appears to hang, use a clean root:
+If a source build prints contract errors or feels slow, use a clean root. The source loader now
+refuses an old ABI before snapshotting, so this is for quiet output, not to escape a hang:
 
 ```bash
 mkdir -p /tmp/rook-empty-modules
@@ -36,8 +37,9 @@ RL_MODULES=/tmp/rook-empty-modules <rook>/artifacts/rl-publish/rl status
 
 ### The launcher does not start or a command hangs
 
-1. Contract skew: installed modules from another host line. `doctor` reports it. Use `RL_MODULES`
-   with a clean directory for the source line.
+1. Contract skew: installed modules from another host line. `doctor` reports it and the loader
+   names each `MODULE_ABI_MISMATCH`; use `RL_MODULES` with a clean directory for the source line. A
+   true hang after the ABI refusal is a different fault, not the old stall.
 2. Broken profile/state: `--root <temp>` starts a clean profile; if it works, the product state is
    the issue (backup it, do not delete it yet).
 3. Daemon: `rl daemon status`; a stale socket/token under `${XDG_RUNTIME_DIR}/rook` is runtime state

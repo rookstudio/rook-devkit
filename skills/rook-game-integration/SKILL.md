@@ -51,10 +51,11 @@ replace the pack deliberately; do not ship both. See the hybrid note in `referen
 ./tools/rook new-game Acme.Game --release --output ~/src
 ```
 
-The tool runs the official scaffold, fixes absolute project references in source mode, upgrades
-`module.json` to schema 3 with `contributes.games` **only when the host speaks contract 3**, writes
-`GAME-BRIEF.md`, and runs conformance. Release mode keeps schema 1 because the `1.0.0` host refuses
-schema 3. If you run `rl module new` directly, apply those fixes yourself and read
+The tool runs the official scaffold with a local contracts project in source mode. That generator
+emits schema 3 with `contributes.games`, a command root derived from the module id and an inferred
+`Re.Module.Testing` host test. The devkit adds `Re.Module.Sdk`, the display name and `GAME-BRIEF.md`,
+then runs the tests. Release mode keeps schema 1 because the `1.0.0` host refuses schema 3. If you
+run `rl module new` directly, pass `--contracts-project` for source mode and read
 `docs/COMPATIBILITY.md`.
 
 Recommended layout in `rook-games`:

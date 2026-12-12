@@ -55,28 +55,25 @@ fallback. Rebuilding against the matching Contracts package is the only fix.
 | Signal | Source mode | Release mode |
 |---|---|---|
 | `rl --version` | `0.1.0-pre (module contract 3; contracts 3.0.0)` | `1.0.0 (module contract 2; contracts 2.0.0)` or another published line |
-| `module.json` generated | schema 1 by `rl module new`, `minHostApi: 3`, package `0.1.0-pre` | schema 1, `minHostApi: 2`, package `1.0.0` |
+| `module.json` generated | schema 3 with `contributes.games`, `minHostApi: 3`, package `0.1.0-pre` | schema 1, `minHostApi: 2`, package `1.0.0` |
 | Restore source | `0.1.0-pre` is **not on nuget.org**; use project references or the local feed | Package restores from nuget.org |
 | Typical command | `./tools/rook new-game ... --source <rook-checkout>` | `./tools/rook new-game ... --release` |
 
 Without `--source`, the tool may auto-detect a sibling Rook checkout and use source mode; pass
 `--release` to force the installed line. The two lines are not interchangeable.
 
-The scaffolder's generated manifest still says `schemaVersion: 1` even in source mode. That is
-legal, but it omits `contributes.games`, so `rl module show` and the registry cannot describe the
-game without loading the assembly. In source mode only, the devkit rewrites the manifest to schema 3
-with a `contributes.games` entry after scaffolding. In release mode it leaves schema 1 because the
-`1.0.0` host refuses schema 3.
+The source scaffolder now emits schema 3 with `contributes.games`; the devkit only fills the
+display name. The `1.0.0` release host still refuses schema 3, so release mode leaves schema 1.
 
 ## Source mode setup
 
 ### Option A: project references (in-workspace development)
 
-The generated csproj references `Re.Module.Sdk`, `Re.Module.Contracts`, `Re.Abi` and
-`Re.Contracts.Commands`. The tool rewrites them to absolute project paths so a project outside the
-assumed `games/<id>/modules/<project>` layout still builds. `Re.Module.Sdk` is added by default
-because a game normally needs host services, kernel sessions, `ProductPaths`/`IStore` or terminal
-UI; pass `--no-sdk` for a contract-only module.
+The generated csproj references `Re.Module.Contracts`, `Re.Abi` and `Re.Contracts.Commands` with
+relative paths computed from the module root; those paths build from a temp directory outside the
+workspace as well. `--contracts-project` also infers the sibling `Re.Module.Testing` host test.
+The devkit adds `Re.Module.Sdk` because a game normally needs host services, kernel sessions,
+`ProductPaths`/`IStore` or terminal UI; pass `--no-sdk` for a contract-only module.
 
 ### Option B: local SDK feed (package-shaped testing)
 
@@ -107,9 +104,10 @@ the version you tested; a floating range can resolve the wrong contract line.
 
 ### Clean module root for source builds
 
-An installed user module set from another contract line is refused at admission. Refusal should be
-a diagnostic, but an observed contract-3 development build with contract-2 modules installed can
-stall or take minutes before the CLI becomes usable. Work with a clean root:
+An installed user module set from another contract line is refused at admission. The source loader
+now reads the entry PE reference before snapshotting, so the refusal is fast: a 12-module
+contract-2 root measured 481 ms for `rl status` after the fix, down from 40 s+. The errors are still
+noise, so a clean root is the recommended smoke environment:
 
 ```bash
 mkdir -p /tmp/rook-empty-modules

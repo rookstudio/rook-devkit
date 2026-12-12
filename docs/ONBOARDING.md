@@ -70,12 +70,11 @@ The command:
 
 - picks a matching `rl` (a built contract-3 binary in source mode; the installed `rl` in release
   mode), and refuses to pair source project references with a different contract;
-- runs the official `rl module new` scaffold;
-- rewrites project references to absolute paths (the generator's relative paths are wrong for an
-  out-of-tree project);
-- upgrades `module.json` to schema 3 with `contributes.games`;
-- writes `Acme.Game/GAME-BRIEF.md`;
-- runs the generated conformance test unless `--no-test` is passed.
+- runs the official `rl module new` scaffold with `--contracts-project`, which now emits schema 3,
+  `contributes.games`, a unique command root and an inferred `Re.Module.Testing` host test;
+- adds the `Re.Module.Sdk` project reference, fills the display name and writes
+  `Acme.Game/GAME-BRIEF.md`;
+- runs the generated conformance and host tests unless `--no-test` is passed.
 
 ### 4. Read in this order
 
@@ -122,11 +121,11 @@ Read `skills/rook-platform-contrib/SKILL.md` before touching a contract. The sho
 | Symptom | Cause | Fix |
 |---|---|---|
 | `NU1102` / `NU1603` for `Re.Module.Contracts 0.1.0-pre` | The current SDK line is not on nuget.org | Use source mode project references or `rook/artifacts/sdk-feed`; see `docs/COMPATIBILITY.md`. |
-| Source CLI hangs or takes minutes | Contract-2 modules installed in the user root | `RL_MODULES=/tmp/rook-empty-modules ...` |
+| Source CLI prints many `MODULE_ABI_MISMATCH` lines | Contract-2 modules in the user root; the source line refuses them in under a second now | `RL_MODULES=/tmp/rook-empty-modules ...` keeps the output quiet |
 | `MODULE_ABI_MISMATCH` | Module built for another contract major | Rebuild against the host's Contracts package; a rebuild is mandatory. |
 | `game.no-presence` | `kind: "game"` but no `AddGame` | Add the game status or change the manifest kind. |
 | Command runs but `rl status` is empty | No `IGameStatus` or the status throws | Check `rl module list --health` and the status projection. |
-| Generated project cannot find `../../../home/...` | `rl module new --contracts-project` bug with absolute paths | Let `tools/rook new-game` fix the references, or pass paths relative to the assumed layout. |
+| Generated test has no host test | An older `rl` did not infer `Re.Module.Testing` | Rebuild the checkout, or pass `--testing-project` explicitly. |
 | Tests pass but the game does not launch | No approved `LaunchDescription` or a re-plan in `StartAsync` | Follow `rook-game-integration` launch section. |
 | `content.consent-required` | Apply called without `Confirmed` | The platform passes `--yes`; the module must refuse before any effect otherwise. |
 

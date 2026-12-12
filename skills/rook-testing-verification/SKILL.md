@@ -162,8 +162,10 @@ rl module verify ./artifacts/modules/acme-0.1.0.tar.gz
 `tools/rook verify` checks the manifest and project shape, runs the test project when present, and
 calls `rl module verify` only when it can find a built assembly (the module dir, `publish/`, or
 `bin/`). `rl module verify` does not load the assembly; it proves the manifest, digest, signature,
-files and declared `after` dependencies. A wrong `entry` passes `verify` and fails `install`, which
-executes the loader. That is why host conformance comes first.
+files and declared `after` dependencies. Its result says
+`Validation: trust-only passed (... no assembly loaded)` and prints the `module install` command that
+proves entry, registration and commands. A wrong `entry` still passes `verify` and fails `install`,
+which executes the loader. That is why host conformance comes first.
 
 For trust modes:
 

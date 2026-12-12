@@ -58,7 +58,8 @@ below were applied to the devkit; the raw reports are in
 8. **The generated status had no next command.**
    The scaffold now points its first status at the example command.
 9. **The generated command group was the last namespace segment (`game`), colliding across games.**
-   The scaffolder now passes the module id as the group and rewrites command routes accordingly.
+   The platform generator now derives it from the module id; the devkit also passes the id
+   explicitly so an older CLI still gets the same root.
 10. **The NuGet feed recipe overwrote the tracked `rook/nuget.config`.**
     The doc now writes the config in the module directory and restores there.
 11. **Prerequisites were unstated.**
@@ -112,12 +113,13 @@ below were applied to the devkit; the raw reports are in
 
 - Installed skills reference the devkit clone by absolute path. Moving the clone requires
   reinstalling; this is documented rather than hidden.
-- The upstream platform still emits schema 1 and, with an absolute `--contracts-project`, broken
-  relative references from `rl module new`. The devkit works around both; see
-  `docs/UPSTREAM-FINDINGS.md`.
+- The source platform now emits schema 3 with `contributes.games`, infers the test host from
+  `--contracts-project`, and refuses an old ABI before snapshotting. The earlier schema/refs/stall
+  gaps are closed; see `docs/UPSTREAM-FINDINGS.md`.
 - The `0.1.0-pre` packages are still unpublished on nuget.org. Source mode uses project references
-  or the local feed.
-- `rook/docs/cli.md` still says contract 2; the devkit's compatibility table is the current source.
+  or the local feed; this is the remaining release blocker.
+- The release `1.0.0` generator still emits schema 1; that is correct for a contract-2 host and is
+  kept line-specific.
 - A second full persona pass is recommended after the next contract bump, not after every wording
   change. The prompts are in `prompts/` and the reports are dated.
 

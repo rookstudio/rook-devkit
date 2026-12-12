@@ -117,8 +117,9 @@ The adoption funnel, the signals worth watching and the community path are in
 | Source | A build from a checkout (`rook/artifacts/rl-publish/rl` or `dotnet run`) | `0.1.0-pre`, contract 3, project references or the local `artifacts/sdk-feed` | Contributing to `main`, first-party modules, any module that must match the current contracts. |
 | Release | Installed `rl` | The package line that host speaks (for example `1.0.0` / contract 2) | A module for users of the published release. |
 
-`./tools/rook doctor` prints both, plus the installed-module skew that can make a source build
-stall. Never mix the lines: the loader refuses a contract mismatch before the module type is
+`./tools/rook doctor` prints both and any installed-module skew. The source loader now refuses an
+old ABI before snapshotting, so a mixed root is fast but noisy; use a clean `RL_MODULES` for quiet
+source-mode work. Never mix the lines: a contract mismatch is refused before the module type is
 constructed.
 
 ## Development workflow
@@ -159,19 +160,27 @@ same rules. Keep the devkit clone where the installed skills point, or reinstall
 
 ## Upstream findings
 
-Building this devkit surfaced seven verified findings, including four blockers, documented with
-evidence in [`docs/UPSTREAM-FINDINGS.md`](docs/UPSTREAM-FINDINGS.md):
+Building this devkit surfaced seven findings. The platform fixes in this change close the two
+scaffolder defects and the contract-skew stall; the rest are now explicit release or documentation
+conditions. Evidence and current status: [`docs/UPSTREAM-FINDINGS.md`](docs/UPSTREAM-FINDINGS.md).
 
-1. `rl module new --contracts-project <absolute path>` emits broken relative project references.
-2. The current `0.1.0-pre` SDK packages are not on nuget.org, so a fresh external scaffold does
-   not restore; the local `artifacts/sdk-feed` is the only source-mode feed.
-3. An installed contract-2 module set can make a contract-3 development build stall at startup;
-   use `RL_MODULES` with a clean directory for source-mode work.
-4. `rl` from a release and `main` speak different contracts; the generated manifest does not say
-   which line it targets.
-
-The devkit works around all seven deliberately. They should also be fixed upstream; the findings
-file names the exact files and the narrow fix for each.
+1. The contract-3 SDK packages (`0.1.0-pre`) are not on nuget.org. A source scaffold needs
+   `--contracts-project` or the local `artifacts/sdk-feed` until the SDK release lands. **Open,
+   release blocker.**
+2. A contract-2 installed module set used to stall a contract-3 build for 40 s to minutes. The
+   loader now refuses the entry PE reference before snapshotting; the same root answers in 481 ms.
+   **Fixed.**
+3. The source `rl module new` emitted schema 1, a `game` command root and no host test. It now emits
+   schema 3 with `contributes.games`, the module id as its root and an inferred test host.
+   **Fixed.**
+4. Release `1.0.0` and `main` speak different contracts, and a scaffold does not embed the line as
+   metadata. **Documented;** `doctor` and the compatibility table are the guard.
+5. Absolute `--contracts-project` references were reported broken. They build from a temp
+   directory; the original finding was wrong. **Retracted.**
+6. `rl module verify` does not load the assembly. Its output now says `trust-only passed` and
+   names the install step that proves entry and registration. **Mitigated.**
+7. The game guide's manifest was schema 1 while shipping games use schema 3. The guide and the CLI
+   contract note are corrected; the sample/logo wording remains a content gap. **Partly fixed.**
 
 ## Persona simulations
 

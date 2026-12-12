@@ -75,13 +75,14 @@ the design alone.
 ./tools/rook new-game Acme.Game --output ~/src
 ```
 
-The tool runs `rl module new`, fixes broken project references in source mode, upgrades the
-manifest to schema 3 with `contributes.games` **only when the host speaks contract 3**, and writes
-`GAME-BRIEF.md` inside the project. Release mode keeps schema 1 and the published package line.
+The tool runs `rl module new` with a local contracts project in source mode. That generator now
+emits schema 3 with `contributes.games`, a unique command root and an inferred host test; the devkit
+adds the `Re.Module.Sdk` reference, a display name and `GAME-BRIEF.md`. Release mode keeps schema 1
+and the published package line.
 
-**Output:** a buildable project, a conformance test and a manifest.
+**Output:** a buildable project, a conformance test, a host test in source mode and a manifest.
 **Exit evidence:** `dotnet test` of the generated test project passes; `tools/rook verify` accepts
-the source tree.
+the source tree and says `trust-only passed` for the package.
 
 ## Phase 4 - Implement the module
 
