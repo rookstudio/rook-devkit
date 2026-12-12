@@ -28,8 +28,8 @@ prevent that.
 # 3. Scaffold a game module against the source checkout you are developing
 ./tools/rook new-game Acme.Game --source /path/to/rookstudio/rook --output ~/src
 
-# 4. Verify the scaffold and the manifest
-./tools/rook verify ~/src/Acme.Game --tests
+# 4. Verify the scaffold, its tests and its loadable entry
+./tools/rook verify ~/src/Acme.Game --tests --load
 ```
 
 Then open the task brief generated inside the project (`Acme.Game/GAME-BRIEF.md`) and follow
