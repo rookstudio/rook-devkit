@@ -1,0 +1,77 @@
+name: platform
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "tools/**"
+      - "skills/**"
+      - "tests/**"
+      - "docs/COMPATIBILITY.md"
+      - "VERSION"
+      - ".github/workflows/platform.yml"
+
+concurrency:
+  group: platform-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  platform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # Rook's project graph expects rook/ and rook-core/ to be siblings, and
+      # Respect.CommandLine two levels above rook. Match that layout instead of
+      # teaching the platform a CI-only path shape.
+      - uses: actions/checkout@v4
+        with:
+          repository: rookstudio/rook
+          path: ws/rook
+      - uses: actions/checkout@v4
+        with:
+          repository: rookstudio/rook-core
+          path: ws/rook-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Hoxiee/Respect.CommandLine
+          path: Respect.CommandLine
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install smoke tools
+        run: sudo apt-get update && sudo apt-get install -y jq binutils openssl shellcheck
+
+      - name: Build the source launcher
+        run: |
+          mkdir -p ws/rook/artifacts/rl-publish/modules
+          dotnet publish ws/rook/src/Re.Cli.App/Re.Cli.App.csproj \
+            --configuration Release \
+            -p:PublishProfile=linux-x64 \
+            --output ws/rook/artifacts/rl-publish \
+            --nologo
+
+      - name: Lint the devkit
+        run: ./tests/check.sh --lint-only
+
+      - name: Public platform smoke
+        env:
+          ROOK_ROOT: ${{ github.workspace }}/ws/rook
+          ROOK_CORE_ROOT: ${{ github.workspace }}/ws/rook-core
+        run: ./tests/platform.sh
+
+      - name: Upload smoke logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: platform-logs
+          if-no-files-found: ignore
+          path: |
+            /tmp/rook-platform-*.log

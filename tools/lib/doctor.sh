@@ -27,7 +27,7 @@ check_status=(); check_name=(); check_detail=(); check_fix=()
 add_check() {
   check_status+=("$1"); check_name+=("$2"); check_detail+=("$3"); check_fix+=("${4:-}")
 }
-status_rank() { case "$1" in FAIL) echo 3;; WARN) echo 2;; PASS) echo 1;; *) echo 0;; esac; }
+status_rank() { case "$1" in FAIL) echo 4;; WARN) echo 3;; INFO) echo 2;; PASS) echo 1;; *) echo 0;; esac; }
 
 if (( BASH_VERSINFO[0] >= 5 )); then
   add_check PASS "bash" "bash ${BASH_VERSION}" ""
@@ -96,8 +96,8 @@ fi
 installed_contract="$(sed -n 's/.*module contract \([0-9][0-9]*\).*/\1/p' <<<"$installed_line" | head -1)"
 built_contract="$(sed -n 's/.*module contract \([0-9][0-9]*\).*/\1/p' <<<"$built_line" | head -1)"
 if [[ -n "$source_contract" && -n "$installed_contract" && "$source_contract" != "$installed_contract" ]]; then
-  add_check WARN "contract lines" "installed=$installed_contract source=$source_contract" \
-    "Use the built source binary or rebuild the module for the installed host; they are not interchangeable."
+  add_check INFO "contract lines" "installed=$installed_contract source=$source_contract" \
+    "Expected across release and main: use the built source binary for source work; they are not interchangeable."
 fi
 if [[ -n "$source_contract" && -n "$built_contract" && "$source_contract" != "$built_contract" ]]; then
   add_check WARN "built contract" "built=$built_contract source=$source_contract" \
@@ -119,8 +119,8 @@ sys.exit(0 if sys.argv[1] in versions else 1)
   then
     add_check PASS "nuget sdk" "Re.Module.Contracts $source_package is published" ""
   else
-    add_check WARN "nuget sdk" "Re.Module.Contracts $source_package not found on nuget.org" \
-      "Use project references or the local feed: (cd \$ROOK_ROOT && scripts/pack-sdk.sh)."
+    add_check INFO "nuget sdk" "Re.Module.Contracts $source_package is source-only, not on nuget.org" \
+      "Source work is fine; external package consumers need the SDK release or the local feed."
   fi
 fi
 
@@ -157,9 +157,9 @@ PY
 )"
   IFS=$'\t' read -r mod_total mod_skew mod_ids mod_bad <<<"$skew_report"
   if (( mod_skew > 0 )); then
-    add_check WARN "installed modules" \
-      "$mod_skew of $mod_total declare a different minHostApi: $mod_ids" \
-      "Use RL_MODULES with an empty directory for source-mode commands."
+    add_check INFO "installed modules" \
+      "$mod_skew of $mod_total are from another host line: $mod_ids" \
+      "Expected with a release install; use RL_MODULES with an empty directory for quiet source-mode commands."
   else
     add_check PASS "installed modules" "$mod_total module(s) in $mods_root match the source line" ""
   fi
@@ -214,6 +214,7 @@ else
     s="${check_status[$i]}"
     case "$s" in
       PASS) color="$C_GREEN";;
+      INFO) color="$C_BLUE";;
       WARN) color="$C_YELLOW";;
       FAIL) color="$C_RED";;
       *) color="";;

@@ -1,5 +1,8 @@
 # Rook Devkit
 
+[![devkit](https://github.com/rookstudio/rook-devkit/actions/workflows/ci.yml/badge.svg)](https://github.com/rookstudio/rook-devkit/actions/workflows/ci.yml)
+[![platform](https://github.com/rookstudio/rook-devkit/actions/workflows/platform.yml/badge.svg)](https://github.com/rookstudio/rook-devkit/actions/workflows/platform.yml)
+
 **The agent-ready development environment for Rook.** Skills, guardrails, a doctor, a scaffolder,
 a verifier and task briefs that make an AI agent (or a human) build a Rook module the way the
 platform was designed: declarations, contracts, consent, tests and a package - not a second
@@ -58,8 +61,9 @@ and source mode is used. The two modes are not interchangeable - see
 | `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`, `verify`, `package`, `brief`, `version`. Bash 5 plus coreutils, `python3`, `jq` and `curl`; `--json` where a machine reads it. |
 | `templates/` | Task briefs a human or agent fills before writing code; module review and support checklists. |
 | `prompts/` | Persona prompts used to test the devkit itself (passerby, agentic power user, traditional developer, maintainer). |
-| `docs/` | Platform map, workflow, compatibility matrix, onboarding, upstream findings, simulation report. |
+| `docs/` | Platform map, workflow, compatibility matrix, onboarding, upstream findings, simulation report and release/support process. |
 | `simulations/` | Dated reports from running the personas against the skills. |
+| `tests/platform.sh` | Builds a real checkout and proves scaffold → tests → `--load` → signed package → install → run. |
 
 ## The nine skills
 
@@ -200,7 +204,10 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md). The short version:
 - `SKILL.md` stays operational; deep tables go in `references/`.
 - `./tests/check.sh` must pass: frontmatter, link resolution, shell syntax, doctor smoke, installer
   smoke and a source-mode scaffold build.
+- `ROOK_ROOT=../rook ./tests/platform.sh` proves the public path against a built checkout. The
+  nightly `platform` workflow runs it against `rook` `main`.
 - Update `docs/COMPATIBILITY.md` and the affected skill in the same change when a contract moves.
+- Release and support policy: [`docs/RELEASE.md`](docs/RELEASE.md), [`CHANGELOG.md`](CHANGELOG.md).
 
 ## License
 

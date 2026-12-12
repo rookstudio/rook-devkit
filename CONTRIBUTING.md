@@ -64,6 +64,18 @@ Rules:
 The source-mode check needs a Rook checkout. Set `ROOK_ROOT` or pass `--root`; without one, the
 check reports a skip with the reason instead of failing.
 
+`ROOK_ROOT=../rook ./tests/platform.sh` is the public-path gate. It needs a built
+`artifacts/rl-publish/rl`, a sibling `rook-core`, `openssl` and `jq`; it generates modules, runs
+their tests, probes `--load`, signs an archive, verifies it under pinned trust, installs it into a
+clean root and executes the generated command. The nightly `platform` workflow runs the same script
+against `rook` `main`.
+
+## Release
+
+`VERSION` is the single version owner; update `CHANGELOG.md` and tag `v<VERSION>`. The release
+workflow builds a deterministic source archive and publishes it with `SHA256SUMS`. See
+[`docs/RELEASE.md`](docs/RELEASE.md) for the complete checklist and support boundaries.
+
 ## Style
 
 - English only, no emoji in repository files.
