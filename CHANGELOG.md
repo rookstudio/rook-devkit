@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+- Fix `doctor` when no launcher is on `PATH` and no source checkout exists: the contract probe no
+  longer dereferences an unset variable, so the release lint can report the missing launcher instead
+  of crashing.
+
 ## 0.4.1
 
 - Remove the last reference to the retired `--release` smoke from the Windows gate description.

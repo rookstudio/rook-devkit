@@ -88,6 +88,7 @@ fi
 
 installed_rl=""
 installed_line=""
+installed_contract=""
 if installed_command="$(find_installed_rl)"; then
   installed_rl="$installed_command"
   installed_line="$(run_soft 15 "$installed_command" --version | head -1)"
