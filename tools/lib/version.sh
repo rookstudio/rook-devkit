@@ -17,8 +17,16 @@ fi
 
 printf 'rook-devkit %s\n' "$DEVKIT_VERSION"
 printf 'checkout    %s\n' "${root:-not found}"
-printf 'source      contract %s, package %s\n' \
-  "$(source_contract_version "$root" 2>/dev/null || true)" \
-  "$(source_package_version "$root" 2>/dev/null || true)"
+if [[ -n "$root" ]]; then
+  printf 'source      contract %s, package %s\n' \
+    "$(source_contract_version "$root" 2>/dev/null || true)" \
+    "$(source_package_version "$root" 2>/dev/null || true)"
+else
+  printf 'source      not checked out (release mode works without one)\n'
+fi
 printf 'installed   %s\n' "${installed_version:-no rl on PATH}"
-printf 'built       %s\n' "${built_version:-no built rl in the checkout}"
+if [[ -n "$root" ]]; then
+  printf 'built       %s\n' "${built_version:-no built rl in the checkout}"
+else
+  printf 'built       no checkout\n'
+fi

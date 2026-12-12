@@ -57,21 +57,22 @@ for tool in cargo protoc; do
   if have "$tool"; then
     add_check PASS "$tool" "$($tool --version 2>/dev/null | head -1)" ""
   else
-    add_check WARN "$tool" "not found" "Needed for the full launcher/daemon gate, not for a module build."
+    add_check INFO "$tool" "not found" "Optional for module work; needed only for the full launcher/daemon gate."
   fi
 done
 
 if have flutter; then
   add_check PASS "flutter" "$(flutter --version 2>/dev/null | head -1)" ""
 else
-  add_check WARN "flutter" "not found" "Desktop package step is skipped; CLI and modules still build."
+  add_check INFO "flutter" "not found" "Optional for the desktop package step; CLI and modules still build."
 fi
 
 if [[ -n "$rook_root" ]]; then
   add_check PASS "rook checkout" "$rook_root" ""
   add_check PASS "source contract" "ModuleContract.Version=$source_contract, package=$source_package" ""
 else
-  add_check WARN "rook checkout" "not found" "Pass --root, set ROOK_ROOT, or keep rook/ as a sibling."
+  add_check INFO "rook checkout" "not found" \
+    "Release scaffold/verify work without it; pass --root for source mode and packaging."
 fi
 
 installed_rl=""

@@ -3,6 +3,12 @@
 All notable changes to the devkit. The platform itself is versioned by its own repositories; this
 file tracks guidance and tooling.
 
+## 0.1.2
+
+- `doctor` reports optional toolchain gaps and a missing source checkout as `INFO`, so a clean
+  release-mode setup is not presented as a warning.
+- `version` no longer prints empty contract/package fields when no checkout exists.
+
 ## 0.1.1
 
 - `doctor` no longer claims installed modules match the source line when no checkout is available;
