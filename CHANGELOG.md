@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Remove the last reference to the retired `--release` smoke from the Windows gate description.
+
 ## 0.4.0
 
 - Authoring moved into the launcher: `rl module check`, `rl module verify` and `rl module pack` own

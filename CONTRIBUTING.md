@@ -77,8 +77,8 @@ a clean root and executes the generated command. The nightly `platform` workflow
 script on Linux.
 
 Windows CI runs `tests/windows.ps1` under PowerShell with Git for Windows. It proves the wrapper,
-path conversion, `doctor --json`, friction, `brief`, `install-skills`, the `--release` refusal and
-`--help`; it does not build a Rook host. Full launcher support on Windows remains experimental.
+path conversion, `doctor --json`, friction, `brief`, `install-skills` and `--help`; it does not build
+a Rook host. Full launcher support on Windows remains experimental.
 
 ## Release
 
