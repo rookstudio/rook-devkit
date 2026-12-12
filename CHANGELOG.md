@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3
+
+- Let the Windows smoke run on a bare runner without a launcher while still rejecting any other
+  `doctor` failure.
+
 ## 0.4.2
 
 - Fix `doctor` when no launcher is on `PATH` and no source checkout exists: the contract probe no
