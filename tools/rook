@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Rook Devkit CLI. Bash 5, no hidden dependencies beyond coreutils + python3 + jq.
+set -euo pipefail
+
+DEVKIT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DEVKIT_VERSION="$(cat "$DEVKIT_ROOT/VERSION" 2>/dev/null || echo "0.1.0")"
+export DEVKIT_ROOT DEVKIT_VERSION
+
+# shellcheck source=lib/common.sh
+source "$DEVKIT_ROOT/tools/lib/common.sh"
+
+usage() {
+  cat <<'EOF'
+Rook Devkit
+
+Usage: tools/rook <command> [options]
+
+Commands:
+  version          Print the devkit version and detected platform lines.
+  bootstrap        Run doctor, install skills, print the next steps.
+  doctor           Check the machine, source/release modes and installed-module skew.
+  install-skills   Install the skills into a harness or an explicit directory.
+  new-game         Scaffold a game module with the official generator and fix its shape.
+  verify           Validate a module tree or package; optionally run its tests.
+  package          Publish, strip provenance, optionally sign and create a module archive.
+  brief            Write a filled task brief from templates/.
+  help             Show this help.
+
+Run 'tools/rook <command> --help' for command options.
+EOF
+}
+
+cmd="${1:-help}"
+if [[ $# -gt 0 ]]; then shift; fi
+
+case "$cmd" in
+  help|-h|--help) usage ;;
+  version) source "$DEVKIT_ROOT/tools/lib/version.sh" ;;
+  bootstrap) source "$DEVKIT_ROOT/tools/lib/bootstrap.sh" ;;
+  doctor) source "$DEVKIT_ROOT/tools/lib/doctor.sh" ;;
+  install-skills) source "$DEVKIT_ROOT/tools/lib/install-skills.sh" ;;
+  new-game) source "$DEVKIT_ROOT/tools/lib/new-game.sh" ;;
+  verify) source "$DEVKIT_ROOT/tools/lib/verify.sh" ;;
+  package) source "$DEVKIT_ROOT/tools/lib/package.sh" ;;
+  brief) source "$DEVKIT_ROOT/tools/lib/brief.sh" ;;
+  *) die "Unknown command '$cmd'. Run 'tools/rook help'." ;;
+esac

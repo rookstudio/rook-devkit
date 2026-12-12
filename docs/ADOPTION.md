@@ -1,0 +1,82 @@
+# Adoption loop
+
+The devkit is not a brochure. It is the shortest path from "I found Rook" to "my module runs, and
+the next person can install it". This page describes the loop the repository is built around and
+the signals that tell us where it breaks.
+
+## The funnel
+
+| Stage | Person | What they need | Devkit artifact |
+|---|---|---|---|
+| Discover | A user looking for a launcher | A working release, a support matrix, no build step | Rook release and `rook/docs/install.md`; not this repo |
+| Try | A developer with an idea | One command that says whether the machine and host line are usable | `tools/rook doctor`, `bootstrap` |
+| First module | A passerby | A buildable scaffold, a running command, a next step | `new-game`, generated brief, local run line |
+| Real integration | An agentic developer | Contracts, decision tables, exact seams, acceptance tests | nine skills and references |
+| Ship | A maintainer | Packaging, signing, registry, trust, a verify that does not execute | `package`, `verify`, packaging skill |
+| Support | Anyone | One reproducible check, typed codes, a place to record a platform gap | `troubleshooting`, support triage, upstream findings |
+| Contribute back | A module author | A clear path from a workaround to a guard | friction register, platform-contrib skill |
+
+The loop is deliberately ordered by cost: the first command is seconds, the first module is
+minutes, the first package is an hour, and a platform change is a deliberate decision.
+
+## What pulls a user forward
+
+1. **A doctor that tells the truth.** The most common first-hour failure is a contract or package
+   mismatch, not a logic error. One line with a fix is worth more than a tutorial.
+2. **A scaffold that actually builds.** The official generator has two known defects; the devkit
+   fixes them instead of documenting a workaround the user must perform by hand.
+3. **A brief before code.** The expensive mistake is building a compiled module for a game that
+   should be a data pack. The brief makes that decision explicit.
+4. **Seams named, not implied.** An agent that knows `IContentApply`, `LaunchWorkflow`,
+   `IContentDeployment` and `IOfflineIdentities` does not invent a second one.
+5. **A verification ladder.** Conformance, host journey, acceptance, package, gate. Each rung says
+   what it proves and what it does not.
+6. **A package a user can install.** A signed archive plus a registry entry, with the exact trust
+   anchor. Not a zip with a README.
+7. **A place to record friction.** A blocked path becomes a ledger entry with a guard, not a
+   repeated support thread.
+
+## Personas and their first failure
+
+| Persona | Likely first failure | Guard |
+|---|---|---|
+| Passerby | `--source` points at the workspace, not the checkout; no way to run without installing | `new-game` validates the checkout; brief and output print the `RL_MODULES` run line |
+| Agentic | Builds a compiled module for a pack-eligible game; claims store capabilities it does not own | pack stop gate, ownership table, status-contract assertions |
+| Traditional | Release-line and source-line capabilities are mixed; installed skills point at missing files | line-specific compatibility, absolute-path installer, prerequisites |
+| Maintainer | Accepts shape checks as behavior proof; misses a secret in facts or a fake instance | status assertions, review checklist, maintainer persona |
+
+## Community path
+
+A community module can be built, signed, self-hosted and installed today:
+
+1. Build and test with source mode.
+2. Sign with the publisher's own P-256 key (version 3 for pinned trust).
+3. Host a child registry and packages over HTTPS.
+4. Publish a root index (or point users at the child) and tell users the trust anchor.
+5. Optionally publish a signed revocation document.
+
+The official index and registry keys remain Rook's; there is no public submission path yet. A
+community module is not second-class technically, but it is not an official compatibility promise.
+Say that plainly; do not imply a support level the project does not offer.
+
+## Signals to watch
+
+These are the measurements that tell us the loop works. They are cheap to collect from issues and
+simulation runs; they are not vanity metrics.
+
+- Time from clone to a working `rl <game> status`.
+- Fraction of `new-game` scaffolds whose generated test passes on the first run.
+- Fraction of agent-built modules that pass conformance without a manual registration fix.
+- Fraction of modules that reach `rl module verify` under the claimed trust mode.
+- Number of repeated support questions that become a devkit skill edit or a friction entry.
+- Number of upstream findings with a landed fix and a removed workaround.
+
+## Keeping the loop honest
+
+- A skill claim without a path or a run is a bug; delete it or verify it.
+- A workaround without a removal condition becomes permanent; record it.
+- A persona run that finds no blocker after a major platform change is suspicious; rerun it.
+- A module that only passes because the test mirrors the implementation is not proof; test the
+  user journey.
+- Growth comes from a module a person can install and a failure they can diagnose, not from a
+  larger feature list.

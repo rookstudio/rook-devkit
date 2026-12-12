@@ -1,0 +1,161 @@
+# Registry formats
+
+Two signed documents and one package layout. Source: `rook/src/Re.Modules/ModuleRegistry.cs`,
+`ModuleRegistryIndex.cs`, `rook-registry/docs/registry.md`, `rook-registry/scripts/build-registry.py`.
+
+## Package layout
+
+```text
+<id>/
+  module.json
+  <assembly>.dll
+  <module-owned>.dll
+  provenance.json
+  data files            # only what the module owns
+```
+
+The archive is `<id>-<version>.tar.gz`, deterministic (sorted, `mtime 0`, numeric owner), with the
+module directory at its root. It contains no host-owned assembly, PDB/XML, native Skia/SQLite asset,
+private key or machine path.
+
+## Child registry
+
+Kind `re.module-registry`, schema 1:
+
+```json
+{
+  "schemaVersion": 1,
+  "kind": "re.module-registry",
+  "name": "Acme games",
+  "issuedAt": "2026-12-12T00:00:00.0000000+00:00",
+  "expiresAt": "2027-12-12T00:00:00.0000000+00:00",
+  "modules": [ ... ],
+  "signatureAlgorithm": "ecdsa-p256-sha256",
+  "signature": "<base64>"
+}
+```
+
+Entry fields: `id`, `version` (semver), `kind` (`game|extension|assets`), `displayName` (<=120),
+`summary` (<=512), `package{url,sha256}`, `dependencies[{id,range}]`, `optional`, `default`,
+`group` (<=64), `tags` (<=16), `license` (<=64), `homepage`/`source` (<=2048), `minHostApi` (1..3).
+
+Canonical signed text:
+
+```text
+re.module-registry\n1\n<name>\n<issuedAt>\n<expiresAt>\n
+<id>\t<version>\t<kind>\t<displayName>\t<summary>\t<package.url>\t<package.sha256>\t<optional>\t<default>\t<group>\t<minHostApi>\t<dep-id=range,...>\t<tags>\t<homepage>\t<source>\t<license>\n...
+```
+
+Entries sorted by id then version; dependencies sorted by id/range; booleans lowercase; nullable
+fields empty. Tabs/newlines are forbidden in values.
+
+`kind: "assets"` is a data-only archive with no `module.json`; it may not declare dependencies and
+is never mixed with executable modules in one resolution.
+
+## Root index
+
+Kind `re.module-registry-index`, schema 1:
+
+```json
+{
+  "schemaVersion": 1,
+  "kind": "re.module-registry-index",
+  "name": "Acme index",
+  "issuedAt": "2026-12-12T00:00:00.0000000+00:00",
+  "expiresAt": "2027-12-12T00:00:00.0000000+00:00",
+  "registries": [
+    {
+      "id": "acme",
+      "displayName": "Acme games",
+      "url": "https://example.invalid/acme/registry.json",
+      "publisher": "Acme",
+      "tier": "community",
+      "sha256": "<child document digest>",
+      "tags": ["steam"],
+      "homepage": "https://example.invalid/acme"
+    }
+  ],
+  "signatureAlgorithm": "ecdsa-p256-sha256",
+  "signature": "<base64>"
+}
+```
+
+Canonical text:
+
+```text
+re.module-registry-index\n1\n<name>\n<issuedAt>\n<expiresAt>\n
+<id>\t<displayName>\t<url>\t<publisher>\t<tier>\t<sha256>\t<tags sorted, comma>\t<homepage>\n...
+```
+
+Registries sorted by id; timestamps in invariant UTC `O` form. The child digest is checked before
+the child signature, so a compromised host cannot swap a pinned child.
+
+## Loading and selection
+
+1. Load the index from `--registry`, `RL_REGISTRY`, or the default official URL. Verify signature,
+   freshness and document shape.
+2. Verify each child's `sha256` from the index, then its signature.
+3. Combine entries. A duplicate `id@version` must agree on digest; the highest version satisfying
+   every range wins.
+4. Download the archive over HTTPS (or a local path for a local source), verify the archive SHA-256
+   (256 MiB cap), extract, and check the manifest id/version against the offer.
+5. Run the production loader and trust admission.
+
+Cache is per document (5 minutes); a last-known-good copy is used during an outage inside the
+offline grace. `--refresh` bypasses the cache. A broken child is skipped with a warning; a duplicate
+digest conflict refuses the catalog.
+
+## Publishing commands
+
+From a `rook-registry` checkout:
+
+```bash
+# build one child (canonical bytes, optional signature)
+python3 scripts/build-registry.py --dir registries/acme --name "Acme games" \
+  [--key publisher-private.pem] [--package-base-url https://example.invalid/acme/]
+
+# build every child + the root index
+python3 scripts/build-registry-set.py [--key publisher-private.pem]
+
+# stage archives from a publisher repo (central registry)
+./scripts/stage-packages.sh ../rook-modules/artifacts/modules [--update]
+
+# validate the official staging tree offline
+./scripts/gate.sh
+
+# release: build, sign, upload immutable assets, commit documents to the registry branch
+./scripts/release-registry.sh registry-vYYYY-MM-DD.N --key <registry-private.pem>
+```
+
+`build-registry.py` computes `package.sha256` from the staged archive and validates every entry.
+`build-registry-set.py` fills the root index and can sign it. `stage-packages.sh` routes archives
+by the first path segment (the module id) and refuses a version bump without `--update`.
+
+## Release constraints
+
+- A package asset is immutable. A version cannot change bytes.
+- A root index pins the child document digest; re-sign and re-pin together.
+- Release keys are CI/offline only. A developer machine does not hold the official module,
+  registry or revocation key.
+- A revocation document is signed and has an expiry; a stale document beyond the grace is unusable.
+- The official index has no public third-party submission path today. A community publisher hosts
+  its own child/index and the user opts in with `--registry`/`RL_REGISTRY` and the matching anchor.
+
+## What a user runs
+
+```bash
+# official
+rl module registry install minecraft
+
+# community child, pinned to the publisher's key
+RL_MODULE_TRUST_MODE=pinned \
+RL_REGISTRY_TRUST_KEY=$PWD/publisher-public.pem \
+RL_MODULE_TRUST_KEY=$PWD/publisher-public.pem \
+  rl module registry install acme --registry https://example.invalid/acme/index.json
+
+# local package
+rl module install ./acme-0.1.0.tar.gz --replace
+```
+
+A user who installs a third-party module is executing trusted code with their privileges. Say so in
+the README; never call it sandboxed.

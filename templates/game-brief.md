@@ -1,0 +1,106 @@
+# Game brief: {{NAME}}
+
+Fill this before writing implementation code. A row that cannot be answered is a design gap.
+
+- Module id: `{{ID}}`
+- Ecosystem id: `{{ECOSYSTEM_ID}}`
+- Mode at scaffold time: `{{MODE}}` (host contract `{{HOST_CONTRACT}}`)
+- Date: `{{DATE}}`
+
+## 0. Run without installing
+
+```bash
+dotnet build
+RL_MODULES=bin/Debug/net10.0 {{RL}} {{GROUP}} hello world
+```
+
+This loads the module from its build output without touching the user's module root.
+Use a clean `RL_MODULES` directory for the launcher's own commands, not for this module.
+
+## 1. Level and archetype
+
+- [ ] This is a compiled module because: ...
+- [ ] Archetype: launcher-managed instances / store-owned / store-less native / server-driven / external launcher
+- [ ] Store and app id: ...
+- [ ] Install owner: Rook / Steam / GOG / external launcher / discovery only
+- [ ] Process owner: Rook / store / external launcher
+- [ ] Reference shipped game to copy: `rook-games/games/<id>/`
+
+## 2. Identity and surface
+
+- Module class: `{{ENTRY}}`
+- Command group root: `...`
+- Commands (id -> route -> payload):
+  - `re.product/{{ID}}.status` -> `rl {{ID}} status` -> `...`
+  - ...
+- Material facts (machine keys): `source`, `kind`, `loader`, `branch`, `playtimeSeconds`, ...
+- Account/profile identity shown on the card: ...
+
+## 3. Targets
+
+| Target id | Kind (Instance/Profile/Global) | Isolation | Capabilities | Rules | Checkpoint sets |
+|---|---|---|---|---|---|
+| | | | | | |
+
+- Does the game have one install and no profiles? If yes, use one `Global` target and
+  `ContentInstanceIds.Single`.
+- Which operations mutate a target? Who checkpoints them?
+
+## 4. Install and launch
+
+- Install plan: steps, roots, effects, network prefixes, reversals.
+- Launch description: executable, arguments, working area, areas, secrets, environment,
+  ownership, play tracking, hooks.
+- Store handoff (if any): exact command, `ExternalHandoff`, no synthetic exit.
+- Detach: allowed? post-exit hooks?
+
+## 5. Capabilities
+
+Mark only what the game can prove:
+
+- [ ] `IContentGame` + `IContentApply` (mods/packs)
+- [ ] `IContentEdit` (enable/order/sort)
+- [ ] `IContentUpdate` (content updates)
+- [ ] `IGameUpdate` (client install update)
+- [ ] `IGameVerify` / `IGameVersions`
+- [ ] `ISaveGame`
+- [ ] `IBackupGame`
+- [ ] `IDiagnostics`
+- [ ] `ICaptureSource`
+- [ ] `IShareGame`
+- [ ] `INetplayGame`
+- [ ] `IServerBrowser`
+- [ ] `IAccountProvider` / account consumer
+- [ ] daemon operation kinds: ...
+
+For each checked item, name the implementation type and the refusal codes.
+
+## 6. Consent and refusals
+
+| Operation | Consent flags | Refusal codes | Next command |
+|---|---|---|---|
+| install | `--allow-network --allow-write` | | |
+| launch | `--allow-launch` | | |
+| content apply | `--yes --allow-download` | | |
+| delete/restore | `--yes` | | |
+
+## 7. Secrets
+
+- Token/session source: ...
+- Where it is resolved (launch secret / temp file / account lease): ...
+- How it is removed/redacted: ...
+
+## 8. Tests
+
+- [ ] Conformance (`ModuleKind.Game`)
+- [ ] Host journey (`ModuleTestHost`): load, commands, status, one run, one refusal
+- [ ] Acceptance: install / launch / content / save (as applicable)
+- [ ] Crash/recovery: ...
+- [ ] Package verification under trust mode: permissive / pinned
+
+## 9. Definition of done
+
+- [ ] `rl status` lists the game and the next command is pasteable.
+- [ ] `rl {{ID}} --help` lists the commands; `--json` returns the same facts.
+- [ ] The package verifies; removing the module leaves the platform usable.
+- [ ] The owning gate ran after the last edit (command/result recorded).

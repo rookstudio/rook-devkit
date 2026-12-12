@@ -1,0 +1,83 @@
+# Contributing to Rook Devkit
+
+The devkit is a documentation and tooling product. Its value is accuracy: an agent that follows a
+wrong path wastes more time than an agent with no skill at all.
+
+## What belongs here
+
+| Belongs | Does not belong |
+|---|---|
+| Agent skills and decision trees for Rook development | A copy of the Rook source tree |
+| Thin tools that compose Rook's own commands | A second launcher, installer or registry implementation |
+| Verified compatibility facts with paths and commands | Guesses about planned APIs |
+| Task briefs, review checklists and persona prompts | Marketing copy without a runnable path |
+| Simulation reports and upstream findings | A changelog of every edit |
+
+## Changing a skill
+
+1. Find the source of truth in a sibling checkout. Quote paths and signatures, not prose.
+2. Edit the smallest file that owns the fact: `SKILL.md` for a decision, `references/` for a table.
+3. Keep the trigger description specific. It is the only text an agent may see before loading the
+   skill.
+4. Run `./tests/check.sh` and the manual smoke for the affected tool.
+5. If the change encodes a workaround, add or update `docs/UPSTREAM-FINDINGS.md` and give the
+   workaround a removal condition.
+
+## Adding a skill
+
+A skill is `skills/<name>/SKILL.md` with YAML frontmatter:
+
+```yaml
+---
+name: rook-example
+description: One or two sentences: what task this unlocks and when to use it.
+---
+```
+
+Rules:
+
+- Directory name equals the frontmatter `name`.
+- The first paragraph says what the skill is for and what it is not.
+- The skill routes to related skills instead of repeating them.
+- Every referenced path must exist in the devkit or be explicitly a sibling-checkout path.
+- If a section is longer than a screen, move it to `references/<topic>.md`.
+
+## Changing a tool
+
+- Bash 5, `set -euo pipefail`, quoted expansions, no GNU-only flags beyond what Linux CI has.
+- Every command supports `--help`; mutating commands support a dry run where practical.
+- Machine output is available with `--json` and is stable enough to parse.
+- Never require network access for `doctor` beyond a short NuGet probe with a timeout.
+- Never execute a downloaded module.
+
+## Verification
+
+`./tests/check.sh` is the gate. It checks:
+
+- every skill has valid frontmatter, a matching directory and an H1;
+- every relative Markdown link resolves;
+- every shell file parses with `bash -n`, and ShellCheck runs when installed;
+- `tools/rook doctor --json` is valid JSON;
+- `tools/rook install-skills` into a temporary directory produces the expected skill count;
+- a source-mode `new-game` scaffold builds and its manifest passes the devkit verifier.
+
+The source-mode check needs a Rook checkout. Set `ROOK_ROOT` or pass `--root`; without one, the
+check reports a skip with the reason instead of failing.
+
+## Style
+
+- English only, no emoji in repository files.
+- Prefer tables and command blocks over paragraphs.
+- Name the failure mode before the fix.
+- Do not claim "works" without an observed command and result.
+
+## Commit style
+
+Follow the Rook workspace convention:
+
+```
+<type>(<scope>): <short imperative description>
+```
+
+Types: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`. Scopes: `skills`, `tools`, `docs`,
+`templates`, `ci`.

@@ -1,0 +1,235 @@
+---
+name: rook-packaging-registry
+description: Package, sign, verify and publish a Rook module. Covers manifest rules, signature versions, provenance stripping, deterministic archives, child registries, root index, trust anchors and release constraints.
+---
+
+# Packaging and registry
+
+A module is not shipped until its manifest, files, signature and registry entry agree. This skill
+turns a built module into a package a user can install under the trust mode you claim.
+
+There is **no `rl module pack` command**. Packaging is publish + strip + sign + deterministic tar,
+or the repository scripts that do exactly that.
+
+## 1. Manifest review
+
+Before packaging:
+
+- [ ] `id` equals `ILauncherModule.Id`, the directory and the command root.
+- [ ] `kind` is `game` or `extension`; a game declares schema 3 `contributes.games` matching
+      `AddGame` exactly.
+- [ ] `version` drives the assembly version and the archive name. No separate `Version` property.
+- [ ] `minHostApi` matches the host line the module was built for.
+- [ ] `assembly` and `entry` name the real file/type.
+- [ ] `after` only for hard dependencies; `afterOptional` for ordering.
+- [ ] `settings` lists exactly the names read through `ModuleOptions.Setting`.
+- [ ] `capabilities` are descriptive, lowercase `domain:name`, and actually implemented.
+- [ ] Unknown fields are absent (the reader rejects them).
+
+A recommended game manifest is in `docs/COMPATIBILITY.md`. The exact schema and validation rules
+are in [`references/manifest-schema.md`](references/manifest-schema.md).
+
+## 2. Build the package
+
+The canonical pipeline (from `rook-modules/scripts/package-module.sh` and
+`rook-games/scripts/package-game-module.sh`):
+
+```bash
+dotnet publish <project> \
+  --configuration Release --self-contained false \
+  -p:DebugType=None -p:DebugSymbols=false \
+  -p:ModuleVersion="<manifest version>" \
+  --output <stage>/modules/<id> \
+  --nologo \
+  --runtime linux-x64          # omit for --portable
+
+# 1. strip host-owned assemblies and native assets
+<rook>/scripts/check-module-provenance.sh --strip <stage>/modules/<id>
+
+# 2. sign with your publisher key (version 3 default)
+RL_MODULE_SIGNING_KEY=<private.pem> \
+  <rook>/scripts/sign-module.sh <stage>/modules/<id> [private.pem]
+
+# 3. deterministic archive
+tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner \
+  -C <stage>/modules -czf artifacts/modules/<id>-<version>.tar.gz <id>
+```
+
+Rules:
+
+- The archive root is `<id>/`; `module.json` is at its root.
+- Ship only the module's own code and private libraries. Host-owned assemblies (`Re.Module.Contracts`,
+  `Re.Module.Sdk`, `Re.Abi`, `Re.Accounts`, `Re.Application`, `Re.Host`, `Re.Kernel`, `Re.Product`,
+  `Re.Platform.Local`, `Re.Cli*`, `Re.Modules`, `Re.Vocab.Core`, `Re.Contracts.*`, Respect,
+  Spectre, Microsoft.Extensions, SkiaSharp, SQLite, native assets, PDB/XML) are stripped.
+- `check-module-provenance.sh` writes `provenance.json` and fails if a platform contract DLL remains.
+- Two modules that ship the same module-owned library must ship identical bytes.
+- RID-specific is the release default (`linux-x64`); `--portable` omits `--runtime` for local or
+  evaluator use.
+- `RL_REQUIRE_SIGNED_MODULES=1` refuses an unsigned release archive.
+
+`tools/rook package` wraps this pipeline when a Rook checkout is available. It never replaces the
+authoritative strip/sign scripts.
+
+## 3. Sign
+
+Trust modes:
+
+| Mode | Source contract-3 line requires |
+|---|---|
+| `permissive` (default) | Nothing; a present digest/signature is still verified and fails closed on tamper |
+| `pinned` | `sha256`, `files[]`, `signatureVersion: 3`, a signature from an anchored key |
+
+The `1.0.0` release line is different: pinned accepts signature versions 1 and 2 and has no version
+3. Read the host tag before signing for a release; do not carry a source-line manifest to an older
+host.
+
+Signature versions:
+
+- v1 covers the entry assembly only; accepted outside pinned trust, evidence `signed-entry-only`.
+- v2 covers every listed file, not manifest declarations; accepted under permissive, refused under
+  pinned.
+- v3 covers the manifest declarations the loader acts on (schema, kind, distribution, assembly,
+  entry, execution, contract version, `after`, `afterOptional`, settings, capabilities, games) and
+  every listed file. Required for pinned.
+
+The canonical text is exact UTF-8 with `\n`, permissions sorted. A single changed declaration or
+file requires a re-sign. The full payload is in [`references/signing.md`](references/signing.md).
+
+Use your own key for a community module:
+
+```bash
+openssl ecparam -name prime256v1 -genkey -noout -out publisher-private.pem
+openssl ec -in publisher-private.pem -pubout -out publisher-public.pem
+<rook>/scripts/sign-module.sh <package-dir> publisher-private.pem
+```
+
+Verify before publishing:
+
+```bash
+RL_MODULE_TRUST_MODE=pinned RL_MODULE_TRUST_KEY=$PWD/publisher-public.pem \
+  rl module verify <package-dir-or-archive>
+```
+
+`verify` is non-executing. `install` executes the package's registration code. A package that
+passes `verify` can still fail `install` on a wrong entry type.
+
+## 4. Local install and update
+
+```bash
+rl module install ./Acme.Game-0.1.0.tar.gz --replace
+rl module list --health
+rl module audit
+rl module update ./Acme.Game-0.1.1.tar.gz
+rl module rollback acme
+rl module remove acme --yes
+```
+
+- `install` stages the package, loads it through the production loader, then moves it to the user
+  module root. Bundled modules cannot be replaced.
+- `update` retains the previous directory under `.backups/<id>/<timestamp>` (newest 3).
+- `remove` refuses if another installed module declares a required `after` dependency on it.
+- `modules.lock.json` and receipts record the installed transaction; `rl module restore` can
+  reinstall exact registry archives. A local-directory install cannot be restored this way.
+
+## 5. Child registry
+
+A publisher hosts a **child registry** (`kind: "re.module-registry"`, schema 1) next to the
+packages:
+
+```text
+registries/acme/
+  source.json
+  modules/acme.json
+  packages/acme-0.1.0.tar.gz
+  registry.json           # generated, signed
+```
+
+`modules/acme.json` is the offer:
+
+```json
+{
+  "id": "acme",
+  "version": "0.1.0",
+  "kind": "game",
+  "displayName": "Acme",
+  "summary": "Acme instances, mods and supervised launch.",
+  "package": { "url": "packages/acme-0.1.0.tar.gz" },
+  "dependencies": [{ "id": "accounts", "range": ">=1.0.0" }],
+  "optional": false,
+  "default": true,
+  "group": "games",
+  "tags": ["steam", "mods"],
+  "license": "MPL-2.0",
+  "homepage": "https://example.invalid/acme",
+  "source": "https://example.invalid/acme-src",
+  "minHostApi": 3
+}
+```
+
+Build with the canonical Python builder from a rook-registry checkout:
+
+```bash
+python3 scripts/build-registry.py --dir registries/acme --name "Acme games" \
+  --package-base-url https://example.invalid/acme/
+```
+
+The builder computes `package.sha256`, and signs with `--key` when given. The registry validates:
+id/version/kind/displayName/summary/url/sha256, semver versions, ranges, `kind: assets` has no
+dependencies, and no duplicate `id@version` with different digests across children.
+
+`source.json` carries publisher metadata (`id`, `displayName`, `publisher`, `tier`, `enabled`,
+`tags`, `homepage`). `tier` is `official` or `community`; the field is descriptive unless a root
+index you do not control signs it.
+
+Formats: [`references/registry-formats.md`](references/registry-formats.md).
+
+## 6. Root index and trust
+
+A **root index** (`kind: "re.module-registry-index"`, schema 1) lists child registries and pins each
+child document's SHA-256. The launcher verifies the index signature and freshness, then each child's
+digest and signature before reading entries.
+
+A community deployment:
+
+1. Host the child registry and packages over HTTPS.
+2. Either publish a root index and point `RL_REGISTRY`/`--registry` at it, with
+   `RL_REGISTRY_TRUST_KEY` set to your public key; or point `--registry` directly at a child
+   registry under permissive trust (development only).
+3. Publish a signed revocation document if you need withdrawal; `RL_MODULE_REVOCATIONS` points at
+   it. A pinned start refuses if the revocation state is unusable.
+4. Tell users the trust anchor and the exact command. There is no TOFU or key directory for an
+   arbitrary community publisher; a user opts in explicitly.
+
+The official root index is signed by Rook's release key. A third party cannot add an entry to it
+without that key; the current process has no public submission path. That is a project policy, not
+a technical limit of the registry format.
+
+## 7. Release constraints
+
+- A registry version is monotonic: no downgrade and no byte change under the same version.
+- A package URL must be immutable; do not overwrite an archive at the same version.
+- A signed archive must be published before the registry entry that names it.
+- A revocation entry is a deliberate signed document; it is not a mutable JSON list.
+- Never publish a private key, a token or a machine path in a package or registry document.
+- An official package is signed in CI with the official key; a developer machine must not hold it.
+- An official release also needs a green repository gate and, for cross-repo changes, a green
+  workspace train.
+
+## 8. Pre-publish checklist
+
+- [ ] Manifest schema/kind/version/id/catalog/entry/assembly are consistent.
+- [ ] `rl module verify` passes under the intended trust mode.
+- [ ] A clean `RL_MODULES` root installs the package and `rl module list --health` is healthy.
+- [ ] The game/extension appears in `rl status`/`rl module show` and its commands route.
+- [ ] The archive contains no host-owned DLL, PDB, XML or private key.
+- [ ] The registry entry version, package URL and archive filename agree.
+- [ ] The child registry digest/signature verifies; the root index pin matches.
+- [ ] The revocation/expiry state is fresh enough for the deployment.
+- [ ] The README names the trust anchor and install command.
+
+## References
+
+- [`references/manifest-schema.md`](references/manifest-schema.md)
+- [`references/signing.md`](references/signing.md)
+- [`references/registry-formats.md`](references/registry-formats.md)

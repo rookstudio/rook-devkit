@@ -1,0 +1,196 @@
+# Rook Devkit
+
+**The agent-ready development environment for Rook.** Skills, guardrails, a doctor, a scaffolder,
+a verifier and task briefs that make an AI agent (or a human) build a Rook module the way the
+platform was designed: declarations, contracts, consent, tests and a package - not a second
+launcher inside the module.
+
+Rook is a local-first gaming platform whose games, account providers and capabilities arrive as
+startup modules. The base artifact is deliberately game-free. That design only pays off when
+module authors use the shared seams; an agent that has never seen the platform will otherwise
+re-implement installation, launching, accounts, content storage and UI. This repository exists to
+prevent that.
+
+> Rook is in active development. The current source host contract is `3`
+> (`ModuleContract.Version`), the source SDK line is `0.1.0-pre`, and public surfaces still change. Read
+> [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) before promising stability.
+
+## Quickstart
+
+```bash
+# 1. Check the machine and both compatibility modes
+./tools/rook doctor
+
+# 2. Install the skills into your agent harness (Claude Code, omp, project-local, ...)
+./tools/rook install-skills --harness claude --scope user
+# or: ./tools/rook bootstrap --harness claude --scope user
+
+# 3. Scaffold a game module against the source checkout you are developing
+./tools/rook new-game Acme.Game --source /path/to/rookstudio/rook --output ~/src
+
+# 4. Verify the scaffold and the manifest
+./tools/rook verify ~/src/Acme.Game --tests
+```
+
+Then open the task brief generated inside the project (`Acme.Game/GAME-BRIEF.md`) and follow
+[`docs/WORKFLOW.md`](docs/WORKFLOW.md).
+
+If you only installed a Rook release, pass `--release`; the scaffolder uses the installed `rl` and
+the published SDK line. Without `--source` or `--release`, a sibling Rook checkout is auto-detected
+and source mode is used. The two modes are not interchangeable - see
+[`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
+
+### Prerequisites
+
+- Bash 5, coreutils, `git`, `python3`, `jq`, `curl` and the .NET 10 SDK.
+- Source mode additionally needs a Rook checkout, a sibling `rook-core`, and a built
+  `rook/artifacts/rl-publish/rl` (contract 3). The scaffolder refuses a source-mode request without
+  a matching built binary; it never pairs contract-3 project references with an installed
+  contract-2 launcher.
+- Release mode needs an installed `rl` and network access for the published package line.
+- The full launcher gate also needs Rust/`cargo` and `protoc`; the devkit does not.
+
+## What is in the box
+
+| Piece | Purpose |
+|---|---|
+| `skills/` | Nine agent skills with decision trees, exact contract references, anti-patterns and verification. Progressive disclosure: short `SKILL.md` plus `references/` for deep tables. |
+| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`, `verify`, `package`, `brief`, `version`. Bash 5 plus coreutils, `python3`, `jq` and `curl`; `--json` where a machine reads it. |
+| `templates/` | Task briefs a human or agent fills before writing code; module review and support checklists. |
+| `prompts/` | Persona prompts used to test the devkit itself (passerby, agentic power user, traditional developer, maintainer). |
+| `docs/` | Platform map, workflow, compatibility matrix, onboarding, upstream findings, simulation report. |
+| `simulations/` | Dated reports from running the personas against the skills. |
+
+## The nine skills
+
+| Skill | Load it when |
+|---|---|
+| [`rook-orientation`](skills/rook-orientation/SKILL.md) | Any Rook task starts here: repo map, source vs release, golden rules, routing. |
+| [`rook-module-design`](skills/rook-module-design/SKILL.md) | Deciding whether the work is a data pack, an extension, a compiled game, an asset package or a platform change, and which contracts to implement. |
+| [`rook-game-integration`](skills/rook-game-integration/SKILL.md) | Adding or fixing a compiled game: manifest, `IGameStatus`, targets, commands, install, launch, protocol. |
+| [`rook-content-mods`](skills/rook-content-mods/SKILL.md) | Loaders, mods, packs, content apply/edit/update, saves, backups, diagnostics, captures. |
+| [`rook-accounts-identity`](skills/rook-accounts-identity/SKILL.md) | Account providers, offline identities, session broker, launch credentials and binding. |
+| [`rook-testing-verification`](skills/rook-testing-verification/SKILL.md) | Conformance, `ModuleTestHost`, acceptance journeys, gates, baselines and test failure triage. |
+| [`rook-packaging-registry`](skills/rook-packaging-registry/SKILL.md) | Manifest signing, provenance strip, archive layout, child registry, index, trust and release. |
+| [`rook-platform-contrib`](skills/rook-platform-contrib/SKILL.md) | Changing Rook itself: host, kernel, contracts, SDK, workspace conductor, contract locks and ADRs. |
+| [`rook-troubleshooting`](skills/rook-troubleshooting/SKILL.md) | A module does not load, a command is missing, a game is absent from `rl status`, a launch or install is refused, a gate is red. |
+
+`rook-orientation` is the router. The others can be loaded directly when the task is obvious.
+Each skill includes the verification and the next skill; the exact proof is the command you run,
+not the prose.
+
+The adoption funnel, the signals worth watching and the community path are in
+[`docs/ADOPTION.md`](docs/ADOPTION.md).
+
+## Why agents need this
+
+- **The platform is deep, and the wrong layer is attractive.** Writing a second installer is easy;
+  using `IReconcilable`, `LaunchWorkflow`, `ContentApply` and `GameTarget` is the correct path.
+- **Shape checks are cheap; behavior claims are expensive.** `ModuleConformance` proves ids and
+  routes, not consent, recovery or a real launch. The testing skill draws that line explicitly.
+- **Two incompatible host lines exist today.** The installed release may speak contract 2 while
+  `main` speaks contract 3. A module built for one is refused by the other before load. The doctor
+  detects the split and the compatibility doc explains it.
+- **The platform is pre-1.0.** Skills encode current facts with paths, not folklore. When a
+  contract moves, the reference files are the single place to update.
+
+## Guardrails encoded in the skills
+
+- The base launcher and `rook-core` stay game-free. A game name belongs in `rook-games/games/<id>`
+  or a recipe pack, never in shared code.
+- A module declares; it does not hardcode a CLI or GUI page. Command groups and payload types are
+  the surface.
+- Consent is typed: `--yes`, `--allow-launch`, `--allow-network`, `--allow-write`,
+  `--allow-sources`. `ParamEffect` is presentation, not enforcement.
+- A game's `IGameStatus.InspectAsync` is local, read-only and cheap. No network, no writes, no
+  process start.
+- Every irreversible effect is journalled through the kernel or explicitly owned by the module with
+  its own recovery. "Trusted code" is not "no boundary".
+- Secrets never enter product state, arguments, facts, JSON, logs or the journal.
+- Tests are the evidence: conformance, host journey, acceptance, then the repository gate. A green
+  build is not a green platform claim.
+
+## Two modes, one platform
+
+| Mode | Host | SDK | Use it for |
+|---|---|---|---|
+| Source | A build from a checkout (`rook/artifacts/rl-publish/rl` or `dotnet run`) | `0.1.0-pre`, contract 3, project references or the local `artifacts/sdk-feed` | Contributing to `main`, first-party modules, any module that must match the current contracts. |
+| Release | Installed `rl` | The package line that host speaks (for example `1.0.0` / contract 2) | A module for users of the published release. |
+
+`./tools/rook doctor` prints both, plus the installed-module skew that can make a source build
+stall. Never mix the lines: the loader refuses a contract mismatch before the module type is
+constructed.
+
+## Development workflow
+
+1. **Orient** - `rook-orientation`, `tools/rook doctor`, read the brief.
+2. **Decide** - `rook-module-design`; choose data pack vs compiled module vs extension.
+3. **Design** - fill `templates/module-brief.md`; list contributions, targets, effects, refusals,
+   secrets and tests.
+4. **Scaffold** - `tools/rook new-game` (or `rl module new` directly).
+5. **Implement** - `rook-game-integration`, then `rook-content-mods` and
+   `rook-accounts-identity` as needed.
+6. **Prove** - `rook-testing-verification`: conformance, host journey, acceptance, `verify`.
+7. **Ship** - `rook-packaging-registry`: sign, package, registry, install under pinned trust.
+8. **Support** - `rook-troubleshooting`; record a friction entry when the platform made the work
+   harder than it should be.
+
+[`docs/WORKFLOW.md`](docs/WORKFLOW.md) expands this into a complete loop with commands and exit
+criteria for each step.
+
+## Installing the skills
+
+The `SKILL.md` format is shared by Claude Code, omp and several other harnesses: a directory per
+skill with YAML frontmatter (`name`, `description`) and optional `references/` files.
+
+```bash
+./tools/rook install-skills --harness claude --scope user     # ~/.claude/skills
+./tools/rook install-skills --harness omp    --scope user     # ~/.omp/agent/skills
+./tools/rook install-skills --dir /path/to/skills             # any harness
+./tools/rook install-skills --harness codex --scope project --project-dir ~/src/Acme.Game
+```
+
+The installer validates every skill, refuses to overwrite a different skill with the same name
+unless `--force` is given, rewrites the installed commands to the absolute devkit clone path, and
+writes an `AGENTS.md` snippet for harnesses that consume repository instructions rather than
+skills. For a project-local install, commit `.claude/skills/` (Claude), `.omp/skills` (omp) or
+`.rook-devkit/skills` plus `AGENTS.md` (codex) so every agent that opens the repository sees the
+same rules. Keep the devkit clone where the installed skills point, or reinstall after moving it.
+
+## Upstream findings
+
+Building this devkit surfaced seven verified findings, including four blockers, documented with
+evidence in [`docs/UPSTREAM-FINDINGS.md`](docs/UPSTREAM-FINDINGS.md):
+
+1. `rl module new --contracts-project <absolute path>` emits broken relative project references.
+2. The current `0.1.0-pre` SDK packages are not on nuget.org, so a fresh external scaffold does
+   not restore; the local `artifacts/sdk-feed` is the only source-mode feed.
+3. An installed contract-2 module set can make a contract-3 development build stall at startup;
+   use `RL_MODULES` with a clean directory for source-mode work.
+4. `rl` from a release and `main` speak different contracts; the generated manifest does not say
+   which line it targets.
+
+The devkit works around all seven deliberately. They should also be fixed upstream; the findings
+file names the exact files and the narrow fix for each.
+
+## Persona simulations
+
+The skills were tested by four simulated developers, not only written: a passerby who wants a
+working module in 15 minutes, an agentic power user, a traditional senior C# developer and a
+maintainer reviewing a module for contract misuse. Their blockers, the fixes applied and the
+remaining gaps are in [`docs/SIMULATION-REPORT.md`](docs/SIMULATION-REPORT.md). The prompts are in
+[`prompts/`](prompts/) so the run can be repeated after the platform changes.
+
+## Contributing to the devkit
+
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md). The short version:
+
+- Every claim about Rook needs a path, a command or an observed result. No invented types.
+- `SKILL.md` stays operational; deep tables go in `references/`.
+- `./tests/check.sh` must pass: frontmatter, link resolution, shell syntax, doctor smoke, installer
+  smoke and a source-mode scaffold build.
+- Update `docs/COMPATIBILITY.md` and the affected skill in the same change when a contract moves.
+
+## License
+
+MPL-2.0, matching the Rook launcher and module repositories. See [`LICENSE`](LICENSE).

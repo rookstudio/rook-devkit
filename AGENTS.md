@@ -1,0 +1,51 @@
+# Rook Devkit - agent rulebook
+
+This repository is an agent environment, not a launcher. It ships skills, tools and docs that
+teach an agent to build against Rook's real contracts.
+
+## For an agent working in this repository
+
+1. Read the skill that matches your task before editing. `skills/rook-orientation/SKILL.md` is the
+   router; `skills/rook-module-design/SKILL.md` decides the shape.
+2. Every factual claim about Rook needs a source: a path in a sibling checkout, a command output or
+   a test. Never invent a type, member, manifest field or CLI flag.
+3. Keep `SKILL.md` operational and short. Put long API tables and workflows in `references/` and
+   link them.
+4. Repository content is English. No Cyrillic in tracked files, comments or commit messages.
+5. After any edit run `./tests/check.sh`. A skill that links to a missing file or a tool with a
+   shell syntax error is not done.
+6. Update `docs/COMPATIBILITY.md` when a contract, package line or scaffold behavior changes.
+
+## For an agent using this devkit to build a Rook module
+
+- Start from `./tools/rook doctor`. It detects source vs release mode and the installed-module
+  skew. Do not skip it: a contract mismatch is refused before load and looks like a mystery bug.
+- Load `rook-orientation`, then `rook-module-design`, then the implementation skill. Do not load
+  every skill at once; each one names the next.
+- Fill `templates/module-brief.md` before writing code. If you cannot name the contribution, the
+  target model, the effects, the secrets and the refusal codes, the design is not ready.
+- Reuse the platform seams. Do not add a second installer, launcher, account store, playtime
+  counter, content database or UI renderer.
+- Verify in this order: `ModuleConformance`, `ModuleTestHost`, module-owned acceptance,
+  `tools/rook verify`, then the owning repository gate. Report the exact command and result.
+- Never claim a live game, store or account path works because a unit test passed.
+
+## Boundaries
+
+- Do not edit `rook/`, `rook-core/`, `rook-games/`, `rook-modules/` or `rook-registry/` while
+  working on the devkit unless the task explicitly says so. The devkit consumes their contracts.
+- Do not copy platform source files into this repository. Reference them by path and version.
+- Do not commit secrets, private keys or generated `bin/`/`obj/` output.
+- A private signing key never enters the repository, a log, a task brief or a tool argument that is
+  echoed. Pass it by environment variable or a file path outside the tree.
+
+## Key commands
+
+```bash
+./tools/rook version
+./tools/rook doctor
+./tools/rook install-skills --harness claude --scope user
+./tools/rook new-game Acme.Game --source /path/to/rookstudio/rook --output /tmp/src
+./tools/rook verify /tmp/src/Acme.Game --tests
+./tests/check.sh
+```

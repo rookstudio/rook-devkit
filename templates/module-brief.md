@@ -1,0 +1,59 @@
+# Module brief: {{NAME}}
+
+For an extension module (account provider, store/library provider, shared capability), not a
+compiled game. A game uses `templates/game-brief.md`.
+
+- Module id: `{{ID}}`
+- Date: `{{DATE}}`
+
+## 1. Level
+
+- This is an extension because: ...
+- Why it is not a platform change: ...
+- Which existing module or consumer needs it: ...
+
+## 2. Identity and surface
+
+- Kind: `extension`
+- Command group root (if any): ...
+- Commands and payloads: ...
+- Contributions: providers / share games / doctor probes / daemon kinds / registries
+- Settings allowlist: ...
+- Ordering: `after` / `afterOptional`
+
+## 3. Seams
+
+| Requirement | Existing seam | Why not a new one |
+|---|---|---|
+| | | |
+
+- What does the module own?
+- What does the platform own?
+- What is explicitly out of scope?
+
+## 4. Effects and secrets
+
+- Network prefixes: ...
+- Filesystem roots: ...
+- Process starts: ...
+- Secret source and resolution: ...
+- Recovery owner for each effect: ...
+
+## 5. Refusals
+
+| Operation | Consent | Code | Next |
+|---|---|---|---|
+| | | | |
+
+## 6. Tests
+
+- [ ] Conformance (`ModuleKind.Extension`)
+- [ ] Host journey: load, commands, one successful run, one refusal
+- [ ] Provider/adapter acceptance with fakes
+- [ ] Package verification under trust mode
+
+## 7. Definition of done
+
+- [ ] Removing the module removes its commands/capability and leaves the platform usable.
+- [ ] No game name in shared code.
+- [ ] The owning gate ran after the last edit (command/result recorded).
