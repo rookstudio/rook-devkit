@@ -13,14 +13,15 @@ compatibility claim; it is not a NuGet package and it does not republish Rook.
    creates the GitHub release.
 4. Do not move a published tag. A bad release gets a new patch tag and a changelog entry.
 
-The archive is source, not a compiled launcher. A user extracts it and runs `./tools/rook doctor`;
-the skills are installed into an agent harness separately.
+The archive is source, not a compiled launcher. A user extracts it and runs `./tools/rook doctor`
+(or `.\tools\rook.ps1 doctor` on Windows); the skills are installed into an agent harness
+separately. The Windows path requires Git for Windows; native PowerShell alone is not supported.
 
 ## What CI proves
 
 | Workflow | Trigger | Proves |
 |---|---|---|
-| `ci.yml` | PR, push, merge queue | Frontmatter, links, shell syntax, ShellCheck, doctor JSON, installer, local scaffold when a checkout is present |
+| `ci.yml` | PR, push, merge queue | Linux checks plus the Windows PowerShell/Git Bash smoke: frontmatter, links, Python helpers, manifest validation, archive round-trip, doctor JSON, installer and friction |
 | `platform.yml` | nightly, push to `main`, manual | Builds `rook` + `rook-core` + `Respect.CommandLine`; no-flag source scaffold, devkit scaffold, host tests, `verify --load`, signed package under pinned trust, signed child registry, install and run |
 | `release.yml` | `v*` tag | Tag/VERSION agreement, lint, deterministic archive and GitHub release |
 

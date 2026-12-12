@@ -31,26 +31,35 @@ case "$kind" in
   *) die "Unknown brief '$kind'." ;;
 esac
 [[ -f "$template" ]] || die "Missing template $template."
-[[ -n "$name" ]] || name="<name>"
-
-content="$(sed -e "s/{{NAME}}/$name/g" \
-  -e "s/{{ID}}/$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-//;s/-$//')/g" \
-  -e "s/{{ECOSYSTEM_ID}}/eco:$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-//;s/-$//')/g" \
-  -e "s/{{MODE}}/unknown/g" \
-  -e "s/{{HOST_CONTRACT}}/unknown/g" \
-  -e "s/{{GROUP}}/unknown/g" \
-  -e "s/{{ENTRY}}/unknown/g" \
-  -e "s|{{RL}}|rl|g" \
-  -e "s/{{DATE}}/$(date -u +%Y-%m-%d)/g" \
-  "$template")"
 
 if [[ -n "$output" ]]; then
   if [[ -e "$output" && $force -eq 0 ]]; then
     die "'$output' exists; use --force to replace it."
   fi
   mkdir -p "$(dirname "$output")"
-  printf '%s\n' "$content" >"$output"
-  ok "Wrote $output"
-else
-  printf '%s\n' "$content"
 fi
+
+python3 - "$template" "$output" "${name:-<name>}" <<'PY'
+import datetime,re,sys
+template,destination,name=sys.argv[1:]
+slug=re.sub(r"[^a-z0-9]+","-",name.lower()).strip("-")
+text=open(template,encoding="utf-8").read()
+values={
+    "{{NAME}}":name,
+    "{{ID}}":slug,
+    "{{ECOSYSTEM_ID}}":"eco:"+slug,
+    "{{MODE}}":"unknown",
+    "{{HOST_CONTRACT}}":"unknown",
+    "{{GROUP}}":"unknown",
+    "{{ENTRY}}":"unknown",
+    "{{RL}}":"rl",
+    "{{DATE}}":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
+}
+for key,value in values.items():
+    text=text.replace(key,value)
+if destination:
+    open(destination,"w",encoding="utf-8").write(text)
+    print(f"Wrote {destination}", file=sys.stderr)
+else:
+    sys.stdout.write(text)
+PY

@@ -1,8 +1,9 @@
 # Onboarding
 
-Three audiences, three paths. The devkit needs Bash 5, coreutils, `git`, `python3`, `jq`,
-`curl` and the .NET 10 SDK. Rook has no supported public release; development uses a source checkout
-and a built launcher.
+Three audiences, three paths. The devkit needs Bash 4+ (Git Bash on Windows), coreutils, `git`,
+Python 3 (`python3`, `python`, or `py -3`) and the .NET 10 SDK. `jq` is needed only for packaging;
+`curl` only for the NuGet probe; `openssl` only for signing. Rook has no supported public release;
+development uses a source checkout and a built launcher.
 
 ## Path A - A user who wants to play
 
@@ -38,7 +39,7 @@ checkout moves, build with `-p:RespectRoot=/absolute/path/to/Respect.CommandLine
 `RespectRoot` in `rook/Directory.Build.props.user`. See `rook/CONTRIBUTING.md` for the remaining
 game-specific properties.
 
-Build the launcher once:
+Build the launcher once. On Linux:
 
 ```bash
 cd ~/Projects/rookstudio/ws/rook
@@ -48,7 +49,16 @@ dotnet publish src/Re.Cli.App/Re.Cli.App.csproj -c Release \
   -p:PublishProfile=linux-x64 -o artifacts/rl-publish
 ```
 
-The built binary is `artifacts/rl-publish/rl`. Verify it:
+On Windows PowerShell use the Windows publish profile and run `rl.exe`:
+
+```powershell
+cd C:\src\rookstudio\ws\rook
+dotnet publish src/Re.Cli.App/Re.Cli.App.csproj -c Release `
+  -p:PublishProfile=win-x64 -o artifacts/rl-publish
+.\artifacts\rl-publish\rl.exe --version
+```
+
+The built binary is `artifacts/rl-publish/rl` (`rl.exe` on Windows). Verify it:
 
 ```bash
 ./artifacts/rl-publish/rl --version
@@ -64,6 +74,9 @@ cd rook-devkit
 ./tools/rook install-skills --harness claude --scope user
 ```
 
+On Windows run the same commands through `.\tools\rook.ps1`. The wrapper translates
+to the Git Bash form and uses the same implementation; do not maintain a second set of commands.
+
 For omp use `--harness omp`. For a project-local setup use
 `--harness codex --scope project --project-dir ~/src/Acme.Game`, which installs the skills under
 `.rook-devkit/skills` and writes a marked `AGENTS.md` block pointing at them. Claude project scope
@@ -75,6 +88,12 @@ uses `.claude/skills`; omp uses `.omp/skills`.
 ./tools/rook new-game Acme.Game \
   --source ~/Projects/rookstudio/ws/rook \
   --output ~/src
+```
+
+Windows PowerShell:
+
+```powershell
+.\tools\rook.ps1 new-game Acme.Game --source C:\src\rookstudio\ws\rook --output C:\src
 ```
 
 The command:

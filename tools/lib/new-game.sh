@@ -56,9 +56,10 @@ fi
 if [[ -n "$explicit_rl" ]]; then
   rl="$explicit_rl"
 else
-  rl="$rook_root/artifacts/rl-publish/rl"
+  rl="$(find_built_rl "$rook_root" || true)"
 fi
-[[ -n "$rl" && -x "$rl" ]] || die "Source mode needs a built launcher at $rl. Build the checkout; no public release exists to fall back to."
+[[ -n "$rl" ]] || die "Source mode needs a built launcher at $rook_root/artifacts/rl-publish/rl (or rl.exe). Build the checkout; no public release exists to fall back to."
+[[ -f "$rl" ]] || die "Source mode launcher '$rl' does not exist."
 
 # The generator derives the command group from the last namespace segment, which
 # collides for every "<Vendor>.Game" module. Use the module id as the root instead.
@@ -71,7 +72,7 @@ if [[ -z "$group" ]]; then group="$id"; fi
 # Read the host contract without touching the user's module root.
 clean="$(mktemp -d "${TMPDIR:-/tmp}/rook-empty-modules.XXXXXX")"
 trap 'rm -rf "$clean"' EXIT
-line="$(RL_MODULES="$clean" timeout 20 "$rl" --version 2>/dev/null | head -1 || true)"
+line="$(RL_MODULES="$(to_native_path "$clean")" run_timeout 20 "$rl" --version 2>/dev/null | head -1 || true)"
 host_contract="$(sed -n 's/.*module contract \([0-9][0-9]*\).*/\1/p' <<<"$line" | head -1)"
 host_contract="${host_contract:-1}"
 source_contract="$(source_contract_version "$rook_root" 2>/dev/null || true)"
@@ -82,11 +83,11 @@ fi
   || die "Source mode needs a rook-core checkout. Set ROOK_CORE_ROOT or keep ../rook-core beside rook."
 
 info "Scaffolding $name (source, host contract $host_contract) with $rl"
-scaffold_args=(module new "$name" --output "$output" --id "$id" --group "$group"
-  --contracts-project "$rook_root/src/Re.Module.Contracts")
+scaffold_args=(module new "$name" --output "$(to_native_path "$output")" --id "$id" --group "$group"
+  --contracts-project "$(to_native_path "$rook_root/src/Re.Module.Contracts")")
 
 set +e
-RL_MODULES="$clean" timeout 180 "$rl" "${scaffold_args[@]}"
+RL_MODULES="$(to_native_path "$clean")" run_timeout 180 "$rl" "${scaffold_args[@]}"
 scaffold_status=$?
 set -e
 (( scaffold_status == 0 )) || die "rl module new failed with exit $scaffold_status."
@@ -98,8 +99,6 @@ module_csproj="$project_dir/$name.csproj"
 test_csproj="$project_dir/tests/$name.Tests/$name.Tests.csproj"
 [[ -f "$manifest" && -f "$module_csproj" ]] || die "The generated tree is incomplete."
 
-generated_id="$(manifest_field "$manifest" id)"
-[[ -n "$id" ]] || id="$generated_id"
 [[ -n "$display_name" ]] || display_name="$name"
 
 # Patch the manifest: source mode uses schema 3 and the game catalog.
@@ -118,22 +117,21 @@ json.dump(data,open(path,"w",encoding="utf-8"),indent=2)
 open(path,"a",encoding="utf-8").write("\n")
 PY
 
-jq -e '.schemaVersion == 3
-    and (.contributes.games | length) == 1
-    and .contributes.games[0].id == ("eco:" + .id)' "$manifest" >/dev/null \
-  || die "The source generator did not emit a schema-3 game catalog; rebuild the checkout."
+python3 "$DEVKIT_ROOT/tools/lib/manifest_check.py" "$manifest" >/dev/null \
+  || die "The generated manifest is invalid; run 'tools/rook verify --help' or rebuild the checkout."
 
 # The platform generator now emits the local contracts/ABI references and, for a
 # local contracts project, the inferred test host. Add only Re.Module.Sdk here for
 # the full module API; do not rebuild the generator's reference graph.
-python3 - "$module_csproj" "$rook_root" "$with_sdk" <<'PY'
+python3 - "$module_csproj" "$(to_native_path "$rook_root/src/Re.Module.Sdk/Re.Module.Sdk.csproj")" "$with_sdk" <<'PY'
 import sys
-module_csproj,rook,with_sdk=sys.argv[1:]
+module_csproj,sdk_project,with_sdk=sys.argv[1:]
 with_sdk=with_sdk=="1"
 text=open(module_csproj,encoding="utf-8").read()
 
 if with_sdk and "Re.Module.Sdk.csproj" not in text:
-    ref=f'    <ProjectReference Include="{rook}/src/Re.Module.Sdk/Re.Module.Sdk.csproj" />'
+    escaped=sdk_project.replace("&","&amp;").replace('"',"&quot;")
+    ref=f'    <ProjectReference Include="{escaped}" />'
     block="\n  <ItemGroup>\n"+ref+"\n  </ItemGroup>\n"
     text=text.replace("</Project>",block+"</Project>")
 
@@ -159,16 +157,20 @@ fi
 brief="$project_dir/GAME-BRIEF.md"
 template="$DEVKIT_ROOT/templates/game-brief.md"
 if [[ -f "$template" ]]; then
-  sed -e "s/{{NAME}}/$name/g" \
-      -e "s/{{ID}}/$id/g" \
-      -e "s/{{ECOSYSTEM_ID}}/eco:$id/g" \
-      -e "s/{{MODE}}/source/g" \
-      -e "s/{{HOST_CONTRACT}}/$host_contract/g" \
-      -e "s/{{GROUP}}/$group/g" \
-      -e "s/{{ENTRY}}/$(manifest_field "$manifest" entry)/g" \
-      -e "s|{{RL}}|$rl|g" \
-      -e "s/{{DATE}}/$(date -u +%Y-%m-%d)/g" \
-      "$template" >"$brief"
+  python3 - "$template" "$brief" "$name" "$id" "$host_contract" "$group" \
+    "$(manifest_field "$manifest" entry)" "$rl" <<'PY'
+import datetime,sys
+(template,destination,name,module_id,host_contract,group,entry,launcher)=sys.argv[1:]
+text=open(template,encoding="utf-8").read()
+values={
+    "{{NAME}}":name,"{{ID}}":module_id,"{{ECOSYSTEM_ID}}":"eco:"+module_id,
+    "{{MODE}}":"source","{{HOST_CONTRACT}}":host_contract,"{{GROUP}}":group,
+    "{{ENTRY}}":entry,"{{RL}}":launcher,
+    "{{DATE}}":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
+}
+for key,value in values.items(): text=text.replace(key,value)
+open(destination,"w",encoding="utf-8").write(text)
+PY
 fi
 
 # Every module gets a local place to record missing shared seams. This is not
@@ -192,7 +194,7 @@ fi
 if [[ -f "$test_csproj" ]]; then
   info "Running the generated conformance test"
   set +e
-  timeout 300 dotnet test "$test_csproj" --nologo
+  run_timeout 300 dotnet test "$(to_native_path "$test_csproj")" --nologo
   test_status=$?
   set -e
   if (( test_status != 0 )); then

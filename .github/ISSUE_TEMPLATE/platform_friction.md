@@ -36,4 +36,4 @@ data, private keys or personal paths. The devkit never uploads it automatically.
 - Devkit version:
 - Rook source commit:
 - Host contract (`<built rl> --version`):
-- OS:
+- OS and shell (Linux, macOS, Windows PowerShell, Windows Git Bash, WSL):

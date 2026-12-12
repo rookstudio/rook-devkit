@@ -44,11 +44,15 @@ Rules:
 
 ## Changing a tool
 
-- Bash 5, `set -euo pipefail`, quoted expansions, no GNU-only flags beyond what Linux CI has.
+- Bash 4+, `set -euo pipefail`, quoted expansions, and no GNU-only flags in devkit-owned code.
+- Cross-platform file work goes through `tools/lib/manifest_check.py` and `tools/lib/archive.py`;
+  do not reintroduce `jq`, GNU `tar`, `sha256sum` or `sed -i` into the devkit path.
+- Windows is supported through `tools/rook.ps1` and Git for Windows. The wrapper must keep using
+  the Bash implementation; do not fork the commands into PowerShell.
 - Every command supports `--help`; mutating commands support a dry run where practical.
 - Machine output is available with `--json` and is stable enough to parse.
 - Never require network access for `doctor` beyond a short NuGet probe with a timeout.
-- Never execute a downloaded module.
+- Never execute a downloaded module in the devkit; `--load` delegates to `rl` and is explicit.
 
 ## Verification
 
@@ -65,10 +69,14 @@ The source-mode check needs a Rook checkout. Set `ROOK_ROOT` or pass `--root`; w
 check reports a skip with the reason instead of failing.
 
 `ROOK_ROOT=../rook ./tests/platform.sh` is the public-path gate. It needs a built
-`artifacts/rl-publish/rl`, a sibling `rook-core`, `openssl` and `jq`; it generates modules, runs
-their tests, probes `--load`, signs an archive, verifies it under pinned trust, installs it into a
-clean root and executes the generated command. The nightly `platform` workflow runs the same script
-against `rook` `main`.
+`artifacts/rl-publish/rl` (or `rl.exe`), a sibling `rook-core`, `openssl` and `jq` (the official
+provenance script uses jq); it generates modules, runs their tests, probes `--load`, signs an
+archive, verifies it under pinned trust, installs it into a clean root and executes the generated
+command. The nightly `platform` workflow runs the same script on Linux.
+
+Windows CI runs `tests/windows.ps1` under PowerShell with Git for Windows. It proves the wrapper,
+path conversion, `doctor --json`, friction, `brief`, `install-skills`, the `--release` refusal and
+`--help`; it does not build a Rook host. Full launcher support on Windows remains experimental.
 
 ## Release
 

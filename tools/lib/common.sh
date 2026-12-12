@@ -19,7 +19,55 @@ die()  { fail "$*"; exit 1; }
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
-today() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+# Windows Python installs expose `python` or `py`, rarely `python3`. The tools
+# call `python3` consistently; this shim keeps that contract without a second
+# implementation.
+if ! command -v python3 >/dev/null 2>&1; then
+  if command -v python >/dev/null 2>&1; then
+    python3() { python "$@"; }
+  elif command -v py >/dev/null 2>&1; then
+    python3() { py -3 "$@"; }
+  fi
+fi
+
+ROOK_HOST_OS="$(uname -s 2>/dev/null || printf unknown)"
+export ROOK_HOST_OS
+
+is_windows_shell() {
+  case "$ROOK_HOST_OS" in MINGW*|MSYS*|CYGWIN*) return 0 ;; esac
+  return 1
+}
+
+# Convert a path for a native Windows executable or a generated MSBuild file.
+# Git Bash itself keeps POSIX paths.
+to_native_path() {
+  local path="$1"
+  if is_windows_shell && have cygpath; then
+    cygpath -w "$path"
+  else
+    printf '%s\n' "$path"
+  fi
+}
+
+# Convert a Windows environment path back to the shell form.
+to_posix_path() {
+  local path="$1"
+  if is_windows_shell && have cygpath; then
+    cygpath -u "$path"
+  else
+    printf '%s\n' "$path"
+  fi
+}
+
+home_dir() {
+  if [[ -n "${HOME:-}" ]]; then
+    printf '%s\n' "$HOME"
+  elif [[ -n "${USERPROFILE:-}" ]]; then
+    printf '%s\n' "${USERPROFILE//\\//}"
+  else
+    return 1
+  fi
+}
 
 # Print the directory of the Rook launcher checkout, or empty.
 find_rook_root() {
@@ -57,20 +105,75 @@ find_rook_root() {
 }
 
 # Directory that holds the CLI install root, for a readable doctor message.
-xdg_data_home() { printf '%s\n' "${XDG_DATA_HOME:-${HOME:-${TMPDIR:-/tmp}}/.local/share}"; }
+# Windows uses LOCALAPPDATA, matching Re.Platform.Local.ProductPaths; Linux
+# and macOS use XDG_DATA_HOME.
+platform_data_home() {
+  if is_windows_shell && [[ -n "${LOCALAPPDATA:-}" ]]; then
+    printf '%s\n' "$(to_posix_path "$LOCALAPPDATA")"
+  elif [[ -n "${XDG_DATA_HOME:-}" ]]; then
+    printf '%s\n' "$XDG_DATA_HOME"
+  elif [[ -n "${HOME:-}" ]]; then
+    printf '%s\n' "$HOME/.local/share"
+  else
+    return 1
+  fi
+}
 
 user_module_root() {
-  printf '%s\n' "${RL_MODULES:-$(xdg_data_home)/rook/user-modules}"
+  if [[ -n "${RL_MODULES:-}" ]]; then
+    printf '%s\n' "$RL_MODULES"
+  else
+    local data
+    data="$(platform_data_home)" || return 1
+    printf '%s\n' "$data/rook/user-modules"
+  fi
+}
+
+have_gnu_timeout() {
+  have timeout && timeout --version 2>/dev/null | grep -q 'GNU coreutils'
+}
+
+# Run with a time limit when the host has GNU timeout or gtimeout. Windows ships
+# an unrelated timeout.exe; running that would be worse than no limit.
+run_timeout() {
+  local seconds="$1"; shift
+  if have gtimeout; then
+    gtimeout "$seconds" "$@"
+  elif have_gnu_timeout; then
+    timeout "$seconds" "$@"
+  else
+    "$@"
+  fi
 }
 
 # Run a command with a timeout and never fail the caller. stdout only.
 run_soft() {
   local seconds="$1"; shift
-  if have timeout; then
-    timeout "$seconds" "$@" 2>/dev/null || true
-  else
-    "$@" 2>/dev/null || true
-  fi
+  run_timeout "$seconds" "$@" 2>/dev/null || true
+}
+
+# Print the installed launcher, including the .exe form on Windows.
+find_installed_rl() {
+  local candidate
+  for candidate in rl rl.exe; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+      command -v "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Print the built source launcher, including the .exe form on Windows.
+find_built_rl() {
+  local root="$1" candidate
+  for candidate in "$root/artifacts/rl-publish/rl" "$root/artifacts/rl-publish/rl.exe"; do
+    if [[ -f "$candidate" ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
 }
 
 # Read a field from module.json without executing anything.
@@ -108,25 +211,16 @@ source_package_version() {
 resolve_rl() {
   local root="${1:-}" explicit="${2:-}"
   if [[ -n "$explicit" ]]; then
-    [[ -x "$explicit" ]] || die "--rl '$explicit' is not executable."
+    [[ -f "$explicit" ]] || die "--rl '$explicit' does not exist."
+    if [[ ! -x "$explicit" && "$explicit" != *.exe && "$explicit" != *.cmd && "$explicit" != *.bat ]]; then
+      die "--rl '$explicit' is not executable."
+    fi
     printf '%s\n' "$explicit"; return 0
   fi
-  if [[ -n "$root" && -x "$root/artifacts/rl-publish/rl" ]]; then
-    printf '%s\n' "$root/artifacts/rl-publish/rl"; return 0
+  if [[ -n "$root" ]]; then
+    find_built_rl "$root" && return 0
   fi
   return 1
-}
-
-# A launcher invocation isolated from the user's module set. Prevents a mixed-contract
-# installed root from stalling a source build. Usage: rl_clean <rl>
-rl_clean() {
-  local rl="$1"; shift
-  local clean
-  clean="$(mktemp -d "${TMPDIR:-/tmp}/rook-empty-modules.XXXXXX")"
-  local status=0
-  RL_MODULES="$clean" "$rl" "$@" || status=$?
-  rm -rf "$clean"
-  return "$status"
 }
 
 # Require a positional argument with a clear message.

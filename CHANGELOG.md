@@ -3,6 +3,22 @@
 All notable changes to the devkit. The platform itself is versioned by its own repositories; this
 file tracks guidance and tooling.
 
+## 0.3.0
+
+- Added a Windows path: `tools/rook.ps1` and `tools/rook.cmd` run the same Bash CLI through Git
+  for Windows, installed skill commands use the native wrapper, and `doctor` detects `rl.exe`,
+  `LOCALAPPDATA` and the Windows toolchain. CI now runs a Windows PowerShell smoke.
+- Moved devkit-owned file work to `tools/lib/manifest_check.py` and `tools/lib/archive.py`. The
+  toolchain no longer needs `jq`, GNU `tar`, `sha256sum`, `sed -i`, `readlink -f` or a GNU
+  `timeout` for its own paths. `package` picks the host RID and strips PDB/XML like the official
+  scripts.
+- Tightened manifest preflight to the contract-3 reader rules: required identity, schemas,
+  host API, capabilities, contributions, signatures, file lists and safe paths.
+- Hardened `.github` workflows with least-privilege permissions, concurrency, timeouts, a Windows
+  job and Dependabot; added issue routing and update instructions.
+- Documented the source-only line, Windows/Git Bash setup and signed-package verification in the
+  README, onboarding, compatibility, workflow and release guides.
+
 ## 0.2.0
 
 - Removed the release-targeting mode. The public 1.0.0 artifact was withdrawn as a premature

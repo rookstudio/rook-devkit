@@ -27,6 +27,11 @@ cd rook-devkit
 ./tools/rook doctor
 ```
 
+On Windows PowerShell use `.\tools\rook.ps1 doctor`; `tools\rook.cmd` works from `cmd.exe`. Both
+require Git for Windows, because Git Bash is the single implementation. WSL users run the Bash
+command inside WSL. The devkit is tested on Linux and on the Windows Git Bash path; the Rook
+launcher itself remains experimental on Windows.
+
 A tagged devkit release is a deterministic **docs/tools** archive on the
 [releases page](https://github.com/rookstudio/rook-devkit/releases) with `SHA256SUMS`; it is not a
 Rook launcher release. Extract it, keep the directory where the installed skills can reach it, and
@@ -48,6 +53,7 @@ installed from another clone.
 
 # 4. Verify the scaffold, its tests and its loadable entry
 ./tools/rook verify ~/src/Acme.Game --tests --load
+# signed package: add --trust-key /path/to/publisher.pem --trust-mode pinned
 
 # 5. Package and build a child registry
 ./tools/rook package ~/src/Acme.Game --rook /path/to/rookstudio/ws/rook
@@ -71,7 +77,12 @@ append-only; nothing is uploaded.
 
 ### Prerequisites
 
-- Bash 5, coreutils, `git`, `python3`, `jq`, `curl` and the .NET 10 SDK.
+- Bash 4+ (Git Bash on Windows), coreutils, `git`, Python 3 (`python3`, `python` or `py`), and
+  the .NET 10 SDK.
+- `jq` is needed only for `tools/rook package`, because the official provenance script uses it;
+  `curl` only enables the NuGet probe; `openssl` only for signing.
+- The Windows wrapper requires Git for Windows. Native PowerShell without Git Bash is not a
+  supported toolchain.
 - A Rook checkout, a sibling `rook-core`, a `Respect.CommandLine` checkout two levels above `rook`,
   and a built `rook/artifacts/rl-publish/rl` (contract 3). The scaffolder refuses a source request
   without a matching built binary.
@@ -83,7 +94,7 @@ append-only; nothing is uploaded.
 | Piece | Purpose |
 |---|---|
 | `skills/` | Nine agent skills with decision trees, exact contract references, anti-patterns and verification. Progressive disclosure: short `SKILL.md` plus `references/` for deep tables. |
-| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`, `verify`, `package`, `registry`, `friction`, `brief`, `version`. Bash 5 plus coreutils, `python3`, `jq` and `curl`; `--json` where a machine reads it. |
+| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`, `verify`, `package`, `registry`, `friction`, `brief`, `version`. Bash 4+ plus Python 3; `tools/rook.ps1` and `tools/rook.cmd` on Windows; `--json` where a machine reads it. |
 | `templates/` | Task briefs a human or agent fills before writing code; module review and support checklists. |
 | `prompts/` | Persona prompts used to test the devkit itself (passerby, agentic power user, traditional developer, maintainer). |
 | `docs/` | Platform map, workflow, compatibility matrix, onboarding, upstream findings, simulation report and release/support process. |

@@ -5,8 +5,9 @@
 Do not open a public issue for a vulnerability. Use GitHub's private vulnerability reporting
 ("Security" -> "Advisories" -> "Report a vulnerability") on this repository.
 
-Include the devkit version (`./tools/rook version`), the command, the platform line
-(`./tools/rook doctor`), the observed result and the smallest reproduction. Never include a private
+Include the devkit version (`./tools/rook version`, or `.\tools\rook.ps1 version` on Windows),
+the command, the platform line (`./tools/rook doctor`), the observed result and the smallest
+reproduction. Never include a private
 key, session token, account cookie, Steam ticket or a full module archive that contains one.
 
 ## Scope

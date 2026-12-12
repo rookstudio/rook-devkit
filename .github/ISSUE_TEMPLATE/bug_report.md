@@ -12,9 +12,11 @@ Command, skill or template:
 
 ## Environment
 
+- OS and shell (Linux, macOS, Windows PowerShell, Windows Git Bash, WSL):
+- Devkit version (`./tools/rook version`, or `.\tools\rook.ps1 version`):
+
 ```text
-Output of ./tools/rook version
-Output of ./tools/rook doctor
+./tools/rook doctor --json
 ```
 
 ## Reproduction

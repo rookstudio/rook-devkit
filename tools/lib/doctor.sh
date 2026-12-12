@@ -29,17 +29,27 @@ add_check() {
 }
 status_rank() { case "$1" in FAIL) echo 4;; WARN) echo 3;; INFO) echo 2;; PASS) echo 1;; *) echo 0;; esac; }
 
-if (( BASH_VERSINFO[0] >= 5 )); then
+if (( BASH_VERSINFO[0] >= 4 )); then
   add_check PASS "bash" "bash ${BASH_VERSION}" ""
 else
-  add_check FAIL "bash" "bash ${BASH_VERSION:-unknown}; need 5+" "Install bash 5."
+  add_check FAIL "bash" "bash ${BASH_VERSION:-unknown}; need Bash 4+"     "Install Bash 4+ or Git Bash for Windows."
 fi
 
-for tool in git python3 jq curl tar; do
+add_check PASS "os" "${ROOK_HOST_OS:-unknown}" ""
+for tool in git python3; do
   if have "$tool"; then
     add_check PASS "$tool" "$("$tool" --version 2>/dev/null | head -1)" ""
   else
     add_check FAIL "$tool" "not found" "Install $tool."
+  fi
+done
+for tool in jq curl openssl; do
+  if have "$tool"; then
+    detail="$("$tool" --version 2>/dev/null | head -1)"
+    if [[ "$tool" == "openssl" ]]; then detail="$("$tool" version 2>/dev/null | head -1)"; fi
+    add_check PASS "$tool" "$detail" ""
+  else
+    add_check INFO "$tool" "not found"       "Optional: curl enables the NuGet check; openssl is needed only when signing."
   fi
 done
 
@@ -77,9 +87,9 @@ fi
 
 installed_rl=""
 installed_line=""
-if have rl; then
-  installed_rl="$(command -v rl)"
-  installed_line="$(run_soft 15 rl --version | head -1)"
+if installed_command="$(find_installed_rl)"; then
+  installed_rl="$installed_command"
+  installed_line="$(run_soft 15 "$installed_command" --version | head -1)"
   installed_contract="$(sed -n 's/.*module contract \([0-9][0-9]*\).*/\1/p' <<<"$installed_line" | head -1)"
   if [[ "$installed_contract" == "2" ]]; then
     add_check WARN "installed rl" "$installed_rl -> ${installed_line:-no version}; withdrawn 1.0.0 line" \
@@ -91,19 +101,22 @@ else
   add_check INFO "installed rl" "not on PATH" "Not required; source development uses <rook>/artifacts/rl-publish/rl."
 fi
 
-built_line=""
-if [[ -n "$rook_root" && -x "$rook_root/artifacts/rl-publish/rl" ]]; then
-  built_line="$(run_soft 15 "$rook_root/artifacts/rl-publish/rl" --version | head -1)"
-  add_check PASS "built rl" "$rook_root/artifacts/rl-publish/rl -> ${built_line:-no version}" ""
+built_line=""; built_rl=""
+if [[ -n "$rook_root" ]]; then
+  built_rl="$(find_built_rl "$rook_root" || true)"
+fi
+if [[ -n "$built_rl" ]]; then
+  built_line="$(run_soft 15 "$built_rl" --version | head -1)"
+  add_check PASS "built rl" "$built_rl -> ${built_line:-no version}" ""
 elif [[ -n "$rook_root" ]]; then
-  add_check WARN "built rl" "no artifacts/rl-publish/rl" "Build the launcher, e.g. ./gate.sh --app-only."
+  add_check WARN "built rl" "no artifacts/rl-publish/rl or rl.exe"     "Build the launcher, e.g. ./gate.sh --app-only."
 fi
 
 # Contract line comparison.
 built_contract="$(sed -n 's/.*module contract \([0-9][0-9]*\).*/\1/p' <<<"$built_line" | head -1)"
-if [[ -n "$source_contract" && -n "$installed_contract" && "$source_contract" != "$installed_contract" ]]; then
-  add_check WARN "contract lines" "legacy installed=$installed_contract source=$source_contract" \
-    "The installed 1.0.0 line was withdrawn. Use the built source binary; the two lines are not interchangeable."
+if [[ -n "$source_contract" && -n "$installed_contract" && "$source_contract" != "$installed_contract" && "$installed_contract" != "2" ]]; then
+  add_check WARN "contract lines" "installed=$installed_contract source=$source_contract" \
+    "The installed line is not the source line; use the built source binary."
 fi
 if [[ -n "$source_contract" && -n "$built_contract" && "$source_contract" != "$built_contract" ]]; then
   add_check WARN "built contract" "built=$built_contract source=$source_contract" \
@@ -140,8 +153,11 @@ if [[ -n "$rook_root" && -n "$source_package" ]]; then
 fi
 
 # Installed module skew.
-mods_root="$(user_module_root)"
-if [[ -d "$mods_root" ]]; then
+mods_root="$(user_module_root 2>/dev/null || true)"
+if [[ -z "$mods_root" ]]; then
+  add_check INFO "installed modules" "home directory is unavailable" \
+    "Set HOME or RL_MODULES to inspect installed modules."
+elif [[ -d "$mods_root" ]]; then
   skew_report="$(python3 - "$mods_root" "${source_contract:-}" <<'PY'
 import json,os,sys
 root=sys.argv[1]; source=sys.argv[2]
@@ -234,9 +250,9 @@ else
     fi
   done
   printf '\n%d warning(s), %d failure(s)\n' "$warnings" "$failures"
-  if [[ -n "$source_contract" && "$source_contract" != "${installed_contract:-}" ]]; then
+  if [[ -n "$source_contract" && -n "${installed_contract:-}" && "$source_contract" != "$installed_contract" ]]; then
     printf 'source mode: use %s for commands, not the installed rl.\n' \
-      "${rook_root:+$rook_root/artifacts/rl-publish/rl}"
+      "${built_rl:-<rook>/artifacts/rl-publish/rl}"
   fi
 fi
 

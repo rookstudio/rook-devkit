@@ -50,6 +50,10 @@ dotnet publish src/Re.Cli.App/Re.Cli.App.csproj -c Release \
 # rl 0.1.0-pre (module contract 3; contracts 3.0.0)
 ```
 
+On Windows use `-p:PublishProfile=win-x64` and run `artifacts\rl-publish\rl.exe`. Use
+`.\tools\rook.ps1` for the devkit commands; it invokes the same Bash implementation through Git
+for Windows. The source host is tested on Linux x86-64; the Windows host remains experimental.
+
 Then scaffold and verify:
 
 ```bash

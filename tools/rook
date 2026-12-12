@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Rook Devkit CLI. Bash 5, no hidden dependencies beyond coreutils + python3 + jq.
+# Rook Devkit CLI. Bash 4+, Python 3. Windows uses tools/rook.ps1 or tools/rook.cmd.
 set -euo pipefail
 
 DEVKIT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DEVKIT_VERSION="$(cat "$DEVKIT_ROOT/VERSION" 2>/dev/null || echo "0.1.0")"
+DEVKIT_VERSION="$(cat "$DEVKIT_ROOT/VERSION" 2>/dev/null || echo "dev")"
 export DEVKIT_ROOT DEVKIT_VERSION
 
 # shellcheck source=lib/common.sh
@@ -29,6 +29,9 @@ Commands:
   help             Show this help.
 
 Run 'tools/rook <command> --help' for command options.
+
+On Windows use .\tools\rook.ps1 (PowerShell with Git for Windows) or tools\rook.cmd.
+Inside Git Bash or WSL, tools/rook is the same implementation.
 EOF
 }
 

@@ -41,7 +41,7 @@ dotnet publish <project> \
   -p:ModuleVersion="<manifest version>" \
   --output <stage>/modules/<id> \
   --nologo \
-  --runtime linux-x64          # omit for --portable
+  --runtime <host-rid>         # win-x64, linux-x64 or osx-arm64; omit for --portable
 
 # 1. strip host-owned assemblies and native assets
 <rook>/scripts/check-module-provenance.sh --strip <stage>/modules/<id>
@@ -50,10 +50,14 @@ dotnet publish <project> \
 RL_MODULE_SIGNING_KEY=<private.pem> \
   <rook>/scripts/sign-module.sh <stage>/modules/<id> [private.pem]
 
-# 3. deterministic archive
-tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner \
-  -C <stage>/modules -czf artifacts/modules/<id>-<version>.tar.gz <id>
+# 3. deterministic archive (works on Linux, macOS and Git Bash)
+python3 <devkit>/tools/lib/archive.py create \
+  artifacts/modules/<id>-<version>.tar.gz <stage>/modules <id>
 ```
+
+On Windows run the same pipeline through `tools\rook.ps1`; the devkit wrapper uses Git Bash and
+converts the paths. The official `package-module.sh` scripts remain authoritative for official
+repositories.
 
 Rules:
 
@@ -64,12 +68,17 @@ Rules:
   Spectre, Microsoft.Extensions, SkiaSharp, SQLite, native assets, PDB/XML) are stripped.
 - `check-module-provenance.sh` writes `provenance.json` and fails if a platform contract DLL remains.
 - Two modules that ship the same module-owned library must ship identical bytes.
-- RID-specific is the release default (`linux-x64`); `--portable` omits `--runtime` for local or
-  evaluator use.
+- The devkit chooses the host RID by default (`win-x64`, `linux-x64`, `osx-arm64` or `osx-x64`);
+  pass `--rid` to cross-publish and `--portable` to omit `--runtime` for local or evaluator use.
 - `RL_REQUIRE_SIGNED_MODULES=1` refuses an unsigned release archive.
 
 `tools/rook package` wraps this pipeline when a Rook checkout is available. It never replaces the
-authoritative strip/sign scripts.
+authoritative strip/sign scripts. Verify a signed archive with the publisher key:
+
+```bash
+tools/rook verify artifacts/modules/<id>-<version>.tar.gz \
+  --trust-key publisher.pem --trust-mode pinned
+```
 
 ## 3. Sign
 

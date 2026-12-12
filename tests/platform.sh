@@ -8,6 +8,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+DEVKIT_ROOT="$ROOT"
+export DEVKIT_ROOT
+source tools/lib/common.sh
 
 rook_root="${ROOK_ROOT:-}"
 [[ -n "$rook_root" ]] || { printf 'platform: set ROOK_ROOT to a rook checkout\n' >&2; exit 2; }
@@ -23,9 +26,9 @@ fi
 }
 export ROOK_ROOT="$rook_root" ROOK_CORE_ROOT="$core_root"
 
-rl="$rook_root/artifacts/rl-publish/rl"
-[[ -x "$rl" ]] || {
-  printf 'platform: missing %s; build the checkout first\n' "$rl" >&2
+rl="$(find_built_rl "$rook_root" || true)"
+[[ -n "$rl" && -f "$rl" ]] || {
+  printf 'platform: missing artifacts/rl-publish/rl (or rl.exe); build the checkout first\n' >&2
   exit 2
 }
 line="$("$rl" --version 2>/dev/null | head -1)"
@@ -44,7 +47,7 @@ step() { printf '\n» %s\n' "$*"; }
 step 'scaffold without flags from outside the checkout'
 (
   cd "${TMPDIR:-/tmp}"
-  RL_MODULES="$clean" "$rl" --no-color module new Auto.Platform --output "$tmp/auto"
+  RL_MODULES="$(to_native_path "$clean")" "$rl" --no-color module new Auto.Platform --output "$(to_native_path "$tmp/auto")"
 )
 auto_dir="$tmp/auto/Auto.Platform"
 [[ -f "$auto_dir/module.json" ]] || { printf 'platform: auto scaffold is missing module.json\n' >&2; exit 1; }
@@ -54,7 +57,7 @@ data=json.load(open(sys.argv[1],encoding="utf-8"))
 assert data["schemaVersion"]==3, data
 assert data["contributes"]["games"][0]["id"]=="eco:auto-platform", data
 PY
-dotnet test "$auto_dir/tests/Auto.Platform.Tests/Auto.Platform.Tests.csproj" --nologo -v:minimal
+dotnet test "$(to_native_path "$auto_dir/tests/Auto.Platform.Tests/Auto.Platform.Tests.csproj")" --nologo -v:minimal
 
 step 'verify the auto scaffold through the real host'
 ./tools/rook verify "$auto_dir" --tests --load >/tmp/rook-platform-auto-verify.log
@@ -63,21 +66,24 @@ step 'scaffold through the devkit'
 ./tools/rook new-game Devkit.Platform --source "$rook_root" --output "$tmp/devkit" --no-test
 devkit_dir="$tmp/devkit/Devkit.Platform"
 [[ -f "$devkit_dir/ROOK-FRICTION.md" ]] || { printf 'platform: scaffold is missing ROOK-FRICTION.md\n' >&2; exit 1; }
-dotnet test "$devkit_dir/tests/Devkit.Platform.Tests/Devkit.Platform.Tests.csproj" --nologo -v:minimal
+dotnet test "$(to_native_path "$devkit_dir/tests/Devkit.Platform.Tests/Devkit.Platform.Tests.csproj")" --nologo -v:minimal
 ./tools/rook verify "$devkit_dir" --tests --load >/tmp/rook-platform-devkit-verify.log
 
 step 'sign the package with an ephemeral key'
-openssl ecparam -name prime256v1 -genkey -noout -out "$tmp/key.pem"
-openssl ec -in "$tmp/key.pem" -pubout -out "$tmp/pub.pem" 2>/dev/null
+openssl ecparam -name prime256v1 -genkey -noout -out "$(to_native_path "$tmp/key.pem")"
+openssl ec -in "$(to_native_path "$tmp/key.pem")" -pubout -out "$(to_native_path "$tmp/pub.pem")" 2>/dev/null
 ./tools/rook package "$devkit_dir" --rook "$rook_root" --sign "$tmp/key.pem" --output "$tmp/modules" >/tmp/rook-platform-package.log
 archive="$tmp/modules/devkit-platform-1.0.0.tar.gz"
 [[ -f "$archive" ]] || { printf 'platform: package archive missing: %s\n' "$archive" >&2; exit 1; }
 
+step 'verify the signed archive through the devkit trust options'
+./tools/rook verify "$archive" --trust-key "$tmp/pub.pem" --trust-mode pinned >/tmp/rook-platform-devkit-signed-verify.log
+
 step 'verify under pinned trust and load the entry'
-env RL_MODULES="$clean" \
+env RL_MODULES="$(to_native_path "$clean")" \
     RL_MODULE_TRUST_MODE=pinned \
-    RL_MODULE_TRUST_KEY="$tmp/pub.pem" \
-    "$rl" --no-color module verify "$archive" --load | tee /tmp/rook-platform-verify.log
+    RL_MODULE_TRUST_KEY="$(to_native_path "$tmp/pub.pem")" \
+    "$rl" --no-color module verify "$(to_native_path "$archive")" --load | tee /tmp/rook-platform-verify.log
 grep -q 'Loaded:' /tmp/rook-platform-verify.log
 
 step 'build and verify a signed child registry'
@@ -92,19 +98,19 @@ registry_root="$(cd "$rook_root/../rook-registry" 2>/dev/null && pwd || true)"
   --group games --license MPL-2.0 >/dev/null
 ./tools/rook registry build "$tmp/registry" --rook-registry "$registry_root" \
   --name "Devkit platform modules" --key "$tmp/key.pem" >/tmp/rook-platform-registry.log
-env RL_MODULES="$clean" RL_REGISTRY_TRUST_KEY="$tmp/pub.pem" \
-  "$rl" --no-color module registry verify --registry "$tmp/registry/registry.json" \
+env RL_MODULES="$(to_native_path "$clean")" RL_REGISTRY_TRUST_KEY="$(to_native_path "$tmp/pub.pem")" \
+  "$rl" --no-color module registry verify --registry "$(to_native_path "$tmp/registry/registry.json")" \
   | tee /tmp/rook-platform-registry-verify.log
 grep -q 'devkit-platform' /tmp/rook-platform-registry-verify.log
 
 step 'install under pinned trust and run the generated command'
-env RL_MODULES="$clean" \
+env RL_MODULES="$(to_native_path "$clean")" \
     RL_MODULE_TRUST_MODE=pinned \
-    RL_MODULE_TRUST_KEY="$tmp/pub.pem" \
-    "$rl" --no-color module install "$archive" >/tmp/rook-platform-install.log
-env RL_MODULES="$clean" \
+    RL_MODULE_TRUST_KEY="$(to_native_path "$tmp/pub.pem")" \
+    "$rl" --no-color module install "$(to_native_path "$archive")" >/tmp/rook-platform-install.log
+env RL_MODULES="$(to_native_path "$clean")" \
     RL_MODULE_TRUST_MODE=pinned \
-    RL_MODULE_TRUST_KEY="$tmp/pub.pem" \
+    RL_MODULE_TRUST_KEY="$(to_native_path "$tmp/pub.pem")" \
     "$rl" --no-color devkit-platform hello world >/tmp/rook-platform-run.log
 grep -q 'Hello, world' /tmp/rook-platform-run.log
 

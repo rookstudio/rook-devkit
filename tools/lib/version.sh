@@ -7,8 +7,8 @@ installed_version=""
 built=""
 built_version=""
 
-if have rl; then
-  installed_version="$(run_soft 15 rl --version | head -1)"
+if installed_command="$(find_installed_rl)"; then
+  installed_version="$(run_soft 15 "$installed_command" --version | head -1)"
   if [[ "$installed_version" == *"module contract 2"* ]]; then
     installed_version+=" (withdrawn; do not target)"
   fi

@@ -15,6 +15,10 @@ only when the task genuinely does not reach it.
 ./tools/rook version
 ```
 
+On Windows PowerShell run `.\tools\rook.ps1 doctor` and `.\tools\rook.ps1 version`. The devkit
+requires Git for Windows and uses the same Bash implementation; do not translate commands
+into a second toolchain.
+
 Read the repository map (`docs/PLATFORM-MAP.md`) and decide which repository owns the behavior.
 
 **Output:** one sentence naming the owning repository and the layer (game, module, host, kernel,
