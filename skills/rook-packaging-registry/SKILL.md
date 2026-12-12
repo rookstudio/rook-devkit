@@ -19,7 +19,7 @@ Before packaging:
 - [ ] `kind` is `game` or `extension`; a game declares schema 3 `contributes.games` matching
       `AddGame` exactly.
 - [ ] `version` drives the assembly version and the archive name. No separate `Version` property.
-- [ ] `minHostApi` matches the host line the module was built for.
+- [ ] `minHostApi` is 3, the supported source host contract.
 - [ ] `assembly` and `entry` name the real file/type.
 - [ ] `after` only for hard dependencies; `afterOptional` for ordering.
 - [ ] `settings` lists exactly the names read through `ModuleOptions.Setting`.
@@ -80,9 +80,9 @@ Trust modes:
 | `permissive` (default) | Nothing; a present digest/signature is still verified and fails closed on tamper |
 | `pinned` | `sha256`, `files[]`, `signatureVersion: 3`, a signature from an anchored key |
 
-The `1.0.0` release line is different: pinned accepts signature versions 1 and 2 and has no version
-3. Read the host tag before signing for a release; do not carry a source-line manifest to an older
-host.
+There is no supported older release line. The `1.0.0` artifact was withdrawn; do not sign for it,
+and do not carry a contract-2 manifest into a source package. The pinned requirements above are the
+only supported release contract.
 
 Signature versions:
 

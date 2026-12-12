@@ -103,6 +103,9 @@ the answer is a recipe data pack, not a compiled module. Read `rook-module-desig
   release line accepts schema 1 only. Unknown fields are rejected.
 - On contract 3, a game manifest declares `kind: "game"` and schema 3 `contributes.games`; the
   loader compares declared ids with `AddGame` exactly. The `1.0.0` line has no catalog field.
+- Manifest schema 3 is current; schema 1/2 still load. Unknown fields are rejected.
+- A game manifest declares `kind: "game"` and schema 3 `contributes.games`; the loader compares
+  declared ids with `AddGame` exactly.
 - Command ids are `re.product/<root>.<path>`; the root must equal a `ModuleCommandGroup.Name`.
 - Account/share/game contributions apply only after the whole module load succeeds.
 - `Re.Module.Testing` is project-reference only; it is not a NuGet package and not a sandbox.

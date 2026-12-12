@@ -99,7 +99,8 @@ source_package_version() {
     "$root/src/Re.Module.Contracts/Re.Module.Contracts.csproj" 2>/dev/null | head -1
 }
 
-# Prefer a launcher binary built from the checkout, then the installed rl.
+# Resolve the source launcher. An installed rl is deliberately not a fallback:
+# the withdrawn 1.0.0 artifact must not be treated as a supported host.
 resolve_rl() {
   local root="${1:-}" explicit="${2:-}"
   if [[ -n "$explicit" ]]; then
@@ -108,9 +109,6 @@ resolve_rl() {
   fi
   if [[ -n "$root" && -x "$root/artifacts/rl-publish/rl" ]]; then
     printf '%s\n' "$root/artifacts/rl-publish/rl"; return 0
-  fi
-  if have rl; then
-    command -v rl; return 0
   fi
   return 1
 }

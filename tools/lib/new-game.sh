@@ -3,7 +3,7 @@
 set -euo pipefail
 
 name=""; output="$PWD"; id=""; group=""; source_root=""; explicit_rl=""
-no_test=0; display_name=""; with_sdk=1; force_release=0
+no_test=0; display_name=""; with_sdk=1
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -11,7 +11,8 @@ while [[ $# -gt 0 ]]; do
     --id) id="${2:-}"; shift 2 ;;
     --group) group="${2:-}"; shift 2 ;;
     --source|--root) source_root="${2:-}"; shift 2 ;;
-    --release) force_release=1; shift ;;
+    --release)
+      die "Rook has no supported public release. Use --source <rook-checkout> with a built artifacts/rl-publish/rl." ;;
     --rl) explicit_rl="${2:-}"; shift 2 ;;
     --display-name) display_name="${2:-}"; shift 2 ;;
     --no-test) no_test=1; shift ;;
@@ -23,20 +24,18 @@ Usage: tools/rook new-game <Name> [options]
   --output DIR        Parent directory (default: cwd)
   --id ID             Module id (default: derived from the name, lowercase-hyphenated)
   --group GROUP       Command root (default: module id)
-  --source ROOT       Rook checkout for source mode (contract 3, project references)
-  --release           Force the installed rl and its published contract line
-  --rl PATH           Launcher binary to use (default: built checkout in source mode,
-                      installed rl in release mode)
+  --source ROOT       Rook checkout (contract 3, project references)
+  --rl PATH           Built launcher binary (default: <source>/artifacts/rl-publish/rl)
   --display-name NAME Game name for contributes.games (default: project name)
   --no-test           Do not run the generated conformance test
   --no-sdk            Do not add Re.Module.Sdk (minimal contract-only module)
 
-Source mode asks rl module new for a local contracts project; the generator emits
-schema 3, contributes.games, a unique command root and an inferred test host. The
-devkit only adds the Re.Module.Sdk reference, a display name and a pasteable run
-line. Release mode keeps the installed 1.0.0 shape and the published package line.
-Without --source, a sibling Rook checkout is used when found; --release forces the
-installed launcher.
+Rook has no supported public release. The scaffolder always uses the source line:
+it asks rl module new for a local contracts project, and the generator emits schema 3,
+contributes.games, a unique command root and an inferred test host. The devkit adds
+the Re.Module.Sdk reference, a display name and a pasteable run line.
+
+Set --source or ROOK_ROOT, or keep rook/ as a sibling. Release mode is withdrawn.
 EOF
       exit 0 ;;
     -*) die "Unknown new-game option '$1'." ;;
@@ -47,34 +46,19 @@ done
 need_arg "$name" "module name"
 mkdir -p "$output"
 output="$(cd "$output" && pwd)"
-mode="release"
-rook_root=""
-if (( force_release )); then
-  mode="release"
-elif [[ -n "$source_root" || -n "${ROOK_ROOT:-}" ]]; then
-  mode="source"
-  rook_root="$(find_rook_root "$source_root")"
-else
-  rook_root="$(find_rook_root 2>/dev/null || true)"
-  if [[ -n "$rook_root" ]]; then
-    mode="source"
-  fi
-fi
-
+rook_root="$(find_rook_root "$source_root" 2>/dev/null || true)"
+[[ -n "$rook_root" ]] || die "No Rook checkout found. Rook has no supported public release; clone rook and rook-core, build artifacts/rl-publish/rl, then pass --source or set ROOK_ROOT."
 core_root="${ROOK_CORE_ROOT:-}"
-if [[ -n "$rook_root" && -z "$core_root" ]]; then
+if [[ -z "$core_root" ]]; then
   core_root="$(cd "$rook_root/../rook-core" 2>/dev/null && pwd || true)"
 fi
 
 if [[ -n "$explicit_rl" ]]; then
   rl="$explicit_rl"
-elif [[ "$mode" == "source" ]]; then
-  rl="$rook_root/artifacts/rl-publish/rl"
-  [[ -x "$rl" ]] || die "Source mode needs a built launcher at $rl. Build it, or pass --rl/--release."
 else
-  rl="$(command -v rl 2>/dev/null || true)"
+  rl="$rook_root/artifacts/rl-publish/rl"
 fi
-[[ -n "$rl" && -x "$rl" ]] || die "No launcher found. Build a checkout (artifacts/rl-publish/rl) or install rl."
+[[ -n "$rl" && -x "$rl" ]] || die "Source mode needs a built launcher at $rl. Build the checkout; no public release exists to fall back to."
 
 # The generator derives the command group from the last namespace segment, which
 # collides for every "<Vendor>.Game" module. Use the module id as the root instead.
