@@ -8,13 +8,13 @@ the signals that tell us where it breaks.
 
 | Stage | Person | What they need | Devkit artifact |
 |---|---|---|---|
-| Discover | A user looking for a launcher | A working release, a support matrix, no build step | Rook release and `rook/docs/install.md`; not this repo |
+| Discover | A user looking for a launcher | A source build and a clear no-release warning; no fake install step | `rook/docs/install.md` and `STATUS.md`; not this repo |
 | Try | A developer with an idea | One command that says whether the machine and host line are usable | `tools/rook doctor`, `bootstrap` |
 | First module | A passerby | A buildable scaffold, a running command, a next step | `new-game`, generated brief, local run line |
 | Real integration | An agentic developer | Contracts, decision tables, exact seams, acceptance tests | nine skills and references |
 | Ship | A maintainer | Packaging, signing, registry, trust, a verify that does not execute | `package`, `verify`, packaging skill |
 | Support | Anyone | One reproducible check, typed codes, a place to record a platform gap | `troubleshooting`, support triage, upstream findings |
-| Contribute back | A module author | A clear path from a workaround to a guard | friction register, platform-contrib skill |
+| Contribute back | A module author | A clear path from a workaround to a guard | `ROOK-FRICTION.md`, `tools/rook friction`, platform-contrib skill |
 
 The loop is deliberately ordered by cost: the first command is seconds, the first module is
 minutes, the first package is an hour, and a platform change is a deliberate decision.
@@ -33,8 +33,8 @@ minutes, the first package is an hour, and a platform change is a deliberate dec
    what it proves and what it does not.
 6. **A package a user can install.** A signed archive plus a registry entry, with the exact trust
    anchor. Not a zip with a README.
-7. **A place to record friction.** A blocked path becomes a ledger entry with a guard, not a
-   repeated support thread.
+7. **A place to record friction.** A blocked path becomes a local `ROOK-FRICTION.md` entry with
+   the generalized seam; a maintainer turns repeated entries into a platform ledger entry and a guard.
 
 ## Personas and their first failure
 
@@ -42,7 +42,7 @@ minutes, the first package is an hour, and a platform change is a deliberate dec
 |---|---|---|
 | Passerby | `--source` points at the workspace, not the checkout; no way to run without installing | `new-game` validates the checkout; brief and output print the `RL_MODULES` run line |
 | Agentic | Builds a compiled module for a pack-eligible game; claims store capabilities it does not own | pack stop gate, ownership table, status-contract assertions |
-| Traditional | Release-line and source-line capabilities are mixed; installed skills point at missing files | line-specific compatibility, absolute-path installer, prerequisites |
+| Traditional | Treats a local withdrawn `rl 1.0.0` as a supported release; mixes capabilities | source-only compatibility, doctor warning, absolute-path installer |
 | Maintainer | Accepts shape checks as behavior proof; misses a secret in facts or a fake instance | status assertions, review checklist, maintainer persona |
 
 ## Community path
@@ -69,6 +69,7 @@ simulation runs; they are not vanity metrics.
 - Fraction of agent-built modules that pass conformance without a manual registration fix.
 - Fraction of modules that reach `rl module verify` under the claimed trust mode.
 - Number of repeated support questions that become a devkit skill edit or a friction entry.
+- Number of repeated `ROOK-FRICTION.md` seams that become a platform primitive.
 - Number of upstream findings with a landed fix and a removed workaround.
 
 ## Keeping the loop honest

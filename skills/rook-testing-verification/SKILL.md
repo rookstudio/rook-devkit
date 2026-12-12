@@ -167,8 +167,8 @@ files and declared `after` dependencies. Its result says
 proves entry, registration and commands. Add `--load` to stage the package in a temporary root and
 run the production loader; that proves the entry and `Register` without installing, but executes
 module code. Without `--load`, a wrong `entry` passes `verify` and fails `install`. That is why host
-conformance comes first. `--load` exists on the contract-3 source line; the installed `1.0.0`
-verifier rejects the option, so release-mode proof is `verify --tests` followed by `module install`.
+conformance comes first. Rook has no supported public release; the built contract-3 launcher is the
+only verifier that can run `--load`. A local older `rl` is a withdrawn artifact, not a target.
 
 For trust modes:
 

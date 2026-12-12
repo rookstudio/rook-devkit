@@ -1,9 +1,9 @@
 # Signing and trust
 
-This reference describes the **source contract-3 line**. The `1.0.0` release line supports signature
-versions 1 and 2 (including under pinned trust) and refuses version 3; check the host tag before
-signing for a release. Source of truth: `rook/src/Re.Modules/ModuleTrust.cs`,
-`rook/scripts/sign-module.sh`, `rook/docs/module-sdk.md`.
+This reference describes the **only supported source contract-3 line**. The withdrawn `1.0.0`
+artifact supported signature versions 1 and 2 and refused version 3; do not target it. Source of
+truth: `rook/src/Re.Modules/ModuleTrust.cs`, `rook/scripts/sign-module.sh`,
+`rook/docs/module-sdk.md`.
 
 ## What a signature covers
 

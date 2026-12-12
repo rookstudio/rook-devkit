@@ -62,6 +62,7 @@ step 'verify the auto scaffold through the real host'
 step 'scaffold through the devkit'
 ./tools/rook new-game Devkit.Platform --source "$rook_root" --output "$tmp/devkit" --no-test
 devkit_dir="$tmp/devkit/Devkit.Platform"
+[[ -f "$devkit_dir/ROOK-FRICTION.md" ]] || { printf 'platform: scaffold is missing ROOK-FRICTION.md\n' >&2; exit 1; }
 dotnet test "$devkit_dir/tests/Devkit.Platform.Tests/Devkit.Platform.Tests.csproj" --nologo -v:minimal
 ./tools/rook verify "$devkit_dir" --tests --load >/tmp/rook-platform-devkit-verify.log
 

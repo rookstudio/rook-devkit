@@ -19,7 +19,7 @@ Read the repository map (`docs/PLATFORM-MAP.md`) and decide which repository own
 
 **Output:** one sentence naming the owning repository and the layer (game, module, host, kernel,
 contract, docs).
-**Exit evidence:** `doctor` returns no FAIL; the source/release mode is explicit.
+**Exit evidence:** `doctor` names the source checkout and built launcher; a local legacy `rl` is treated as withdrawn, not as a target.
 
 ## Phase 1 - Decide the integration level
 
@@ -39,9 +39,9 @@ contract, docs).
    `rook-core`, not a module.
 
 **Output:** a filled `templates/module-brief.md` or `templates/game-brief.md`.
-**Exit evidence:** the brief names the archetype, the contribution list, the target model, the
-effects, the secrets, the refusal codes and the tests. An unresolved item is a reason to stop, not
-a note to fix later.
+**Exit evidence:** the brief names the archetype, the reused seams, the contribution list, the
+target model, the effects, the secrets, the refusal codes and the tests. An unresolved item is a
+reason to stop, not a note to fix later. A missing shared seam gets a `ROOK-FRICTION.md` entry.
 
 ## Phase 2 - Design the seam
 
@@ -68,23 +68,18 @@ the design alone.
 **Do:**
 
 ```bash
-# Source mode: the checkout you are contributing to
-./tools/rook new-game Acme.Game --source /path/to/rookstudio/rook --output ~/src
-
-# Release mode: the installed rl line
-./tools/rook new-game Acme.Game --output ~/src
+./tools/rook new-game Acme.Game --source /path/to/rookstudio/ws/rook --output ~/src
 ```
 
-The tool runs `rl module new` with a local contracts project in source mode. That generator now
-emits schema 3 with `contributes.games`, a unique command root and an inferred host test; the devkit
-adds the `Re.Module.Sdk` reference, a display name and `GAME-BRIEF.md`. Release mode keeps schema 1
-and the published package line.
+There is no release scaffold. The tool runs `rl module new` with a local contracts project; the
+generator emits schema 3 with `contributes.games`, a unique command root and an inferred host test.
+The devkit adds the `Re.Module.Sdk` reference, a display name, `GAME-BRIEF.md` and
+`ROOK-FRICTION.md`.
 
-**Output:** a buildable project, a conformance test, a host test in source mode and a manifest.
+**Output:** a buildable project, a conformance test, a host test and a manifest.
 **Exit evidence:** `dotnet test` of the generated test project passes; `tools/rook verify` accepts
-the source tree and says `trust-only passed` for the package. Add `--load` on the contract-3 source
-line when you want the production loader to prove entry and registration without installing; the
-installed `1.0.0` verifier has no `--load`.
+the source tree and says `trust-only passed` for the package. Add `--load` when you want the
+production loader to prove entry and registration without installing.
 
 ## Phase 4 - Implement the module
 

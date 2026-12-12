@@ -11,8 +11,8 @@ while [[ $# -gt 0 ]]; do
       cat <<'EOF'
 Usage: tools/rook doctor [--root ROOK_ROOT] [--json]
 
-Checks the host toolchain, source/release contract lines, SDK package availability,
-and whether installed modules belong to a different contract line.
+Checks the host toolchain, source contract line, SDK package availability, and
+legacy installed artifacts. Rook has no supported public release.
 EOF
       exit 0 ;;
     *) die "Unknown doctor option '$1'." ;;
@@ -71,8 +71,8 @@ if [[ -n "$rook_root" ]]; then
   add_check PASS "rook checkout" "$rook_root" ""
   add_check PASS "source contract" "ModuleContract.Version=$source_contract, package=$source_package" ""
 else
-  add_check INFO "rook checkout" "not found" \
-    "Release scaffold/verify work without it; pass --root for source mode and packaging."
+  add_check WARN "rook checkout" "not found" \
+    "Rook has no supported public release. Clone rook + rook-core, build artifacts/rl-publish/rl, then pass --root or set ROOK_ROOT."
 fi
 
 installed_rl=""
@@ -80,9 +80,15 @@ installed_line=""
 if have rl; then
   installed_rl="$(command -v rl)"
   installed_line="$(run_soft 15 rl --version | head -1)"
-  add_check PASS "installed rl" "$installed_rl -> ${installed_line:-no version}" ""
+  installed_contract="$(sed -n 's/.*module contract \([0-9][0-9]*\).*/\1/p' <<<"$installed_line" | head -1)"
+  if [[ "$installed_contract" == "2" ]]; then
+    add_check WARN "installed rl" "$installed_rl -> ${installed_line:-no version}; withdrawn 1.0.0 line" \
+      "Do not target this artifact. Build the source launcher at <rook>/artifacts/rl-publish/rl."
+  else
+    add_check PASS "installed rl" "$installed_rl -> ${installed_line:-no version}" ""
+  fi
 else
-  add_check WARN "installed rl" "not on PATH" "Install a Rook release or use a built checkout binary."
+  add_check INFO "installed rl" "not on PATH" "Not required; source development uses <rook>/artifacts/rl-publish/rl."
 fi
 
 built_line=""
@@ -94,11 +100,10 @@ elif [[ -n "$rook_root" ]]; then
 fi
 
 # Contract line comparison.
-installed_contract="$(sed -n 's/.*module contract \([0-9][0-9]*\).*/\1/p' <<<"$installed_line" | head -1)"
 built_contract="$(sed -n 's/.*module contract \([0-9][0-9]*\).*/\1/p' <<<"$built_line" | head -1)"
 if [[ -n "$source_contract" && -n "$installed_contract" && "$source_contract" != "$installed_contract" ]]; then
-  add_check INFO "contract lines" "installed=$installed_contract source=$source_contract" \
-    "Expected across release and main: use the built source binary for source work; they are not interchangeable."
+  add_check WARN "contract lines" "legacy installed=$installed_contract source=$source_contract" \
+    "The installed 1.0.0 line was withdrawn. Use the built source binary; the two lines are not interchangeable."
 fi
 if [[ -n "$source_contract" && -n "$built_contract" && "$source_contract" != "$built_contract" ]]; then
   add_check WARN "built contract" "built=$built_contract source=$source_contract" \
@@ -121,7 +126,7 @@ sys.exit(0 if sys.argv[1] in versions else 1)
     add_check PASS "nuget sdk" "Re.Module.Contracts $source_package is published" ""
   else
     add_check INFO "nuget sdk" "Re.Module.Contracts $source_package is source-only, not on nuget.org" \
-      "Source work is fine; external package consumers need the SDK release or the local feed."
+      "There is no supported release. Use a checkout; external package consumers wait for a new SDK release."
   fi
 fi
 
@@ -160,7 +165,7 @@ PY
   if (( mod_skew > 0 )); then
     add_check INFO "installed modules" \
       "$mod_skew of $mod_total are from another host line: $mod_ids" \
-      "Expected with a release install; use RL_MODULES with an empty directory for quiet source-mode commands."
+      "Expected with a withdrawn legacy install; use RL_MODULES with an empty directory for quiet source commands."
   elif [[ -n "$source_contract" ]]; then
     add_check PASS "installed modules" "$mod_total module(s) in $mods_root match the source line" ""
   else

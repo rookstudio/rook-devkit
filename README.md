@@ -14,9 +14,10 @@ module authors use the shared seams; an agent that has never seen the platform w
 re-implement installation, launching, accounts, content storage and UI. This repository exists to
 prevent that.
 
-> Rook is in active development. The current source host contract is `3`
-> (`ModuleContract.Version`), the source SDK line is `0.1.0-pre`, and public surfaces still change. Read
-> [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) before promising stability.
+> Rook is in active development and has **no supported public release**. The `1.0.0` artifact was
+> withdrawn as a premature snapshot. The source host contract is `3`
+> (`ModuleContract.Version`), the source SDK line is `0.1.0-pre`, and every current module targets a
+> source checkout. Read [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) before promising stability.
 
 ## Install
 
@@ -26,32 +27,29 @@ cd rook-devkit
 ./tools/rook doctor
 ```
 
-A tagged release is a deterministic source archive on the
-[releases page](https://github.com/rookstudio/rook-devkit/releases) with `SHA256SUMS`; extract it,
-keep the directory where the installed skills can reach it, and run `doctor`. The docs and tools are
-versioned together; do not mix a release archive with skills installed from another clone.
+A tagged devkit release is a deterministic **docs/tools** archive on the
+[releases page](https://github.com/rookstudio/rook-devkit/releases) with `SHA256SUMS`; it is not a
+Rook launcher release. Extract it, keep the directory where the installed skills can reach it, and
+run `doctor`. The docs and tools are versioned together; do not mix a release archive with skills
+installed from another clone.
 
 ## Quickstart
 
 ```bash
-# 1. Check the machine and both compatibility modes
+# 1. Check the machine and source line
 ./tools/rook doctor
 
 # 2. Install the skills into your agent harness (Claude Code, omp, project-local, ...)
 ./tools/rook install-skills --harness claude --scope user
 # or: ./tools/rook bootstrap --harness claude --scope user
 
-# 3a. Scaffold against an installed Rook release (no checkout)
-./tools/rook new-game Acme.Game --release --output ~/src
-
-# 3b. Or scaffold against the source checkout you are developing
+# 3. Scaffold against the source checkout (no public release exists)
 ./tools/rook new-game Acme.Game --source /path/to/rookstudio/ws/rook --output ~/src
 
-# 4. Verify the scaffold and its tests. --load is a contract-3 source probe:
-./tools/rook verify ~/src/Acme.Game --tests --load   # source line
-./tools/rook verify ~/src/Acme.Game --tests          # installed 1.0.0 has no --load
+# 4. Verify the scaffold, its tests and its loadable entry
+./tools/rook verify ~/src/Acme.Game --tests --load
 
-# 5. Package and build a child registry (both need their source checkouts)
+# 5. Package and build a child registry
 ./tools/rook package ~/src/Acme.Game --rook /path/to/rookstudio/ws/rook
 ./tools/rook registry init ~/registry --name "Acme modules"
 ./tools/rook registry add ~/src/Acme.Game/artifacts/modules/acme-game-1.0.0.tar.gz \
@@ -62,25 +60,22 @@ versioned together; do not mix a release archive with skills installed from anot
 Then open the task brief generated inside the project (`Acme.Game/GAME-BRIEF.md`) and follow
 [`docs/WORKFLOW.md`](docs/WORKFLOW.md).
 
-If you only installed a Rook release, pass `--release`; the scaffolder uses the installed `rl` and
-the published SDK line. Without `--source` or `--release`, a sibling Rook checkout is auto-detected
-and source mode is used. The two modes are not interchangeable - see
-[`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
-
-Release mode covers scaffold, tests and trust-only verification without a checkout. Packaging
-still uses Rook's provenance/sign scripts, and `registry build` uses `rook-registry`; both need
-their source checkouts. Source-mode setup and the required checkout layout are in
+The scaffolder always uses a source checkout. If a sibling `rook/` exists it is auto-detected;
+otherwise pass `--source` or set `ROOK_ROOT`. `--release` is intentionally refused: there is no
+supported release to target. Setup and the required checkout layout are in
 [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
+
+Every generated project contains `ROOK-FRICTION.md`. When a shared seam is missing, awkward or
+forces a duplicate, append an entry with `./tools/rook friction add`. The file is local and
+append-only; nothing is uploaded.
 
 ### Prerequisites
 
 - Bash 5, coreutils, `git`, `python3`, `jq`, `curl` and the .NET 10 SDK.
-- Source mode additionally needs a Rook checkout, a sibling `rook-core`, a `Respect.CommandLine`
-  checkout two levels above `rook`, and a built `rook/artifacts/rl-publish/rl` (contract 3). The
-  scaffolder refuses a source-mode request without a matching built binary; it never pairs
-  contract-3 project references with an installed contract-2 launcher.
-- Release mode needs an installed `rl` and network access for the published package line.
-- Packaging needs a Rook checkout; child-registry builds need `rook-registry`.
+- A Rook checkout, a sibling `rook-core`, a `Respect.CommandLine` checkout two levels above `rook`,
+  and a built `rook/artifacts/rl-publish/rl` (contract 3). The scaffolder refuses a source request
+  without a matching built binary.
+- Packaging needs the Rook checkout; child-registry builds need `rook-registry`.
 - The full launcher gate also needs Rust/`cargo` and `protoc`; the devkit does not.
 
 ## What is in the box
@@ -88,7 +83,7 @@ their source checkouts. Source-mode setup and the required checkout layout are i
 | Piece | Purpose |
 |---|---|
 | `skills/` | Nine agent skills with decision trees, exact contract references, anti-patterns and verification. Progressive disclosure: short `SKILL.md` plus `references/` for deep tables. |
-| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`, `verify`, `package`, `registry`, `brief`, `version`. Bash 5 plus coreutils, `python3`, `jq` and `curl`; `--json` where a machine reads it. |
+| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`, `verify`, `package`, `registry`, `friction`, `brief`, `version`. Bash 5 plus coreutils, `python3`, `jq` and `curl`; `--json` where a machine reads it. |
 | `templates/` | Task briefs a human or agent fills before writing code; module review and support checklists. |
 | `prompts/` | Persona prompts used to test the devkit itself (passerby, agentic power user, traditional developer, maintainer). |
 | `docs/` | Platform map, workflow, compatibility matrix, onboarding, upstream findings, simulation report and release/support process. |
@@ -99,7 +94,7 @@ their source checkouts. Source-mode setup and the required checkout layout are i
 
 | Skill | Load it when |
 |---|---|
-| [`rook-orientation`](skills/rook-orientation/SKILL.md) | Any Rook task starts here: repo map, source vs release, golden rules, routing. |
+| [`rook-orientation`](skills/rook-orientation/SKILL.md) | Any Rook task starts here: repo map, source-only setup, reuse and friction rules, routing. |
 | [`rook-module-design`](skills/rook-module-design/SKILL.md) | Deciding whether the work is a data pack, an extension, a compiled game, an asset package or a platform change, and which contracts to implement. |
 | [`rook-game-integration`](skills/rook-game-integration/SKILL.md) | Adding or fixing a compiled game: manifest, `IGameStatus`, targets, commands, install, launch, protocol. |
 | [`rook-content-mods`](skills/rook-content-mods/SKILL.md) | Loaders, mods, packs, content apply/edit/update, saves, backups, diagnostics, captures. |
@@ -122,9 +117,9 @@ The adoption funnel, the signals worth watching and the community path are in
   using `IReconcilable`, `LaunchWorkflow`, `ContentApply` and `GameTarget` is the correct path.
 - **Shape checks are cheap; behavior claims are expensive.** `ModuleConformance` proves ids and
   routes, not consent, recovery or a real launch. The testing skill draws that line explicitly.
-- **Two incompatible host lines exist today.** The installed release may speak contract 2 while
-  `main` speaks contract 3. A module built for one is refused by the other before load. The doctor
-  detects the split and the compatibility doc explains it.
+- **There is no supported release.** A local `rl 1.0.0` artifact may still exist, but it speaks
+  contract 2 and was withdrawn. A module built for it is refused by the contract-3 source host
+  before load. `doctor` flags the legacy artifact; the compatibility doc explains it.
 - **The platform is pre-1.0.** Skills encode current facts with paths, not folklore. When a
   contract moves, the reference files are the single place to update.
 
@@ -144,17 +139,16 @@ The adoption funnel, the signals worth watching and the community path are in
 - Tests are the evidence: conformance, host journey, acceptance, then the repository gate. A green
   build is not a green platform claim.
 
-## Two modes, one platform
+## One supported line
 
-| Mode | Host | SDK | Use it for |
+| Line | Host | SDK | Use it for |
 |---|---|---|---|
-| Source | A build from a checkout (`rook/artifacts/rl-publish/rl` or `dotnet run`) | `0.1.0-pre`, contract 3, project references or the local `artifacts/sdk-feed` | Contributing to `main`, first-party modules, any module that must match the current contracts. |
-| Release | Installed `rl` | The package line that host speaks (for example `1.0.0` / contract 2) | A module for users of the published release. |
+| Source (supported) | A build from a checkout (`rook/artifacts/rl-publish/rl`) | `0.1.0-pre`, contract 3, project references or the local `artifacts/sdk-feed` | Every current module. |
+| `1.0.0` (withdrawn) | A local installed `rl 1.0.0` may still exist | NuGet `1.0.0`/`1.1.0`/`2.0.0`, contract 2 | Do not target it. It was an early snapshot, not a supported release. |
 
-`./tools/rook doctor` prints both and any installed-module skew. The source loader now refuses an
-old ABI before snapshotting, so a mixed root is fast but noisy; use a clean `RL_MODULES` for quiet
-source-mode work. Never mix the lines: a contract mismatch is refused before the module type is
-constructed.
+`./tools/rook doctor` flags a local legacy `rl` and installed contract-2 modules. The source loader
+refuses an old ABI before snapshotting, so a mixed root is fast but noisy; use a clean `RL_MODULES`
+for quiet source work. Contract 2 and contract 3 are not interchangeable.
 
 ## Development workflow
 
@@ -172,6 +166,21 @@ constructed.
 
 [`docs/WORKFLOW.md`](docs/WORKFLOW.md) expands this into a complete loop with commands and exit
 criteria for each step.
+
+## Friction, not telemetry
+
+Every scaffold contains `ROOK-FRICTION.md`. When a shared seam is missing or forces a per-game
+copy, the agent appends an entry with `./tools/rook friction add` instead of silently keeping the
+workaround:
+
+```bash
+./tools/rook friction add "No shared launch probe" --area launch   --observed "the module guessed an executable path"   --seam "a target-aware launch probe shared by every native game"
+```
+
+The file is local and append-only; nothing is uploaded. `friction add` refuses values that look
+like secrets and rewrites `$HOME` to `~`. Review the file before attaching it to the
+[platform friction issue](.github/ISSUE_TEMPLATE/platform_friction.md). The maintainer loop is in
+[`docs/FRICTION.md`](docs/FRICTION.md).
 
 ## Installing the skills
 
@@ -194,22 +203,23 @@ same rules. Keep the devkit clone where the installed skills point, or reinstall
 
 ## Upstream findings
 
-Building this devkit surfaced seven findings. The platform fixes in this change close the two
-scaffolder defects and the contract-skew stall; the rest are now explicit release or documentation
-conditions. Evidence and current status: [`docs/UPSTREAM-FINDINGS.md`](docs/UPSTREAM-FINDINGS.md).
+Building this devkit surfaced seven findings. The 1.0.0 release was withdrawn, so the devkit now
+targets only the source checkout; the remaining items are source/package conditions. Evidence and
+current status: [`docs/UPSTREAM-FINDINGS.md`](docs/UPSTREAM-FINDINGS.md).
 
-1. The contract-3 SDK packages (`0.1.0-pre`) are not on nuget.org. A source CLI now detects its
-   checkout and uses project references, so an in-workspace scaffold works without flags; an
-   external author still needs the local `artifacts/sdk-feed` until the SDK release. **Open for
-   external authors, release blocker.**
+1. The contract-3 SDK packages (`0.1.0-pre`) are not on nuget.org. A source CLI detects its
+   checkout and uses project references, so an in-workspace scaffold works without flags; every
+   author currently needs a checkout, and an external package consumer needs the local
+   `artifacts/sdk-feed`. **Open until a new SDK release.**
 2. A contract-2 installed module set used to stall a contract-3 build for 40 s to minutes. The
    loader now refuses the entry PE reference before snapshotting; the same root answers in 481 ms.
    **Fixed.**
 3. The source `rl module new` emitted schema 1, a `game` command root and no host test. It now emits
    schema 3 with `contributes.games`, the module id as its root and an inferred test host.
    **Fixed.**
-4. Release `1.0.0` and `main` speak different contracts, and a scaffold does not embed the line as
-   metadata. **Documented;** `doctor` and the compatibility table are the guard.
+4. Release `1.0.0` was withdrawn as a premature development snapshot; it must not be treated as a
+   supported line. **Removed from GitHub;** `doctor`, the skills and the compatibility table now
+   point only at the source checkout.
 5. Absolute `--contracts-project` references were reported broken. They build from a temp
    directory; the original finding was wrong. **Retracted.**
 6. `rl module verify` does not load the assembly by default. `--load` now stages the package in a

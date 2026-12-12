@@ -1,3 +1,7 @@
+> **Superseded:** the public `1.0.0` artifact was withdrawn. Statements below that treat it as a
+> supported release describe the dated simulation, not the current policy. Current guidance is
+> source-only; see `docs/COMPATIBILITY.md`.
+
 # Simulation report: 2026-12-12 persona run
 
 The devkit was tested by four independent micro-agents before being declared usable. Each received

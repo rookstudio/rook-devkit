@@ -26,6 +26,25 @@ Use a clean `RL_MODULES` directory for the launcher's own commands, not for this
 - [ ] Process owner: Rook / store / external launcher
 - [ ] Reference shipped game to copy: `rook-games/games/<id>/`
 
+## Reuse audit
+
+Fill before implementation. A local copy of a platform mechanism needs a written reason and a
+friction entry.
+
+| Behavior | Existing seam (contract/module) | Reuse or why not |
+|---|---|---|
+| Install/update | | |
+| Launch/process | | |
+| Accounts/identity | | |
+| Content/mods | | |
+| Saves/backup | | |
+| Status/commands/UI | | |
+| Diagnostics/captures/servers | | |
+
+- [ ] No private installer, launcher, account store, content database, downloader or renderer.
+- [ ] Missing/awkward seams recorded in `ROOK-FRICTION.md` with the generalized fix.
+- [ ] A per-game workaround is not described as a platform capability.
+
 ## 2. Identity and surface
 
 - Module class: `{{ENTRY}}`

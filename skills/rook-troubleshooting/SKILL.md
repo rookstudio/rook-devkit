@@ -166,9 +166,11 @@ composition, the environment or another module.
 If the correct path is blocked by the platform:
 
 - capture the command, output, host version, module version and contract;
+- append a local `ROOK-FRICTION.md` entry with the missing/awkward seam and workaround:
+  `./tools/rook friction add "..." --area ... --observed "..." --seam "..."`;
 - add a devkit `docs/UPSTREAM-FINDINGS.md` entry if it affects authors;
-- add a friction entry under `rook/workspace/friction/ledger/` with symptom, cause, resolution and
-  guard;
+- a maintainer turns the local entry into `rook/workspace/friction/ledger/` with symptom, cause,
+  resolution and guard;
 - do not hide it with a silent fallback or a wider retry.
 
 ## References

@@ -44,19 +44,15 @@ replace the pack deliberately; do not ship both. See the hybrid note in `referen
 ## 2. Scaffold
 
 ```bash
-# Source mode (contract 3 checkout, project references)
-./tools/rook new-game Acme.Game --source /path/to/rookstudio/rook --output ~/src
-
-# Release mode (installed rl, its published contract line)
-./tools/rook new-game Acme.Game --release --output ~/src
+./tools/rook new-game Acme.Game --source /path/to/rookstudio/ws/rook --output ~/src
 ```
 
-The tool runs the official scaffold with a local contracts project in source mode. That generator
-emits schema 3 with `contributes.games`, a command root derived from the module id and an inferred
-`Re.Module.Testing` host test. The devkit adds `Re.Module.Sdk`, the display name and `GAME-BRIEF.md`,
-then runs the tests. Release mode keeps schema 1 because the `1.0.0` host refuses schema 3. If you
-run `rl module new` directly, pass `--contracts-project` for source mode and read
-`docs/COMPATIBILITY.md`.
+Rook has no supported public release; the `1.0.0` artifact was withdrawn. Always scaffold against
+a source checkout and its built `artifacts/rl-publish/rl`. The tool runs the official scaffold with
+a local contracts project; the generator emits schema 3 with `contributes.games`, a command root
+derived from the module id and an inferred `Re.Module.Testing` host test. The devkit adds
+`Re.Module.Sdk`, the display name, `GAME-BRIEF.md` and `ROOK-FRICTION.md`, then runs the tests. If
+you run `rl module new` directly, pass `--contracts-project`; read `docs/COMPATIBILITY.md`.
 
 Recommended layout in `rook-games`:
 
@@ -464,8 +460,8 @@ Third-party: follow `rook-packaging-registry`; there is no `rl module pack` comm
 - [ ] Every refusal is typed with a `Next` command.
 - [ ] A crash or cancel leaves a recoverable state, or the module documents that it owns none.
 - [ ] Removing the module removes its commands and ecosystem and leaves `rl status` usable.
-- [ ] The manifest schema matches the host line (schema 3 with catalog on contract 3; schema 1 on
-      the `1.0.0` release line), and the package verifies.
+- [ ] The manifest is schema 3 with a catalog matching `AddGame`, and the package verifies.
+- [ ] Missing shared seams are recorded in `ROOK-FRICTION.md`, not hidden in a per-game copy.
 - [ ] The full gate for the owning repository passes after the last edit.
 
 ## Red flags

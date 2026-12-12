@@ -4,8 +4,9 @@ Verified while building the devkit on 2026-12-12 against workspace `main`, then 
 platform fixes in this change. Each finding keeps the evidence and names the guard or the remaining
 release condition.
 
-Status: **F1 retracted, F3/F6/F7 fixed, F5 partly fixed, F4 documented, F2 open for external
-authors as a release blocker.**
+Status: **F1 retracted, F3/F6/F7 fixed, F5 partly fixed, F2 open. The 1.0.0 GitHub release was
+withdrawn; the devkit now targets only the source line, so F4 is no longer a supported-release
+condition.**
 
 ## F1 - Absolute `--contracts-project` paths produce broken project references (retracted)
 
@@ -30,7 +31,7 @@ produces both the conformance and host tests. **No platform fix was needed; the 
 The devkit no longer rewrites project references. Guard: `scripts/check-module-template.sh` builds
 the scaffold from a temp directory and runs its tests.
 
-## F2 - The current SDK packages are not published to nuget.org (open, release blocker)
+## F2 - The current SDK packages are not published to nuget.org (open)
 
 **Evidence.**
 
@@ -47,11 +48,12 @@ inside the workspace. An external author with no checkout still needs the local 
 package scaffold would fail restore with `NU1603` because `TreatWarningsAsErrors` promotes the
 warning.
 
-**Impact.** The source-checkout hole is closed. The remaining external path is the SDK release.
+**Impact.** The source-checkout path is closed. There is no supported release to carry the SDK, so
+every current author needs a checkout; an external package consumer needs the local feed.
 
-**Remaining fix.** Publish the contract-3 SDK from `sdk-release.yml`, or make a future package
-scaffold target a published version. This is a release decision, not a generator bug. Until then an
-external source author uses the local feed with `--contracts-version`.
+**Remaining fix.** Publish the contract-3 SDK only as part of a deliberate new release, not by
+reviving the withdrawn 1.0.0 line. Until then an external source author uses the local feed with
+`--contracts-version`.
 
 **Devkit workaround.** `doctor` reports the gap; `new-game --source` passes an explicit contracts
 project; `docs/COMPATIBILITY.md` documents the local feed. The platform no longer needs the
@@ -75,23 +77,23 @@ Guard: `tests/Re.Modules.Tests/ModuleAbiTests.cs`,
 would fail snapshotting) and requires the ABI error instead. The devkit still recommends a clean
 `RL_MODULES` root to keep the diagnostic output quiet, not to avoid a hang.
 
-## F4 - The release and `main` speak different contracts (documented)
+## F4 - The 1.0.0 artifact was an unsupported early line (withdrawn)
 
-The installed `rl` is `1.0.0` (contract 2); the source build is `0.1.0-pre` (contract 3). The source
-scaffold now emits schema 3 with `contributes.games`; the release scaffold emits schema 1 and
-`minHostApi: 2` because the older host refuses schema 3. The devkit's `doctor` prints both lines,
-`new-game` records the chosen mode in the brief, and `docs/COMPATIBILITY.md` is the table.
+The public `v1.0.0` release and its tags spoke contract 2. It was withdrawn because it was an early
+development snapshot, not a stable platform release. The source build is contract 3. The devkit no
+longer offers a release scaffold: `new-game --release` is refused, `doctor` flags a local `rl 1.0.0`
+as withdrawn, and `docs/COMPATIBILITY.md` documents only the source line.
 
-`rl module new` now prints the running contract as `Contract: <version>.0.0 (minHostApi N)`, and
-the source manifest carries schema 3 with the catalog. A generated project does not embed the host
-contract as metadata; `minHostApi` remains the authoritative field. This is a visibility and
-documentation fix, not a loader bug.
+`rl module new` prints the running contract as `Contract: <version>.0.0 (minHostApi N)`, and the
+source manifest carries schema 3 with the catalog. A generated project does not embed the host
+contract as metadata; `minHostApi` remains the authoritative field. This is a policy and visibility
+fix, not a loader bug.
 
 ## F5 - Documentation drift in the game-authoring path (partly fixed)
 
 Fixed in this change:
 
-- `rook/docs/cli.md` now reports contract 3 for the source line and 2 for release `1.0.0`.
+- `rook/docs/cli.md` now reports contract 3 for the supported source line; the 1.0.0 line is withdrawn.
 - `rook-games/docs/adding-a-game.md` shows schema 3 with `contributes.games` and `storeIds`, and the
   release checklist requires the catalog.
 
@@ -119,7 +121,7 @@ infers the sibling `Re.Module.Testing` project and generates the host test.
 
 Guards: `tests/Re.Module.Sdk.Tests/ModuleTemplateTests.cs` and
 `scripts/check-module-template.sh` (asserts schema 3/catalog, builds, tests, verifies, installs and
-runs the command). The release `1.0.0` generator remains schema 1 by design.
+runs the command). The withdrawn 1.0.0 generator remains schema 1 and is not a target.
 
 ## F7 - `rl module verify` is not a build verifier (fixed with an opt-in)
 
@@ -151,5 +153,7 @@ Add it here with:
 4. the narrow fix and a test that would catch it;
 5. the devkit workaround and its removal condition.
 
-If the platform made a correct path harder, also add a friction entry under
-`rook/workspace/friction/ledger/` with the required symptom, cause, resolution and guard.
+If the platform made a correct path harder, append a local `ROOK-FRICTION.md` entry with
+`tools/rook friction add` (missing seam, observed behavior, workaround, generalized fix). A
+maintainer can then add the platform ledger entry with the required symptom, cause, resolution and
+guard.

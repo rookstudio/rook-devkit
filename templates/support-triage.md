@@ -5,7 +5,7 @@ Use one report per issue. Do not bundle unrelated failures.
 ## Report
 
 - Date: `{{DATE}}`
-- Reporter environment: OS, `rl --version`, module id/version, source or release line
+- Reporter environment: OS, built `rl --version`, source commit, module id/version
 - Command(s) run:
 - Expected:
 - Actual:
@@ -45,5 +45,6 @@ Cause (one sentence): ...
 
 - Fix:
 - Workaround and removal condition:
-- Guard (test/check/gate/friction entry):
+- Guard (test/check/gate/platform ledger entry):
+- Local friction entry (`ROOK-FRICTION.md`) attached: yes/no
 - Upstream finding added: yes/no

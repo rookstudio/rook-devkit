@@ -1,35 +1,23 @@
 # Onboarding
 
 Three audiences, three paths. The devkit needs Bash 5, coreutils, `git`, `python3`, `jq`,
-`curl` and the .NET 10 SDK. Source mode also needs a built Rook binary and a sibling `rook-core`.
+`curl` and the .NET 10 SDK. Rook has no supported public release; development uses a source checkout
+and a built launcher.
 
 ## Path A - A user who wants to play
 
-This is not a devkit task. Install Rook from a release and install a game module:
-
-```bash
-rl module registry install minecraft
-rl status
-rl minecraft play
-```
-
-Read `rook/docs/install.md`, `rook/docs/support-matrix.md` and `rook/STATUS.md`. The devkit starts
-when you want to change or add behavior.
+There is currently no supported installable Rook release. The `1.0.0` artifact was withdrawn as a
+premature snapshot. A player must build the source launcher and install module packages from a
+registry explicitly; do not present that as a stable release path. See `rook/docs/install.md`,
+`rook/docs/support-matrix.md` and `rook/STATUS.md` for the current state. The devkit starts when
+you want to change or add behavior.
 
 ## Path B - A developer or agent adding a module
 
-A module for the installed release does not need a source checkout:
+There is no release shortcut. A local `rl 1.0.0` is a withdrawn artifact, not a target; the
+scaffolder refuses `--release`. Start with the source checkout.
 
-```bash
-./tools/rook new-game Acme.Game --release --output ~/src
-./tools/rook verify ~/src/Acme.Game --tests
-```
-
-`--load` is a contract-3 source probe; the installed `1.0.0` verifier has no such option. The
-release path stops at packaging: `tools/rook package` and `registry build` use the platform
-checkout scripts. Use the source path below for those, or when the module must target `main`.
-
-### 1. Get a Rook checkout (recommended)
+### 1. Get a Rook checkout
 
 Use the layout the project files expect. `rook` resolves `rook-core` as a sibling and
 `Respect.CommandLine` two levels above `rook`; putting every checkout under `ws/` matches the
@@ -91,12 +79,11 @@ uses `.claude/skills`; omp uses `.omp/skills`.
 
 The command:
 
-- picks a matching `rl` (a built contract-3 binary in source mode; the installed `rl` in release
-  mode), and refuses to pair source project references with a different contract;
-- runs the official `rl module new` scaffold with `--contracts-project`, which now emits schema 3,
+- picks the built contract-3 `rl` from the checkout and refuses a mismatched binary;
+- runs the official `rl module new` scaffold with `--contracts-project`, which emits schema 3,
   `contributes.games`, a unique command root and an inferred `Re.Module.Testing` host test;
 - adds the `Re.Module.Sdk` project reference, fills the display name and writes
-  `Acme.Game/GAME-BRIEF.md`;
+  `Acme.Game/GAME-BRIEF.md` plus `ROOK-FRICTION.md`;
 - runs the generated conformance and host tests unless `--no-test` is passed.
 
 ### 4. Read in this order
@@ -136,7 +123,7 @@ Read `skills/rook-platform-contrib/SKILL.md` before touching a contract. The sho
 - read `rook/docs/canon.md` (eleven invariants);
 - contract changes move the approval baseline and `contracts.lock.json` together, and need an ADR;
 - run `./workspace/verify.sh` before a green claim, and the owning repository gate once at the join;
-- add a friction entry when a workaround was needed;
+- append a `ROOK-FRICTION.md` entry when a shared seam forced a workaround;
 - never hand-edit a baseline, skip count or a managed-repo pin.
 
 ## Common first-hour failures
@@ -145,7 +132,7 @@ Read `skills/rook-platform-contrib/SKILL.md` before touching a contract. The sho
 |---|---|---|
 | `NU1102` / `NU1603` for `Re.Module.Contracts 0.1.0-pre` | The current SDK line is not on nuget.org | Run from a source checkout: the CLI auto-detects it. An external source author uses `rook/artifacts/sdk-feed`; see `docs/COMPATIBILITY.md`. |
 | Build cannot find `Respect.CommandLine` | `rook` resolves it two levels above its root | Use the `ws/` layout above, or pass `-p:RespectRoot=/absolute/path`. |
-| `Unknown option '--load'` | The installed `1.0.0` verifier predates the contract-3 load probe | `tools/rook verify ... --tests` for release mode; `--load` needs the built source binary. |
+| `--release` is refused | The `1.0.0` public artifact was withdrawn | Build the source launcher; scaffold with `--source <rook-checkout>`. |
 | Source CLI prints many `MODULE_ABI_MISMATCH` lines | Contract-2 modules in the user root; the source line refuses them in under a second now | `RL_MODULES=/tmp/rook-empty-modules ...` keeps the output quiet |
 | `MODULE_ABI_MISMATCH` | Module built for another contract major | Rebuild against the host's Contracts package; a rebuild is mandatory. |
 | `game.no-presence` | `kind: "game"` but no `AddGame` | Add the game status or change the manifest kind. |

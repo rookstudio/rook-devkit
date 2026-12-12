@@ -10,6 +10,13 @@ Use before merging or publishing. Answer with a path, a test or a command.
 - [ ] No duplicate command/plugin/provider/share/game id.
 - [ ] No game name in `rook/`, `rook-core/` or `Re.Module.Sdk`.
 
+## Reuse
+
+- [ ] Every install, launch, account, content, save, backup, diagnostics, command and UI behavior
+      uses the platform/shared seam unless the brief records why not.
+- [ ] A missing or awkward seam has a `ROOK-FRICTION.md` entry with the generalized fix.
+- [ ] No per-game copy of a platform downloader, store, account vault or renderer.
+
 ## Status and surface
 
 - [ ] `InspectAsync` is local, read-only and cheap; no network, writes or process start.

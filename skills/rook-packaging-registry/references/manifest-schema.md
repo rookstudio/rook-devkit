@@ -1,8 +1,8 @@
 # Manifest schema
 
-This reference describes the **source contract-3 line** (schema 1-3). The `1.0.0` release line
-accepts schema 1 only and `minHostApi` 1-2; check the host tag before targeting a release. Source of
-truth: `rook/src/Re.Modules/ModuleManifest.cs`. Current schema `3`; the host accepts 1-3.
+This reference describes the **only supported source contract-3 line** (schema 1-3). The withdrawn
+`1.0.0` artifact accepted schema 1 only; do not target it. Source of truth:
+`rook/src/Re.Modules/ModuleManifest.cs`. Current schema `3`; the host accepts 1-3.
 Unknown JSON fields are rejected. The reader is case-insensitive for field names.
 
 ## Fields

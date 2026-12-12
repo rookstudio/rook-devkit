@@ -42,8 +42,12 @@ cat <<EOF
 
 Next:
   1. Read ${DEVKIT_ROOT}/skills/rook-orientation/SKILL.md
-  2. Scaffold: ${DEVKIT_ROOT}/tools/rook new-game Acme.Game --source <rook-checkout> --output ~/src
-     (or --release for the installed host line)
-  3. Fill the generated GAME-BRIEF.md, implement, then:
-     ${DEVKIT_ROOT}/tools/rook verify ~/src/Acme.Game --tests
+  2. Get a source checkout (no supported public release):
+       https://github.com/rookstudio/rook-devkit/blob/main/docs/ONBOARDING.md#1-get-a-rook-checkout-recommended
+     Build <rook>/artifacts/rl-publish/rl.
+  3. Scaffold: ${DEVKIT_ROOT}/tools/rook new-game Acme.Game --source <rook-checkout> --output ~/src
+  4. Fill the generated GAME-BRIEF.md, implement, then:
+       ${DEVKIT_ROOT}/tools/rook verify ~/src/Acme.Game --tests --load
+  5. Record missing seams in ROOK-FRICTION.md:
+       ${DEVKIT_ROOT}/tools/rook friction add "Short title" --area <area> --observed "..."
 EOF

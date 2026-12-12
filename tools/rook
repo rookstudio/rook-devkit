@@ -18,12 +18,13 @@ Usage: tools/rook <command> [options]
 Commands:
   version          Print the devkit version and detected platform lines.
   bootstrap        Run doctor, install skills, print the next steps.
-  doctor           Check the machine, source/release modes and installed-module skew.
+  doctor           Check the source checkout, built launcher, SDK and legacy installs.
   install-skills   Install the skills into a harness or an explicit directory.
   new-game         Scaffold a game module with the official generator and fix its shape.
   verify           Validate a module tree or package; optionally run its tests.
   package          Publish, strip provenance, optionally sign and create a module archive.
   registry         Initialize a child registry, add a package and build it with the official script.
+  friction         Record a local platform-friction entry in ROOK-FRICTION.md.
   brief            Write a filled task brief from templates/.
   help             Show this help.
 
@@ -44,6 +45,7 @@ case "$cmd" in
   verify) source "$DEVKIT_ROOT/tools/lib/verify.sh" ;;
   package) source "$DEVKIT_ROOT/tools/lib/package.sh" ;;
   registry) source "$DEVKIT_ROOT/tools/lib/registry.sh" ;;
+  friction) source "$DEVKIT_ROOT/tools/lib/friction.sh" ;;
   brief) source "$DEVKIT_ROOT/tools/lib/brief.sh" ;;
   *) die "Unknown command '$cmd'. Run 'tools/rook help'." ;;
 esac

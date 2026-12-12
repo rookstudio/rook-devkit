@@ -10,6 +10,26 @@ building a second launcher inside a module. Rook already owns installation, laun
 accounts, content deployment, saves, sharing, netplay, status projection, CLI generation and the
 daemon. A module supplies game-specific facts and decisions to those seams.
 
+## 0. Reuse gate
+
+Before adding a mechanism, answer these four questions. A "no" means stop and reuse or contribute.
+
+1. Does the platform already expose this behavior as a contract (`IGameStatus`, `IContentApply`,
+   `ISaveGame`, `IBackupGame`, `IShareGame`, `INetplayGame`, `IServerBrowser`, `IAccountProvider`,
+   `AddDaemonHandler`, command declarations, kernel plans)?
+2. Does a shared module or `Re.GameKit` already generalize it for a family of games?
+3. Is the difference genuinely game-specific data, or is it a missing platform seam?
+4. If the seam is missing, can it be added once to `rook`/`rook-core` and used by every game?
+
+A per-game copy is a last resort, not a design. Record the gap without asking:
+
+```bash
+./tools/rook friction add "No shared <behavior> seam" --area <area>   --observed "..." --workaround "..." --seam "the general mechanism that should exist"
+```
+
+`ROOK-FRICTION.md` stays local; the devkit never uploads it. The platform maintainers use repeated
+entries to decide which seam to generalize next.
+
 ## 1. Choose the integration level
 
 Answer in order. Stop at the first yes.
@@ -141,6 +161,8 @@ If a requirement cannot be observed in one of these, the design is not testable 
 ## 7. Design review checklist
 
 - [ ] Integration level is the cheapest one that expresses the behavior.
+- [ ] Every mechanism was found in the platform or a shared module first; no per-game copy.
+- [ ] Missing seams are recorded in `ROOK-FRICTION.md` with the generalized fix.
 - [ ] No game name enters shared code.
 - [ ] Exactly one `AddGame`; catalog ids match; manifest schema 3.
 - [ ] Command ids share the declared group root; every command declares a summary and examples.

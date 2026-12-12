@@ -42,12 +42,13 @@ current `rook` `main` still accepts the scaffold.
 
 ## Support boundaries
 
-- The source line is contract 3; the observed installed release is contract 2. The two lines are
-  not interchangeable. The compatibility table is `docs/COMPATIBILITY.md`.
+- There is no supported public Rook release. The `1.0.0` artifact was withdrawn as a premature
+  snapshot; do not treat a local `rl 1.0.0` as a target. The supported line is source contract 3;
+  the compatibility table is `docs/COMPATIBILITY.md`.
 - The contract-3 SDK packages are not on nuget.org yet. A source checkout works without them; an
   external package consumer needs the local feed until the SDK release lands.
 - `module verify` is trust-only by default. `--load` executes module code deliberately; tests and
-  `module install` remain the behavior proof.
+  `module install` remain the behavior proof. `--load` requires the built source launcher.
 - A community registry hosted by a publisher is technically supported; it is not an official
   compatibility guarantee or a submission path into the official index.
 

@@ -9,6 +9,9 @@ built_version=""
 
 if have rl; then
   installed_version="$(run_soft 15 rl --version | head -1)"
+  if [[ "$installed_version" == *"module contract 2"* ]]; then
+    installed_version+=" (withdrawn; do not target)"
+  fi
 fi
 if [[ -n "$root" && -x "$root/artifacts/rl-publish/rl" ]]; then
   built="$root/artifacts/rl-publish/rl"
@@ -22,7 +25,7 @@ if [[ -n "$root" ]]; then
     "$(source_contract_version "$root" 2>/dev/null || true)" \
     "$(source_package_version "$root" 2>/dev/null || true)"
 else
-  printf 'source      not checked out (release mode works without one)\n'
+  printf 'source      not checked out (source checkout is required; no supported release)\n'
 fi
 printf 'installed   %s\n' "${installed_version:-no rl on PATH}"
 if [[ -n "$root" ]]; then

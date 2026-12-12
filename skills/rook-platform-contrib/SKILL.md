@@ -146,7 +146,8 @@ Rules:
 ## 6. Friction register
 
 When a change needed a workaround, a contract grew under pressure, or a bug escaped its tests, add
-an entry under `rook/workspace/friction/ledger/`:
+an entry under `rook/workspace/friction/ledger/`. If a user module exposed the gap, read its
+`ROOK-FRICTION.md` first and preserve the observed command in the ledger entry:
 
 - symptom;
 - cause;

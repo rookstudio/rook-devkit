@@ -1,6 +1,6 @@
 ---
 name: rook-orientation
-description: Start here for any Rook task. Identifies the owning repository, detects source vs release host lines, states the platform's hard rules, and routes to the right development skill.
+description: Start here for any Rook task. Identifies the owning repository, establishes the source checkout, states the platform's reuse and friction rules, and routes to the right development skill.
 ---
 
 # Rook orientation
@@ -13,25 +13,20 @@ of them.
 ## 1. Establish the environment before reading code
 
 ```bash
-command -v rl && rl --version
-# rl 1.0.0 (module contract 2; contracts 2.0.0)      <- release line
-# rl 0.1.0-pre (module contract 3; contracts 3.0.0)  <- current source line
-
 ./tools/rook doctor
+
+# The only supported host is the source build.
+<rook>/artifacts/rl-publish/rl --version
+# rl 0.1.0-pre (module contract 3; contracts 3.0.0)
 ```
 
-Two host lines exist. They are not interchangeable:
+Rook has **no supported public release**. The `1.0.0` artifact was withdrawn as a premature
+development snapshot; a local `rl 1.0.0` may still exist and must not be targeted. Build the source
+launcher from a checkout. A module built for contract 2 is refused by a contract-3 host before its
+type is constructed (`MODULE_ABI_MISMATCH`); there is no negotiation. Read
+`docs/COMPATIBILITY.md`.
 
-| Mode | Host | SDK | Use |
-|---|---|---|---|
-| Source | `0.1.0-pre`, contract 3 | `0.1.0-pre`, project references or `rook/artifacts/sdk-feed` | Work on `main`, first-party modules, current contracts |
-| Release | `1.0.0`, contract 2 (observed) | the published line that host speaks | A module for users of that release |
-
-A module built for contract 2 is refused by a contract-3 host before its type is constructed
-(`MODULE_ABI_MISMATCH`). There is no negotiation. Read `docs/COMPATIBILITY.md` before choosing.
-
-If you work in a source checkout and the user module root contains a different contract line, run
-commands with a clean root:
+If the user module root contains withdrawn contract-2 modules, run commands with a clean root:
 
 ```bash
 mkdir -p /tmp/rook-empty-modules
@@ -71,38 +66,50 @@ the answer is a recipe data pack, not a compiled module. Read `rook-module-desig
 
 ## 4. Golden rules
 
-1. **Declarations, not branches.** A module declares command groups, commands, payload types,
+1. **Reuse before build.** Search the platform for an existing general seam before adding a
+   mechanism. A module owns game-specific facts; Rook owns install, launch, accounts, content,
+   saves, updates, diagnostics, status projection and CLI/GUI generation. If the seam is missing or
+   awkward, record it in `ROOK-FRICTION.md` and propose the generalized mechanism instead of
+   copying a per-game implementation.
+2. **Declarations, not branches.** A module declares command groups, commands, payload types,
    game status and capabilities. The CLI and GUI are generated. A new game never edits
    `Re.Cli.App` or adds a core command.
-2. **One game card.** A `kind: "game"` module contributes exactly one `IGameStatus` via
+3. **One game card.** A `kind: "game"` module contributes exactly one `IGameStatus` via
    `builder.AddGame(...)`. Every optional capability (content, saves, backup, diagnostics,
    captures, updates, share, netplay, targets) is implemented on that same object. There is no
    second registration.
-3. **Inspect is local and read-only.** `IGameStatus.InspectAsync` reads durable local state. No
+4. **Inspect is local and read-only.** `IGameStatus.InspectAsync` reads durable local state. No
    network, no writes, no process start. It is called for `rl status`, `rl overview` and the GUI.
-4. **Consent is typed.** Network needs `--allow-sources`/`--allow-network`, process start needs
+5. **Consent is typed.** Network needs `--allow-sources`/`--allow-network`, process start needs
    `--allow-launch`, destruction needs `--yes`, downloads need `--allow-download`. Declare flags
    with `ParamEffect` for the surface; the handler must still refuse without them.
-5. **Effects have an owner.** Use the kernel plan/workflow for install and launch when the game is
+6. **Effects have an owner.** Use the kernel plan/workflow for install and launch when the game is
    launcher-managed. Store-owned handoffs say so. A module that writes or starts a process itself
    owns its recovery and must not pretend the kernel covered it.
-6. **Secrets stay at the process boundary.** Account tokens and credentials go through the scoped
+7. **Secrets stay at the process boundary.** Account tokens and credentials go through the scoped
    vault, `AccountSessionLease` or `LaunchDescription.Secrets`. Never in argv, environment
    literals, facts, JSON, logs or the journal.
-7. **Trusted code, not sandbox.** Signatures and manifests are admission control. Modules run
+8. **Trusted code, not sandbox.** Signatures and manifests are admission control. Modules run
    in-process with the user's privileges. Do not describe a module as sandboxed.
-8. **The gate is the authority.** A green build is not a green platform claim. Run the narrow
+9. **The gate is the authority.** A green build is not a green platform claim. Run the narrow
    tests first, then the owning repository gate once, after the last edit.
-9. **English only.** Docs, comments, test names and commit messages.
+10. **English only.** Docs, comments, test names and commit messages.
+
+### Friction log
+
+When a shared seam is missing, awkward, or forces a duplicate, append an entry without asking:
+
+```bash
+./tools/rook friction add "Short title" --area install   --observed "what happened" --seam "the generalized mechanism Rook should own"
+```
+
+`ROOK-FRICTION.md` is local and append-only. The devkit never uploads it. Remove secrets and
+personal paths before sharing it; a repeated workaround is platform evidence, not a module feature.
 
 ## 5. Current contract facts
 
 - `ModuleContract.Version` is `3`.
 - `Re.Module.Contracts` / `Re.Module.Sdk`: package `0.1.0-pre`, assembly `3.0.0.0`.
-- Manifest schema 3 is current on the source line; schema 1/2 still load there. The `1.0.0`
-  release line accepts schema 1 only. Unknown fields are rejected.
-- On contract 3, a game manifest declares `kind: "game"` and schema 3 `contributes.games`; the
-  loader compares declared ids with `AddGame` exactly. The `1.0.0` line has no catalog field.
 - Manifest schema 3 is current; schema 1/2 still load. Unknown fields are rejected.
 - A game manifest declares `kind: "game"` and schema 3 `contributes.games`; the loader compares
   declared ids with `AddGame` exactly.

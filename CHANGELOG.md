@@ -3,6 +3,18 @@
 All notable changes to the devkit. The platform itself is versioned by its own repositories; this
 file tracks guidance and tooling.
 
+## 0.2.0
+
+- Removed the release-targeting mode. The public 1.0.0 artifact was withdrawn as a premature
+  snapshot; `new-game --release` is refused, `verify` no longer falls back to an installed `rl`, and
+  `doctor` warns about a local contract-2 line. Rook is source-only until a deliberate release.
+- Added `ROOK-FRICTION.md` to every scaffold and `tools/rook friction init|add|path|list|share`.
+  The log is local, append-only and never uploaded; secret-looking values are refused and `$HOME`
+  is redacted. The platform-friction issue template and maintainer loop are documented.
+- Made reuse the first design gate: the orientation, design and game skills, the game brief and the
+  AGENTS snippet now require searching platform/shared seams before adding a per-game mechanism.
+  Missing seams go to the friction log with the generalized fix.
+
 ## 0.1.2
 
 - `doctor` reports optional toolchain gaps and a missing source checkout as `INFO`, so a clean

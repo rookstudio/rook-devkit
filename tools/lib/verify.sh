@@ -132,13 +132,8 @@ if (( run_tests )); then
 fi
 
 rook_root="$(find_rook_root "$source_root" 2>/dev/null || true)"
-manifest_min_api="$(manifest_field "$manifest" minHostApi)"
 if [[ -n "$explicit_rl" ]]; then
   rl="$explicit_rl"
-elif [[ "$manifest_min_api" =~ ^[0-9]+$ && "$manifest_min_api" -le 2 ]] && have rl; then
-  # A module built for the older host line must be verified by that line; the
-  # built contract-3 binary would refuse it before doing any work.
-  rl="$(command -v rl)"
 else
   rl="$(resolve_rl "$rook_root" "" 2>/dev/null || true)"
 fi
@@ -159,10 +154,15 @@ if [[ -n "$assembly_name" ]]; then
   fi
 fi
 
-if [[ -n "$rl" && -n "$verify_dir" ]]; then
+if (( load )) && [[ -z "$rl" ]]; then
+  verify_out="--load needs the built contract-3 launcher. Rook has no supported public release; build <rook>/artifacts/rl-publish/rl and pass --source/--rl."
+  verify_status=2
+fi
+
+if (( verify_status == 0 )) && [[ -n "$rl" && -n "$verify_dir" ]]; then
   rl_line="$(timeout 15 "$rl" --version 2>/dev/null | head -1 || true)"
   if (( load )) && ! grep -q -- '--load' < <(timeout 15 "$rl" module verify --help 2>&1); then
-    verify_out="The launcher at $rl (${rl_line:-no version}) does not support 'rl module verify --load'. That probe exists in contract-3 source builds. Rerun without --load for a release-line module, or pass --rl <built contract-3 binary>."
+    verify_out="The launcher at $rl (${rl_line:-no version}) does not support 'rl module verify --load'. That probe exists in contract-3 source builds. Rerun without --load, or pass --rl <built contract-3 binary>."
     verify_status=2
   else
     # A mixed-contract installed module root can stall the launcher; verify in a
@@ -178,10 +178,15 @@ if [[ -n "$rl" && -n "$verify_dir" ]]; then
     rm -rf "$clean_root"
     verify_ran=1
   fi
-elif [[ -n "$rl" ]]; then
-  warn "No built assembly for '$assembly_name' (checked the module dir, publish/, bin/). Skipping 'rl module verify'; publish the module first."
-else
-  warn "No launcher available; skipping 'rl module verify'."
+elif (( verify_status == 0 )) && [[ -n "$rl" ]]; then
+  if (( load )); then
+    verify_out="--load needs a built assembly for '$assembly_name'. Publish the module first (publish/ or bin/)."
+    verify_status=2
+  else
+    warn "No built assembly for '$assembly_name' (checked the module dir, publish/, bin/). Skipping 'rl module verify'; publish the module first."
+  fi
+elif (( verify_status == 0 )); then
+  warn "No source launcher available. Rook has no supported public release; build <rook>/artifacts/rl-publish/rl and pass --source/--rl."
 fi
 
 if (( json )); then

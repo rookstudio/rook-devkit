@@ -75,19 +75,15 @@ line="$(RL_MODULES="$clean" timeout 20 "$rl" --version 2>/dev/null | head -1 || 
 host_contract="$(sed -n 's/.*module contract \([0-9][0-9]*\).*/\1/p' <<<"$line" | head -1)"
 host_contract="${host_contract:-1}"
 source_contract="$(source_contract_version "$rook_root" 2>/dev/null || true)"
-if [[ "$mode" == "source" && -n "$source_contract" && "$host_contract" != "$source_contract" ]]; then
-  die "Source mode selected but $rl speaks contract $host_contract, not $source_contract. Build the checkout or pass --release."
+if [[ -n "$source_contract" && "$host_contract" != "$source_contract" ]]; then
+  die "The launcher at $rl speaks contract $host_contract, not the checkout's $source_contract. Build artifacts/rl-publish/rl from this checkout."
 fi
-if [[ "$mode" == "source" ]]; then
-  [[ -n "$core_root" && -f "$core_root/src/Re.Abi/Re.Abi.csproj" ]] \
-    || die "Source mode needs a rook-core checkout. Set ROOK_CORE_ROOT or keep ../rook-core beside rook."
-fi
+[[ -n "$core_root" && -f "$core_root/src/Re.Abi/Re.Abi.csproj" ]] \
+  || die "Source mode needs a rook-core checkout. Set ROOK_CORE_ROOT or keep ../rook-core beside rook."
 
-info "Scaffolding $name ($mode, host contract $host_contract) with $rl"
-scaffold_args=(module new "$name" --output "$output" --id "$id" --group "$group")
-if [[ "$mode" == "source" ]]; then
-  scaffold_args+=(--contracts-project "$rook_root/src/Re.Module.Contracts")
-fi
+info "Scaffolding $name (source, host contract $host_contract) with $rl"
+scaffold_args=(module new "$name" --output "$output" --id "$id" --group "$group"
+  --contracts-project "$rook_root/src/Re.Module.Contracts")
 
 set +e
 RL_MODULES="$clean" timeout 180 "$rl" "${scaffold_args[@]}"
@@ -107,15 +103,14 @@ generated_id="$(manifest_field "$manifest" id)"
 [[ -n "$display_name" ]] || display_name="$name"
 
 # Patch the manifest: source mode uses schema 3 and the game catalog.
-python3 - "$manifest" "$id" "$display_name" "$host_contract" <<'PY'
+python3 - "$manifest" "$id" "$display_name" <<'PY'
 import json,sys
-path,module_id,display_name,host_contract=sys.argv[1],sys.argv[2],sys.argv[3],int(sys.argv[4])
+path,module_id,display_name=sys.argv[1],sys.argv[2],sys.argv[3]
 data=json.load(open(path,encoding="utf-8"))
 data["kind"]="game"
 data["distribution"]="registry"
-if host_contract >= 3:
-    data["schemaVersion"]=3
-    data["contributes"]={"games":[{"id":"eco:"+module_id,"name":display_name}]}
+data["schemaVersion"]=3
+data["contributes"]={"games":[{"id":"eco:"+module_id,"name":display_name}]}
 data.setdefault("permissions",[])
 data.setdefault("settings",[])
 data.setdefault("capabilities",["example:hello"])
@@ -123,33 +118,24 @@ json.dump(data,open(path,"w",encoding="utf-8"),indent=2)
 open(path,"a",encoding="utf-8").write("\n")
 PY
 
-if [[ "$mode" == "source" ]]; then
-  jq -e '.schemaVersion == 3
-      and (.contributes.games | length) == 1
-      and .contributes.games[0].id == ("eco:" + .id)' "$manifest" >/dev/null \
-    || die "The source generator did not emit a schema-3 game catalog; rebuild the checkout."
-fi
+jq -e '.schemaVersion == 3
+    and (.contributes.games | length) == 1
+    and .contributes.games[0].id == ("eco:" + .id)' "$manifest" >/dev/null \
+  || die "The source generator did not emit a schema-3 game catalog; rebuild the checkout."
 
 # The platform generator now emits the local contracts/ABI references and, for a
 # local contracts project, the inferred test host. Add only Re.Module.Sdk here for
 # the full module API; do not rebuild the generator's reference graph.
-python3 - "$module_csproj" "$mode" "$rook_root" "$with_sdk" <<'PY'
-import re,sys
-module_csproj,mode,rook,with_sdk=sys.argv[1:]
+python3 - "$module_csproj" "$rook_root" "$with_sdk" <<'PY'
+import sys
+module_csproj,rook,with_sdk=sys.argv[1:]
 with_sdk=with_sdk=="1"
 text=open(module_csproj,encoding="utf-8").read()
 
-if with_sdk and mode=="source":
-    if "Re.Module.Sdk.csproj" not in text:
-        ref=f'    <ProjectReference Include="{rook}/src/Re.Module.Sdk/Re.Module.Sdk.csproj" />'
-        block="\n  <ItemGroup>\n"+ref+"\n  </ItemGroup>\n"
-        text=text.replace("</Project>",block+"</Project>")
-elif with_sdk:
-    if 'Include="Re.Module.Sdk"' not in text:
-        match=re.search(r'<PackageReference Include="Re\.Module\.Contracts" Version="([^"]+)"',text)
-        version=match.group(1) if match else "1.0.0"
-        block=f'\n  <ItemGroup>\n    <PackageReference Include="Re.Module.Sdk" Version="{version}" />\n  </ItemGroup>\n'
-        text=text.replace("</Project>",block+"</Project>")
+if with_sdk and "Re.Module.Sdk.csproj" not in text:
+    ref=f'    <ProjectReference Include="{rook}/src/Re.Module.Sdk/Re.Module.Sdk.csproj" />'
+    block="\n  <ItemGroup>\n"+ref+"\n  </ItemGroup>\n"
+    text=text.replace("</Project>",block+"</Project>")
 
 open(module_csproj,"w",encoding="utf-8").write(text)
 PY
@@ -176,7 +162,7 @@ if [[ -f "$template" ]]; then
   sed -e "s/{{NAME}}/$name/g" \
       -e "s/{{ID}}/$id/g" \
       -e "s/{{ECOSYSTEM_ID}}/eco:$id/g" \
-      -e "s/{{MODE}}/$mode/g" \
+      -e "s/{{MODE}}/source/g" \
       -e "s/{{HOST_CONTRACT}}/$host_contract/g" \
       -e "s/{{GROUP}}/$group/g" \
       -e "s/{{ENTRY}}/$(manifest_field "$manifest" entry)/g" \
@@ -185,13 +171,18 @@ if [[ -f "$template" ]]; then
       "$template" >"$brief"
 fi
 
+# Every module gets a local place to record missing shared seams. This is not
+# telemetry; the file is only written by the developer/agent and read locally.
+"$DEVKIT_ROOT/tools/rook" friction init --project "$project_dir" >/dev/null
+
 ok "Scaffolded $project_dir"
-printf '  mode      %s\n' "$mode"
+printf '  mode      source\n'
 printf '  host      contract %s\n' "$host_contract"
 printf '  manifest  %s\n' "$manifest"
 printf '  brief     %s\n' "$brief"
 printf '  run       RL_MODULES=%s %s %s hello world\n' \
   "$project_dir/bin/Debug" "$rl" "$group"
+printf '  friction  %s\n' "$project_dir/ROOK-FRICTION.md"
 printf '  next      %s\n' "$project_dir/GAME-BRIEF.md"
 
 if (( no_test )); then
@@ -206,9 +197,6 @@ if [[ -f "$test_csproj" ]]; then
   set -e
   if (( test_status != 0 )); then
     fail "The generated test failed (exit $test_status)."
-    if [[ "$mode" == "release" ]]; then
-      fail "If restore cannot find the SDK package, this host line's package may not be published; see docs/COMPATIBILITY.md."
-    fi
     fail "Fix the project, or use --no-test to scaffold only."
     exit "$test_status"
   fi

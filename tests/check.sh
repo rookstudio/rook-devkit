@@ -85,7 +85,24 @@ else
 fi
 rm -rf "$tmp_skills"
 
-# 6. Source-mode scaffold build. Needs a checkout plus a contract-3 binary.
+# 6. Friction log is local, structured and refuses a secret.
+tmp_friction="$(mktemp -d)"
+if ./tools/rook friction init --project "$tmp_friction" >/dev/null 2>&1 \
+  && ./tools/rook friction add "Check friction" --project "$tmp_friction" \
+       --area tooling --observed "a missing seam" --seam "a shared seam" >/dev/null 2>&1 \
+  && grep -q 'Check friction' "$tmp_friction/ROOK-FRICTION.md"; then
+  if ./tools/rook friction add "Leak" --project "$tmp_friction" --area test \
+       --observed "token=abcdef1234567890" >/dev/null 2>&1; then
+    bad "friction secret guard"
+  else
+    okay "friction log"
+  fi
+else
+  bad "friction log"
+fi
+rm -rf "$tmp_friction"
+
+# 7. Source-mode scaffold build. Needs a checkout plus a contract-3 binary.
 if (( lint_only )); then
   printf 'skip scaffold (--lint-only)\n'
 else
