@@ -18,8 +18,9 @@ teach an agent to build against Rook's real contracts.
 
 ## For an agent using this devkit to build a Rook module
 
-- Start from `./tools/rook doctor`. It detects source vs release mode and the installed-module
-  skew. Do not skip it: a contract mismatch is refused before load and looks like a mystery bug.
+- Start from `./tools/rook doctor`. It finds the source checkout, the built contract-3 launcher
+  and any withdrawn installed line. Do not skip it: a contract mismatch is refused before load and
+  looks like a mystery bug.
 - Load `rook-orientation`, then `rook-module-design`, then the implementation skill. Do not load
   every skill at once; each one names the next.
 - Fill `templates/module-brief.md` before writing code. If you cannot name the contribution, the
