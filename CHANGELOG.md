@@ -14,6 +14,9 @@ file tracks guidance and tooling.
 - `doctor` classifies expected release/source skew and the unpublished SDK as `INFO`; only
   actionable setup problems count as warnings.
 - `module verify` now offers an explicit `--load` probe; the default remains trust-only.
+- `tools/rook registry init|add|build`: create a child registry from a package, then delegate the
+  canonical signed document to `rook-registry/scripts/build-registry.py`.
+- Public install-from-release, security policy, issue template and pull-request checklist.
 
 ## 0.1.0
 

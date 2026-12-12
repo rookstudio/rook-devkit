@@ -21,7 +21,7 @@ the skills are installed into an agent harness separately.
 | Workflow | Trigger | Proves |
 |---|---|---|
 | `ci.yml` | PR, push, merge queue | Frontmatter, links, shell syntax, ShellCheck, doctor JSON, installer, local scaffold when a checkout is present |
-| `platform.yml` | nightly, push to `main`, manual | Builds `rook` + `rook-core` + `Respect.CommandLine`; no-flag source scaffold, devkit scaffold, host tests, `verify --load`, signed package under pinned trust, install and run |
+| `platform.yml` | nightly, push to `main`, manual | Builds `rook` + `rook-core` + `Respect.CommandLine`; no-flag source scaffold, devkit scaffold, host tests, `verify --load`, signed package under pinned trust, signed child registry, install and run |
 | `release.yml` | `v*` tag | Tag/VERSION agreement, lint, deterministic archive and GitHub release |
 
 `platform.yml` is the compatibility claim. A green lint run alone says nothing about whether the

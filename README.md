@@ -46,6 +46,13 @@ versioned together; do not mix a release archive with skills installed from anot
 
 # 4. Verify the scaffold, its tests and its loadable entry
 ./tools/rook verify ~/src/Acme.Game --tests --load
+
+# 5. Package and build a child registry
+./tools/rook package ~/src/Acme.Game --rook /path/to/rook
+./tools/rook registry init ~/registry --name "Acme modules"
+./tools/rook registry add ~/src/Acme.Game/artifacts/modules/acme-game-1.0.0.tar.gz \
+  --registry ~/registry --display-name Acme --summary "Acme game integration"
+./tools/rook registry build ~/registry --rook-registry /path/to/rook-registry --name "Acme modules"
 ```
 
 Then open the task brief generated inside the project (`Acme.Game/GAME-BRIEF.md`) and follow
@@ -71,7 +78,7 @@ and source mode is used. The two modes are not interchangeable - see
 | Piece | Purpose |
 |---|---|
 | `skills/` | Nine agent skills with decision trees, exact contract references, anti-patterns and verification. Progressive disclosure: short `SKILL.md` plus `references/` for deep tables. |
-| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`, `verify`, `package`, `brief`, `version`. Bash 5 plus coreutils, `python3`, `jq` and `curl`; `--json` where a machine reads it. |
+| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`, `verify`, `package`, `registry`, `brief`, `version`. Bash 5 plus coreutils, `python3`, `jq` and `curl`; `--json` where a machine reads it. |
 | `templates/` | Task briefs a human or agent fills before writing code; module review and support checklists. |
 | `prompts/` | Persona prompts used to test the devkit itself (passerby, agentic power user, traditional developer, maintainer). |
 | `docs/` | Platform map, workflow, compatibility matrix, onboarding, upstream findings, simulation report and release/support process. |

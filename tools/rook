@@ -23,6 +23,7 @@ Commands:
   new-game         Scaffold a game module with the official generator and fix its shape.
   verify           Validate a module tree or package; optionally run its tests.
   package          Publish, strip provenance, optionally sign and create a module archive.
+  registry         Initialize a child registry, add a package and build it with the official script.
   brief            Write a filled task brief from templates/.
   help             Show this help.
 
@@ -42,6 +43,7 @@ case "$cmd" in
   new-game) source "$DEVKIT_ROOT/tools/lib/new-game.sh" ;;
   verify) source "$DEVKIT_ROOT/tools/lib/verify.sh" ;;
   package) source "$DEVKIT_ROOT/tools/lib/package.sh" ;;
+  registry) source "$DEVKIT_ROOT/tools/lib/registry.sh" ;;
   brief) source "$DEVKIT_ROOT/tools/lib/brief.sh" ;;
   *) die "Unknown command '$cmd'. Run 'tools/rook help'." ;;
 esac

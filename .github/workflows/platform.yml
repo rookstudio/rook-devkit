@@ -39,6 +39,10 @@ jobs:
           path: ws/rook-core
       - uses: actions/checkout@v4
         with:
+          repository: rookstudio/rook-registry
+          path: ws/rook-registry
+      - uses: actions/checkout@v4
+        with:
           repository: Hoxiee/Respect.CommandLine
           path: Respect.CommandLine
 

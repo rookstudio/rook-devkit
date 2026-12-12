@@ -107,6 +107,22 @@ digest conflict refuses the catalog.
 
 ## Publishing commands
 
+The devkit wraps the same canonical builder; it does not reimplement the signed text:
+
+```bash
+tools/rook registry init ~/registry --name "Acme modules"
+tools/rook registry add ~/src/Acme.Game/artifacts/modules/acme-1.0.0.tar.gz \
+  --registry ~/registry --display-name "Acme" --summary "Acme game integration" \
+  --group games --license MPL-2.0
+tools/rook registry build ~/registry --rook-registry /path/to/rook-registry \
+  --name "Acme modules" --key publisher-private.pem \
+  --package-base-url https://example.invalid/acme
+```
+
+The wrapper copies the archive, writes `modules/<id>.json` and invokes
+`rook-registry/scripts/build-registry.py`; signing and canonical ordering stay in the official
+script. Serve `registry.json` and `packages/` from the same HTTPS base.
+
 From a `rook-registry` checkout:
 
 ```bash
