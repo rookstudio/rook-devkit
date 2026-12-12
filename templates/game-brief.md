@@ -10,12 +10,13 @@ Fill this before writing implementation code. A row that cannot be answered is a
 ## 0. Run without installing
 
 ```bash
-dotnet build
-RL_MODULES=bin/Debug {{RL}} {{GROUP}} hello world
+tools/rook dev . -- --json commands
+tools/rook dev . -- --json {{GROUP}} --help
 ```
 
-This loads the module from its build output without touching the user's module root.
-Use a clean `RL_MODULES` directory for the launcher's own commands, not for this module.
+`tools/rook dev` packs the exact archive, stages it in an isolated module root beside the
+launcher's bundled modules, and runs a nested `rl`. It never touches the user's installed modules.
+`tools/rook audit .` is the hard source/package/registry gate before a publish claim.
 
 ## 1. Level and archetype
 

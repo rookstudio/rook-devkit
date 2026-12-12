@@ -54,6 +54,10 @@ compiled game. A game uses `templates/game-brief.md`.
 
 ## 7. Definition of done
 
+- [ ] `tools/rook check . --tests --load` passes.
+- [ ] `tools/rook dev . -- --json commands` loads the module in an isolated root.
+- [ ] `tools/rook audit .` reports zero hard failures.
+
 - [ ] Removing the module removes its commands/capability and leaves the platform usable.
 - [ ] No game name in shared code.
 - [ ] The owning gate ran after the last edit (command/result recorded).
