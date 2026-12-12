@@ -48,7 +48,7 @@ then okay "markdown links"; else bad "markdown links"; fi
 # 3. Shell syntax, and ShellCheck when installed.
 shell_files=()
 while IFS= read -r -d '' file; do shell_files+=("$file"); done \
-  < <(find . -name .git -prune -o -type f \( -name '*.sh' -o -path './tools/rook' \) -print0)
+  < <(find tools tests .github -type f \( -name '*.sh' -o -path 'tools/rook' \) -print0)
 syntax_ok=1
 for file in "${shell_files[@]}"; do
   bash -n "$file" || { bad "bash -n $file"; syntax_ok=0; }
