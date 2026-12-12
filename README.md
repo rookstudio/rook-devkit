@@ -43,8 +43,9 @@ launcher release.
 ## Quickstart
 
 ```bash
-# 1. Create a module with the launcher's own template
+# 1. Create a game or extension with the launcher's own template
 rl module new Acme.Game --output ~/src
+rl module new Acme.Plugin --output ~/src --template extension
 
 # 2. Build, run the generated tests, inspect the ABI and optionally load it
 rl module check ~/src/Acme.Game --tests --load
@@ -67,13 +68,15 @@ signed archive differs only in the randomized ECDSA signature bytes.
 The devkit wrappers add only the agent-facing pieces:
 
 ```bash
-./tools/rook new-game Acme.Game --output ~/src   # rl module new + GAME-BRIEF.md + ROOK-FRICTION.md
+./tools/rook new-module Acme.Game --output ~/src   # game brief
+./tools/rook new-module Acme.Plugin --template extension --output ~/src  # module brief
 ./tools/rook verify ~/src/Acme.Game --tests --load
 ./tools/rook package ~/src/Acme.Game --key publisher.pem
 ./tools/rook brief game --name Acme.Game --output ~/src/Acme.Game/GAME-BRIEF.md
 ```
 
-No Rook source checkout is required. `--source <rook-checkout>` remains available for platform
+No Rook source checkout is required. The launcher release carries `sdk-feed/`, and `rl module new`
+writes a local `nuget.config` for it. `--source <rook-checkout>` remains available for platform
 contributors using local project references.
 
 ## Prerequisites
@@ -93,7 +96,7 @@ helper still uses the official `rook-registry` builder.
 | Piece | Purpose |
 |---|---|
 | `skills/` | Nine agent skills with decision trees, exact contract references, anti-patterns and verification. |
-| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`, `verify`, `package`, `registry`, `friction`, `brief`, `version`. Authoring commands delegate to `rl`. |
+| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`/`new-module`, `verify`, `package`, `registry`, `friction`, `brief`, `version`. Authoring commands delegate to `rl`. |
 | `templates/` | Briefs and review/support checklists to fill before code. |
 | `prompts/` | Maintainer persona prompts for testing the guidance. |
 | `docs/` | Platform map, workflow, compatibility, onboarding, friction and release process. |

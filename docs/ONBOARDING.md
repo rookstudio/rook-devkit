@@ -30,14 +30,19 @@ For omp use `--harness omp`. For a project-local setup use
 
 ```bash
 rl module new Acme.Game --output ~/src
+rl module new Acme.Plugin --output ~/src --template extension
 ```
 
-The launcher writes a project that restores the published SDK, a schema-3 manifest, generated
-conformance tests and a README. There is no template copy to maintain and no source layout to
-download. The devkit convenience wrapper adds a brief and the local friction log:
+The launcher writes a project from the SDK shape, a schema-3 manifest, generated conformance tests
+and a README. `--template game` owns one catalog card; `--template extension` contributes commands
+or shared providers without a game card. The launcher release carries `sdk-feed/`, so the generated
+project restores the SDK packages without a source checkout or a global NuGet change.
+
+The devkit wrapper adds a filled brief and the local friction log:
 
 ```bash
-./tools/rook new-game Acme.Game --output ~/src
+./tools/rook new-module Acme.Game --output ~/src
+./tools/rook new-module Acme.Plugin --template extension --output ~/src
 ```
 
 ### 3. Check before you write
@@ -123,7 +128,7 @@ Source work is the only reason to clone the full layout. A module author should 
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `NU1102` / `NU1603` for the SDK package | The launcher release and the SDK package line do not match | Install the launcher release that owns the module SDK; use `rl module new` from that release. |
+| `NU1102` / `NU1603` for the SDK package | The generated `nuget.config` points at a missing or stale `sdk-feed/` | Install the launcher release that owns the module SDK, or pass `--sdk-feed <dir>` when scaffolding. |
 | `No contract-3 rl found` | No launcher on `PATH` | Install the current release or pass `--rl /path/to/rl`. |
 | `MODULE_ABI_MISMATCH` | Module built for another contract major | Rebuild against the SDK package the launcher ships. |
 | `game.no-presence` | `kind: "game"` but no `AddGame` | Add the game status or change the manifest kind. |

@@ -121,10 +121,21 @@ else
     tmp_game="$(mktemp -d)"
     if ./tools/rook new-game Devkit.Check --output "$tmp_game" --rl "$rl" --no-test >/tmp/rook-devkit-new.log 2>&1 \
       && ./tools/rook verify "$tmp_game/Devkit.Check" --tests --load --rl "$rl" >/tmp/rook-devkit-verify.log 2>&1; then
-      okay "scaffold + native check/verify"
+      okay "game scaffold + native check/verify"
     else
-      bad "scaffold + native check/verify"
+      bad "game scaffold + native check/verify"
       tail -30 /tmp/rook-devkit-new.log /tmp/rook-devkit-verify.log 2>/dev/null >&2 || true
+    fi
+    if "$rl" module new --help 2>&1 | grep -q -- '--template'; then
+      if ./tools/rook new-game Devkit.Extension --template extension --output "$tmp_game" --rl "$rl" --no-test >/tmp/rook-devkit-ext-new.log 2>&1 \
+        && ./tools/rook verify "$tmp_game/Devkit.Extension" --tests --load --rl "$rl" >/tmp/rook-devkit-ext-verify.log 2>&1; then
+        okay "extension scaffold + native check/verify"
+      else
+        bad "extension scaffold + native check/verify"
+        tail -30 /tmp/rook-devkit-ext-new.log /tmp/rook-devkit-ext-verify.log 2>/dev/null >&2 || true
+      fi
+    else
+      printf 'skip extension scaffold (launcher has no --template)\n'
     fi
     rm -rf "$tmp_game"
   else

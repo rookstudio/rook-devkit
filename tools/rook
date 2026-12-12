@@ -21,6 +21,7 @@ Commands:
   doctor           Check the source checkout, built launcher, SDK and legacy installs.
   install-skills   Install the skills into a harness or an explicit directory.
   new-game         Scaffold a game module through the launcher and add a brief/friction file.
+  new-module       Scaffold a game or extension module; new-game is the game alias.
   verify           Delegate to rl module verify; optionally run tests and the load probe.
   package          Delegate to rl module pack; publish, strip, sign and archive.
   registry         Initialize a child registry, add a package and build it with the official script.
@@ -44,7 +45,7 @@ case "$cmd" in
   bootstrap) source "$DEVKIT_ROOT/tools/lib/bootstrap.sh" ;;
   doctor) source "$DEVKIT_ROOT/tools/lib/doctor.sh" ;;
   install-skills) source "$DEVKIT_ROOT/tools/lib/install-skills.sh" ;;
-  new-game) source "$DEVKIT_ROOT/tools/lib/new-game.sh" ;;
+  new-game|new-module) DEVKIT_COMMAND="$cmd"; export DEVKIT_COMMAND; source "$DEVKIT_ROOT/tools/lib/new-game.sh" ;;
   verify) source "$DEVKIT_ROOT/tools/lib/verify.sh" ;;
   package) source "$DEVKIT_ROOT/tools/lib/package.sh" ;;
   registry) source "$DEVKIT_ROOT/tools/lib/registry.sh" ;;

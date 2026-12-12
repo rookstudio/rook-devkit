@@ -45,7 +45,8 @@ teach an agent to build against Rook's real contracts.
 ./tools/rook version
 ./tools/rook doctor
 ./tools/rook install-skills --harness claude --scope user
-./tools/rook new-game Acme.Game --output /tmp/src
+./tools/rook new-module Acme.Game --output /tmp/src
+./tools/rook new-module Acme.Plugin --template extension --output /tmp/src
 rl module check /tmp/src/Acme.Game --tests --load
 ./tests/check.sh
 ```

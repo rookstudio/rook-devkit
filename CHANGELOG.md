@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- `rl module new --template game|extension` and `tools/rook new-module`; a game gets
+  `GAME-BRIEF.md`, an extension gets `MODULE-BRIEF.md`.
+- A release launcher carries `sdk-feed/`; the scaffold writes a local `nuget.config`, so a module
+  author can restore the SDK packages without a source checkout.
+- `rl module check`/`verify` cover the extension shape through the same gates.
+
 ## 0.4.4
 
 - Make the platform smoke fail with a named error when the launcher predates `rl module pack` instead

@@ -42,7 +42,9 @@ Answer in order. Stop at the first yes.
 | Is it a theme or locale with no code? | **Asset package** | `kind: "assets"` registry entry |
 | Does every game need the behavior? | **Platform change** | `rook` or `rook-core` |
 
-Do not create a compiled corner for a game the recipe family can install. Do not edit a generated
+Scaffold the code shape with `rl module new <Name> --template game` or `--template extension`. A
+data pack or asset package is not a compiled scaffold; follow its registry format. Do not create a
+compiled corner for a game the recipe family can install. Do not edit a generated
 pack; add a reviewed override only when the generator cannot express the game. The catalog in
 `rl recipe catalog` already lists every Thunderstore game and its reason.
 

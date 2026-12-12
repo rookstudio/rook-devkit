@@ -52,13 +52,16 @@ secrets, refusal codes and tests. A missing shared seam gets a `ROOK-FRICTION.md
 
 ```bash
 rl module new Acme.Game --output ~/src
+rl module new Acme.Plugin --output ~/src --template extension
 ```
 
 The launcher writes the project, schema-3 manifest, generated tests and README from the public SDK
-shape. The optional devkit wrapper adds a filled game brief and friction log:
+shape. `--template game` adds a catalog card; `--template extension` contributes commands or shared
+providers without one. The optional devkit wrapper adds a filled brief and friction log:
 
 ```bash
-./tools/rook new-game Acme.Game --output ~/src
+./tools/rook new-module Acme.Game --output ~/src
+./tools/rook new-module Acme.Plugin --template extension --output ~/src
 ```
 
 **Exit evidence:** `rl module check ~/src/Acme.Game --tests` passes.
@@ -134,7 +137,7 @@ gate once, at the join.
 
 1. `doctor` turns environment confusion into one line with a fix.
 2. The decision tree prevents building a compiled module for a game that should be a data pack.
-3. `rl module new` produces a project that restores the published SDK.
+3. `rl module new --template game|extension` produces a project that restores the bundled SDK feed.
 4. The brief forces design questions before code.
 5. The skills name the exact seam for each requirement.
 6. `rl module check`, `pack` and `verify` make "it works" a command.

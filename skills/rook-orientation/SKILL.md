@@ -109,6 +109,8 @@ personal paths before sharing it; a repeated workaround is platform evidence, no
 - Manifest schema 3 is current; schema 1/2 still load. Unknown fields are rejected.
 - A game manifest declares `kind: "game"` and schema 3 `contributes.games`; the loader compares
   declared ids with `AddGame` exactly.
+- `rl module new --template game|extension` writes both shapes; a game owns one catalog card, an
+  extension contributes commands or shared providers without one.
 - Command ids are `re.product/<root>.<path>`; the root must equal a `ModuleCommandGroup.Name`.
 - Account/share/game contributions apply only after the whole module load succeeds.
 - `Re.Module.Testing` is the optional host-test package for module authors; it is not a sandbox.

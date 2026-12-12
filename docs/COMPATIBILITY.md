@@ -10,7 +10,7 @@ schema.
 | **Host contract** | `3` (`ModuleContract.Version`) |
 | **Manifest schema** | `3` for a game; schema 1-3 load |
 | **`minHostApi`** | `3` |
-| **SDK package** | `Re.Module.Contracts` / `Re.Module.Sdk` at the launcher's package version |
+| **SDK package** | `Re.Module.Contracts` / `Re.Module.Sdk` at the launcher's package version; a release carries `sdk-feed/` |
 | **Signing** | ECDSA P-256, signature version 3 for pinned trust |
 
 The launcher refuses a module whose entry assembly does not reference `Re.Module.Contracts` major
@@ -21,7 +21,7 @@ negotiation.
 
 | Command | What it proves |
 |---|---|
-| `rl module new <Name>` | Writes a project, manifest, generated tests and README. It never overwrites a target. |
+| `rl module new <Name> --template game\|extension` | Writes a project, manifest, generated tests and README. A game owns one catalog card; an extension owns none. It never overwrites a target. |
 | `rl module check <project> --tests --load` | Reads the manifest, builds/tests, checks entry and dependency ABI, and optionally runs the production loader. |
 | `rl module pack <project> [--key PEM]` | Publishes, strips host-owned binaries, writes `provenance.json`, signs version 3 when requested, and writes an archive with stable ordering and timestamps (the signature itself is randomized). |
 | `rl module verify <package> [--load]` | Manifest, digest, signature, trust policy, dependencies, and optionally entry/registration. |

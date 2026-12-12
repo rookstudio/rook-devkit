@@ -45,7 +45,9 @@ Next:
   2. Install the current Rook launcher release; no source checkout is needed for
      module work:
        https://github.com/rookstudio/rook-devkit/blob/main/docs/ONBOARDING.md
-  3. Scaffold: ${DEVKIT_ROOT}/tools/rook new-game Acme.Game --output ~/src
+  3. Scaffold a game or extension:
+       ${DEVKIT_ROOT}/tools/rook new-module Acme.Game --output ~/src
+       ${DEVKIT_ROOT}/tools/rook new-module Acme.Plugin --template extension --output ~/src
   4. Fill the generated GAME-BRIEF.md, implement, then:
        ${DEVKIT_ROOT}/tools/rook verify ~/src/Acme.Game --tests --load
   5. Record missing seams in ROOK-FRICTION.md:
