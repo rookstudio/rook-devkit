@@ -160,18 +160,24 @@ if [[ -n "$assembly_name" ]]; then
 fi
 
 if [[ -n "$rl" && -n "$verify_dir" ]]; then
-  # A mixed-contract installed module root can stall the launcher; verify in a
-  # clean module root. The package being verified is passed by path, not loaded
-  # from the root.
-  clean_root="$(mktemp -d "${TMPDIR:-/tmp}/rook-verify-modules.XXXXXX")"
-  set +e
-  verify_args=(module verify "$verify_dir")
-  if (( load )); then verify_args+=(--load); fi
-  verify_out="$(RL_MODULES="$clean_root" timeout 60 "$rl" "${verify_args[@]}" 2>&1)"
-  verify_status=$?
-  set -e
-  rm -rf "$clean_root"
-  verify_ran=1
+  rl_line="$(timeout 15 "$rl" --version 2>/dev/null | head -1 || true)"
+  if (( load )) && ! grep -q -- '--load' < <(timeout 15 "$rl" module verify --help 2>&1); then
+    verify_out="The launcher at $rl (${rl_line:-no version}) does not support 'rl module verify --load'. That probe exists in contract-3 source builds. Rerun without --load for a release-line module, or pass --rl <built contract-3 binary>."
+    verify_status=2
+  else
+    # A mixed-contract installed module root can stall the launcher; verify in a
+    # clean module root. The package being verified is passed by path, not loaded
+    # from the root.
+    clean_root="$(mktemp -d "${TMPDIR:-/tmp}/rook-verify-modules.XXXXXX")"
+    set +e
+    verify_args=(module verify "$verify_dir")
+    if (( load )); then verify_args+=(--load); fi
+    verify_out="$(RL_MODULES="$clean_root" timeout 60 "$rl" "${verify_args[@]}" 2>&1)"
+    verify_status=$?
+    set -e
+    rm -rf "$clean_root"
+    verify_ran=1
+  fi
 elif [[ -n "$rl" ]]; then
   warn "No built assembly for '$assembly_name' (checked the module dir, publish/, bin/). Skipping 'rl module verify'; publish the module first."
 else
