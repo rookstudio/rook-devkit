@@ -18,6 +18,19 @@ prevent that.
 > (`ModuleContract.Version`), the source SDK line is `0.1.0-pre`, and public surfaces still change. Read
 > [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) before promising stability.
 
+## Install
+
+```bash
+git clone https://github.com/rookstudio/rook-devkit.git
+cd rook-devkit
+./tools/rook doctor
+```
+
+A tagged release is a deterministic source archive on the
+[releases page](https://github.com/rookstudio/rook-devkit/releases) with `SHA256SUMS`; extract it,
+keep the directory where the installed skills can reach it, and run `doctor`. The docs and tools are
+versioned together; do not mix a release archive with skills installed from another clone.
+
 ## Quickstart
 
 ```bash
