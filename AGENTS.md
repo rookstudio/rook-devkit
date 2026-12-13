@@ -50,5 +50,12 @@ teach an agent to build against Rook's real contracts.
 ./tools/rook new-module Acme.Game --output /tmp/src
 ./tools/rook new-module Acme.Plugin --template extension --output /tmp/src
 rl module check /tmp/src/Acme.Game --tests --load
+
+# Optional native dev module: needed by tools/rook dev, audit and registry.
+rl module registry install dev
+# or: rl module pack <rook-modules>/modules/Re.Module.Dev --output /tmp/rook-dev
+#     rl module install /tmp/rook-dev/dev-*.tar.gz
+./tools/rook audit /tmp/src/Acme.Game --no-tests
+
 ./tests/check.sh
 ```

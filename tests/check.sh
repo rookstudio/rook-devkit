@@ -109,7 +109,40 @@ else
 fi
 rm -rf "$tmp_friction"
 
-# 7. Scaffold and prove a module through the installed/built launcher.
+# 7. No second audit policy and no second registry add writer.
+policy_refs=""
+if command -v rg >/dev/null 2>&1; then
+  policy_refs="$(rg -n 'audit_policy' tools skills 2>/dev/null || true)"
+else
+  policy_refs="$(grep -Rn 'audit_policy' tools skills 2>/dev/null || true)"
+fi
+if [[ -z "$policy_refs" ]]; then
+  okay "no audit_policy references"
+else
+  bad "audit_policy is still referenced"
+  printf '%s\n' "$policy_refs" >&2
+fi
+if grep -Eq 'tarfile|json\.dump|tar -[tx]' tools/lib/registry.sh; then
+  bad "registry add contains a tar/manifest writer"
+else
+  okay "registry add delegates to the native writer"
+fi
+
+# 8. A missing native dev module fails actionably; there is no silent fallback.
+tmp_missing="$(mktemp -d)"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$tmp_missing/rl"
+chmod +x "$tmp_missing/rl"
+if ./tools/rook audit "$tmp_missing" --rl "$tmp_missing/rl" >/dev/null 2>"$tmp_missing/err"; then
+  bad "audit without the native dev module did not fail"
+elif grep -q "optional native 'dev' module" "$tmp_missing/err"; then
+  okay "missing native dev module is actionable"
+else
+  bad "missing native dev module message"
+  cat "$tmp_missing/err" >&2
+fi
+rm -rf "$tmp_missing"
+
+# 9. Scaffold and prove a module through the installed/built launcher.
 if (( lint_only )); then
   printf 'skip scaffold (--lint-only)\n'
 else
@@ -118,17 +151,82 @@ else
   rl="${RL_BINARY:-}"
   [[ -n "$rl" ]] || rl="$(resolve_rl "$rook_root" "" 2>/dev/null || true)"
   if [[ -n "$rl" ]]; then
+    native_dev=0
+    dev_help="$("$rl" --no-color dev --help 2>/dev/null || true)"
+    case "$dev_help" in *"rl dev audit"*) native_dev=1 ;; esac
+
     tmp_game="$(mktemp -d)"
-    if ./tools/rook new-game Devkit.Check --output "$tmp_game" --rl "$rl" --no-test >/tmp/rook-devkit-new.log 2>&1 \
-      && ./tools/rook check "$tmp_game/Devkit.Check" --tests --load --rl "$rl" >/tmp/rook-devkit-check.log 2>&1 \
-      && ./tools/rook audit "$tmp_game/Devkit.Check" --no-tests --rl "$rl" >/tmp/rook-devkit-audit.log 2>&1 \
-      && ./tools/rook dev "$tmp_game/Devkit.Check" --rl "$rl" -- --json commands >/tmp/rook-devkit-dev.log 2>&1 \
-      && ./tools/rook verify "$tmp_game/Devkit.Check" --tests --load --rl "$rl" >/tmp/rook-devkit-verify.log 2>&1; then
-      okay "game scaffold + native check/audit/dev/verify"
+    if ./tools/rook new-game Devkit.Check --output "$tmp_game" --rl "$rl" --no-test >/tmp/rook-devkit-new.log 2>&1; then
+      if ./tools/rook check "$tmp_game/Devkit.Check" --tests --load --rl "$rl" >/tmp/rook-devkit-check.log 2>&1; then
+        okay "game scaffold + native check"
+      else
+        bad "game scaffold + native check"
+        tail -30 /tmp/rook-devkit-check.log 2>/dev/null >&2 || true
+      fi
+
+      if (( native_dev )); then
+        if ./tools/rook dev "$tmp_game/Devkit.Check" --rl "$rl" -- --json commands >/tmp/rook-devkit-dev.log 2>&1; then
+          okay "native dev run"
+        else
+          bad "native dev run"
+          tail -30 /tmp/rook-devkit-dev.log 2>/dev/null >&2 || true
+        fi
+
+        drift_dir="$tmp_game/Devkit.Check"
+        if ./tools/rook audit "$drift_dir" --no-tests --json --rl "$rl" \
+             >"$tmp_game/wrapper.json" 2>"$tmp_game/wrapper.err" \
+          && "$rl" --no-color --json dev audit "$drift_dir" --no-tests \
+             --report "$tmp_game/native.json" >"$tmp_game/native-envelope.json" 2>"$tmp_game/native.err"; then
+          if python3 - "$tmp_game/wrapper.json" "$tmp_game/native.json" <<'PY'
+import json
+import sys
+
+def load(path):
+    with open(path, encoding="utf-8") as handle:
+        document = json.load(handle)
+    data = document.get("data") if isinstance(document.get("data"), dict) else document
+    return data.get("payload") or data
+
+wrapper = load(sys.argv[1])
+native = load(sys.argv[2])
+
+def checks(value):
+    return [(check.get("name"), check.get("status")) for check in value.get("checks") or []]
+
+problems = []
+for key in ("tier", "succeeded", "hard", "warnings"):
+    if wrapper.get(key) != native.get(key):
+        problems.append(f"{key}: wrapper={wrapper.get(key)!r} native={native.get(key)!r}")
+if checks(wrapper) != checks(native):
+    problems.append(f"checks: wrapper={checks(wrapper)!r} native={checks(native)!r}")
+if problems:
+    print("native audit drift:", *problems, sep="\n  ", file=sys.stderr)
+    raise SystemExit(1)
+PY
+          then
+            okay "tools/rook audit matches rl dev audit"
+          else
+            bad "tools/rook audit matches rl dev audit"
+          fi
+        else
+          bad "native audit drift (a native audit did not complete)"
+          tail -30 "$tmp_game/wrapper.err" "$tmp_game/native.err" 2>/dev/null >&2 || true
+        fi
+      else
+        printf 'skip native dev/audit/drift (optional dev module not installed for %s)\n' "$rl"
+      fi
+
+      if ./tools/rook verify "$tmp_game/Devkit.Check" --tests --load --rl "$rl" >/tmp/rook-devkit-verify.log 2>&1; then
+        okay "game scaffold + native verify"
+      else
+        bad "game scaffold + native verify"
+        tail -30 /tmp/rook-devkit-verify.log 2>/dev/null >&2 || true
+      fi
     else
-      bad "game scaffold + native check/verify"
-      tail -30 /tmp/rook-devkit-new.log /tmp/rook-devkit-check.log /tmp/rook-devkit-audit.log /tmp/rook-devkit-dev.log /tmp/rook-devkit-verify.log 2>/dev/null >&2 || true
+      bad "game scaffold"
+      tail -30 /tmp/rook-devkit-new.log 2>/dev/null >&2 || true
     fi
+
     if "$rl" module new --help 2>&1 | grep -q -- '--template'; then
       if ./tools/rook new-game Devkit.Extension --template extension --output "$tmp_game" --rl "$rl" --no-test >/tmp/rook-devkit-ext-new.log 2>&1 \
         && ./tools/rook verify "$tmp_game/Devkit.Extension" --tests --load --rl "$rl" >/tmp/rook-devkit-ext-verify.log 2>&1; then

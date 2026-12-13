@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.7.0
+
+- `tools/rook audit` is a thin adapter over `rl dev audit`: it maps `--tests`/`--no-tests`,
+  `--load`, `--publish` to `--tier publish`, `--sign`, `--trust-key`, `--report`, `--keep` and
+  `--json`, reads the native JSON scorecard and prints its checks/hard/warnings. Hard failures and
+  failed tiers exit non-zero. The Python static policy (`tools/lib/audit_policy.py`) is deleted.
+- `tools/rook registry add|remove|verify` delegate to `rl dev registry add|remove|check`; the
+  Python tar reader and registry JSON writer are removed. `registry build` runs the native check and
+  then the official `rook-registry` builder. `--kind`, `--min-host-api` and `--depends` are refused
+  because the package manifest is authoritative.
+- `tools/rook dev` delegates to `rl dev run` (no devkit staging or `RL_MODULES` assembly) and adds
+  `--install`, `--ephemeral`, `--no-fixtures`, `--profile` and `--keep` passthrough.
+- `tools/rook verify` delegates to `rl dev verify`; `--tests`/`--trust-mode` fall back to native
+  `rl module verify`. The devkit no longer stages a clean root or sets trust environment variables.
+- `tools/rook dev`, `audit` and `registry` probe the optional native `dev` module and fail with an
+  install path instead of silently using a second implementation.
+- `tests/check.sh` asserts no `audit_policy` references and no tar/manifest writer in
+  `registry.sh`, and compares `tools/rook audit` with direct `rl dev audit` on one scaffolded
+  module. The drift check skips with a named reason when the optional `dev` module is absent.
+
 ## 0.6.0
 
 - `rl module registry check` and `tools/rook registry verify`: the native publication gate reads

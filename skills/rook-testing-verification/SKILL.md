@@ -13,7 +13,7 @@ imply the next one. Report the exact command and result, not "tests pass".
 | 1. Conformance | Shape: registration, ids, routes, game presence | `dotnet test` on the module test project |
 | 2. Host journey | Real host/parser/dispatcher over an in-memory platform | `dotnet test` with `ModuleTestHost` tests |
 | 3. Acceptance | Install/launch/content/save behavior on a temp root | module-owned test project |
-| 4. Package | Manifest, project shape, tests, digest/signature/file list/dependencies, ABI, provenance, registry entry | `tools/rook audit <dir>` then `rl module verify <archive|publish>` (trust) |
+| 4. Package | Manifest, project shape, tests, digest/signature/file list/dependencies, ABI, provenance, registry entry | `tools/rook audit <dir>` (native `rl dev audit`) then `rl module verify <archive-or-publish>` (trust) |
 | 5. Repository gate | The whole repository's contract, baselines, packaging | `<owning repo>/gate.sh` |
 
 ## 0. Environment first
@@ -154,10 +154,16 @@ a gate. A live check is opt-in and separate.
 
 ```bash
 ./tools/rook verify ~/src/Acme.Game --tests
+./tools/rook audit ~/src/Acme.Game --no-tests
 # when a publish directory or archive exists:
 rl module verify ~/src/Acme.Game/publish
 rl module verify ./artifacts/modules/acme-0.1.0.tar.gz
 ```
+
+`tools/rook audit` delegates to `rl dev audit` and prints its native policy, source, package,
+verify and registry checks with hard failures and warnings. It needs the optional native `dev`
+module; without it the wrapper exits with the install path instead of running a second policy.
+`tools/rook verify` delegates to `rl dev verify`; `--tests`/`--trust-mode` use `rl module verify`.
 
 `rl module check <source> --tests` builds the project, runs its tests and checks the entry and
 dependency ABI. `rl module verify <package>` is trust-only; it proves the manifest, digest,

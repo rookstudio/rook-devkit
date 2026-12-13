@@ -108,7 +108,7 @@ digest conflict refuses the catalog.
 
 ## Publishing commands
 
-The devkit wraps the same canonical builder; it does not reimplement the signed text:
+The devkit wraps the native writer and the canonical builder; it does not reimplement either:
 
 ```bash
 tools/rook registry init ~/registry --name "Acme modules"
@@ -121,11 +121,17 @@ tools/rook registry build ~/registry --rook-registry /path/to/rook-registry \
   --package-base-url https://example.invalid/acme
 ```
 
-`registry build` runs the native `rl module registry check` gate before the canonical builder, so a
-mismatched manifest, ABI, provenance, host-owned assembly or unsigned package cannot reach the
-signed document. The wrapper copies the archive, writes `modules/<id>.json` and invokes
-`rook-registry/scripts/build-registry.py`; signing and canonical ordering stay in the official
-script. Serve `registry.json` and `packages/` from the same HTTPS base.
+`registry add`, `remove` and `verify` delegate to `rl dev registry add|remove|check`. `add` copies
+the archive, derives the module id/version/kind/`after` dependencies from the package manifest and
+writes `modules/<id>.json` through the native module. The devkit has no tar reader or JSON writer.
+`--kind`, `--min-host-api` and `--depends` are refused because the manifest is authoritative.
+These commands need the optional native `dev` module (`rl module registry install dev`, or build and
+install the `rook-modules` dev package).
+
+`registry build` runs `rl dev registry check` before the canonical builder, so a mismatched
+manifest, ABI, provenance, host-owned assembly or unsigned package cannot reach the signed document.
+Signing and canonical ordering stay in `rook-registry/scripts/build-registry.py`. Serve
+`registry.json` and `packages/` from the same HTTPS base.
 
 From a `rook-registry` checkout:
 

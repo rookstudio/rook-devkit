@@ -93,7 +93,7 @@ pass; every refusal returns a typed code and a `Next` command.
 | Source gate | `rl module check <dir> --tests` | Manifest, build, tests, entry/dependency ABI |
 | Load probe | `rl module check <dir> --tests --load` | Production loader constructs the entry and runs `Register` |
 | Acceptance | module-owned tests with temp root, kernel workspace, fake HTTP/process | Install, launch, content, save, refusal and recovery |
-| Package gate | `rl module pack <dir>` then `rl module verify <archive>` | Strip/provenance/signature/archive shape and trust |
+| Package gate | `rl dev audit <dir>` or `tools/rook audit <dir>` | Source policy, check, pack, verify and a native registry gate in one scorecard |
 | Repository | owning repo gate (`rook/gate.sh`, `rook-games/gate.sh`, ...) | The whole repository's contract |
 
 Every rung must pass after the last edit. A skipped rung names why. A green unit test is not a live
@@ -108,8 +108,15 @@ tools/rook audit ~/src/Acme.Game
 rl module pack ~/src/Acme.Game --key publisher.pem
 rl module verify ~/src/Acme.Game/artifacts/modules/acme-game-1.0.0.tar.gz \
   --trust-key publisher-public.pem --trust-mode pinned
-rl module registry check ~/registry --trust-key publisher-public.pem
+rl dev registry check ~/registry --trust-key publisher-public.pem
 ```
+
+`tools/rook dev` delegates to `rl dev run`: the native module packs the exact archive, stages it
+beside the bundled modules and runs the nested launcher. `tools/rook audit` delegates to
+`rl dev audit` and prints its native checks, hard failures and warnings; `--report FILE` keeps the
+JSON scorecard. Both commands need the optional native `dev` module (`rl module registry install dev`,
+or build and install the package from a `rook-modules` checkout). Without it they fail with that
+install path instead of falling back to a second policy.
 
 The launcher builds, publishes, strips host-owned assemblies, writes `provenance.json`, signs
 version 3 when a key is supplied, and writes an archive with stable ordering and timestamps. The

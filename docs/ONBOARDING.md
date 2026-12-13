@@ -21,6 +21,19 @@ cd rook-devkit
 ./tools/rook install-skills --harness claude --scope user
 ```
 
+The optional native `dev` module powers `tools/rook dev`, `audit` and `registry`. Install it when
+you use those commands:
+
+```bash
+rl module registry install dev          # when a configured registry offers dev
+# or build and install it from the optional rook-modules checkout:
+rl module pack <rook-modules>/modules/Re.Module.Dev --output /tmp/rook-dev
+rl module install /tmp/rook-dev/dev-*.tar.gz
+```
+
+Set `RL_PROFILE=<dir>` when `dev` is installed only in an isolated profile. The wrappers name this
+install path and exit non-zero when the module is absent.
+
 For omp use `--harness omp`. For a project-local setup use
 `--harness codex --scope project --project-dir ~/src/Acme.Game`, which installs skills under
 `.rook-devkit/skills` and writes a marked `AGENTS.md` block. Claude project scope uses
@@ -80,11 +93,15 @@ Load one skill at a time and follow its "next" pointer. Loading all nine is nois
 rl module pack ~/src/Acme.Game --key publisher.pem
 rl module verify ~/src/Acme.Game/artifacts/modules/acme-game-1.0.0.tar.gz \
   --trust-key publisher-public.pem --trust-mode pinned
+
+# With the optional dev module: one native scorecard for policy, check, pack, verify and registry.
+tools/rook audit ~/src/Acme.Game
 ```
 
 `pack` publishes, strips host-owned assemblies, writes `provenance.json`, signs version 3 when a key
 is supplied, and writes an archive with stable ordering and timestamps. `verify` is trust-only by default; `--load` adds
-entry/registration proof. A registry install is the consumer path.
+entry/registration proof. A registry install is the consumer path. `tools/rook verify` delegates to
+`rl dev verify`, or to `rl module verify` when `--tests`/`--trust-mode` is used.
 
 ### Windows
 
@@ -130,6 +147,7 @@ Source work is the only reason to clone the full layout. A module author should 
 |---|---|---|
 | `NU1102` / `NU1603` for the SDK package | The generated `nuget.config` points at a missing or stale `sdk-feed/` | Install the launcher release that owns the module SDK, or pass `--sdk-feed <dir>` when scaffolding. |
 | `No contract-3 rl found` | No launcher on `PATH` | Install the current release or pass `--rl /path/to/rl`. |
+| `optional native 'dev' module is not available` | The `dev` extension is not installed in the active profile | `rl module registry install dev`, or build/install the `rook-modules` dev package; set `RL_PROFILE` if it lives in an isolated profile. |
 | `MODULE_ABI_MISMATCH` | Module built for another contract major | Rebuild against the SDK package the launcher ships. |
 | `game.no-presence` | `kind: "game"` but no `AddGame` | Add the game status or change the manifest kind. |
 | Command runs but `rl status` is empty | No `IGameStatus` or the status throws | Check `rl module list --health`. |

@@ -132,6 +132,15 @@ RL_MODULES="$clean" rl status
 - A red gate after a green narrow test usually means another project/consumer broke; build the
   owning repo's gate, not a single project.
 
+### A devkit wrapper command fails
+
+- `tools/rook audit`, `dev` and `registry add/remove/verify` delegate to the optional native `dev`
+  module. If it is absent they exit with an install path; run `rl module registry install dev`, or
+  build/install the `rook-modules` dev package. Set `RL_PROFILE` when it lives in an isolated
+  profile.
+- The wrapper is a thin adapter: read the native checks/hard/warnings or the `--json` envelope.
+  There is no devkit policy to debug or disable.
+
 ## 2. Error code families
 
 | Prefix | Owner | Examples |

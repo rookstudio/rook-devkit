@@ -8,6 +8,10 @@
 This repository supplies the skills, briefs, review checklists, friction log and a small
 `tools/rook` helper that adds those files and delegates the hard gates to `rl`.
 
+The optional native `dev` module adds `rl dev run`, `rl dev audit`, `rl dev verify` and
+`rl dev registry add|remove|check`. `tools/rook dev`, `audit` and `registry` are thin adapters over
+those commands; they contain no second audit policy or registry writer.
+
 Rook is a local-first gaming platform whose games, account providers and capabilities arrive as
 startup modules. The base launcher is deliberately game-free. A module that re-implements install,
 launch, accounts, content storage or UI defeats the design; the skills here teach an agent to use
@@ -24,6 +28,19 @@ cd rook-devkit
 ./tools/rook doctor
 ./tools/rook install-skills --harness claude --scope user
 ```
+
+The `dev`, `audit` and `registry` wrappers need the optional native `dev` module. Install it once
+when you use those commands:
+
+```bash
+rl module registry install dev          # when a configured registry offers dev
+# or build and install it from the optional rook-modules checkout:
+rl module pack <rook-modules>/modules/Re.Module.Dev --output /tmp/rook-dev
+rl module install /tmp/rook-dev/dev-*.tar.gz
+```
+
+If `dev` is installed in an isolated profile, set `RL_PROFILE` to that profile before running the
+wrappers. `tools/rook check`, `package` and `verify --tests` do not require it.
 
 Windows PowerShell:
 
@@ -70,40 +87,47 @@ The devkit wrappers add only the agent-facing pieces:
 ```bash
 ./tools/rook new-module Acme.Game --output ~/src   # game brief
 ./tools/rook new-module Acme.Plugin --template extension --output ~/src  # module brief
-./tools/rook dev ~/src/Acme.Game -- --json commands  # isolated dev root
-./tools/rook audit ~/src/Acme.Game                   # hard quality gate
-./tools/rook verify ~/src/Acme.Game --tests --load
+./tools/rook dev ~/src/Acme.Game -- --json commands  # rl dev run, isolated root
+./tools/rook audit ~/src/Acme.Game                   # rl dev audit scorecard
+./tools/rook verify ~/src/Acme.Game --tests --load   # rl dev verify / rl module verify
 ./tools/rook package ~/src/Acme.Game --key publisher.pem
 ./tools/rook brief game --name Acme.Game --output ~/src/Acme.Game/GAME-BRIEF.md
 ```
 
+`tools/rook dev`, `audit` and `registry add|remove|verify|build` fail with an install path when the
+optional `dev` module is absent. They never fall back to a second policy. `rl dev audit` writes the
+same machine scorecard the wrapper prints; `--report FILE` saves it.
+
 No Rook source checkout is required. The launcher release carries `sdk-feed/`, and `rl module new`
 writes a local `nuget.config` for it. `--source <rook-checkout>` remains available for platform
-contributors using local project references.
+contributors using local project references; the optional `dev` module can be installed from a
+registry or built from the separate `rook-modules` checkout.
 
 ## Prerequisites
 
 - The current Rook launcher release with module contract 3, or a contract-3 source build for
   platform work.
 - The .NET 10 SDK for building module projects (`rl module check` and `pack` invoke it).
-- Python 3 for the devkit helpers (`brief`, `friction` redaction, skill installation).
+- Python 3 for the devkit helpers (`brief`, `friction` redaction, skill installation) and for
+  reading the native audit scorecard.
 - Bash 4+ on Linux/macOS, or Git for Windows on Windows.
+- The optional native `dev` module for `tools/rook dev`, `audit` and `registry`.
 - A publisher ECDSA P-256 private key only when signing. The launcher never needs it.
 
-`jq`, GNU tar and `openssl` are not required for third-party authoring. The optional child-registry
-helper still uses the official `rook-registry` builder.
+`jq`, GNU tar and `openssl` are not required for third-party authoring. The child-registry
+`build` helper still invokes the official `rook-registry` builder after `rl dev registry check`.
 
 ## What is in the box
 
 | Piece | Purpose |
 |---|---|
 | `skills/` | Nine agent skills with decision trees, exact contract references, anti-patterns and verification. |
-| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`/`new-module`, `check`, `dev`, `audit`, `verify`, `package`, `registry` (including `registry verify`), `friction`, `brief`, `version`. Authoring, dev, audit and registry checks delegate to `rl`. |
+| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`/`new-module`, `check`, `dev`, `audit`, `verify`, `package`, `registry`, `friction`, `brief`, `version`. `dev`, `audit` and registry add/remove/check are thin adapters over `rl dev`; `check` and `package` delegate to `rl module`; `verify` uses `rl dev verify` with a native fallback. |
 | `templates/` | Briefs and review/support checklists to fill before code. |
 | `prompts/` | Maintainer persona prompts for testing the guidance. |
 | `docs/` | Platform map, workflow, compatibility, onboarding, friction and release process. |
-| `tests/check.sh` | Devkit gate: skills, links, shell syntax, doctor, installer, friction, and a scaffolded module when a contract-3 `rl` is available. |
-| `tests/platform.sh` | Full source-path smoke: scaffold, tests, load, package, signed registry, install and run. |
+| `tests/check.sh` | Devkit gate: skills, links, shell syntax, doctor, installer, friction, no-second-policy checks, and a scaffolded module with a native audit drift check. |
+| `tests/platform.sh` | Full source-path smoke: scaffold, tests, load, package, signed registry, install and run. Skips native-dev steps with a named reason when the optional module is absent. |
 
 ## The nine skills
 
@@ -173,8 +197,9 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md). The short version:
 
 - Every claim about Rook needs a path, a command or an observed result. No invented types.
 - `SKILL.md` stays operational; deep tables go in `references/`.
-- `./tests/check.sh` must pass. It delegates module gates to `rl`; it no longer carries a second
-  manifest validator or packager.
+- `./tests/check.sh` must pass. It delegates module gates to `rl`; it carries no second audit
+  policy, manifest validator, packager or registry writer. The native audit drift check runs when
+  the optional `dev` module is installed and reports a named skip otherwise.
 - `ROOK_ROOT=../rook ./tests/platform.sh` proves the source path against a built checkout.
 - Update `docs/COMPATIBILITY.md` and the affected skill in the same change when a contract moves.
 - Release policy: [`docs/RELEASE.md`](docs/RELEASE.md), [`CHANGELOG.md`](CHANGELOG.md).

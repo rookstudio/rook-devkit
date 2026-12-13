@@ -23,11 +23,11 @@ Commands:
   new-game         Scaffold a game module through the launcher and add a brief/friction file.
   new-module       Scaffold a game or extension module; new-game is the game alias.
   check            Delegate to rl module check; build and optionally test/load the source tree.
-  dev              Pack into an isolated root and run a nested rl against it.
-  audit            Native source/package/registry gates plus the devkit quality policy.
-  verify           Delegate to rl module verify; optionally run tests and the load probe.
+  dev              Delegate to rl dev run; stage an isolated root and run a nested rl.
+  audit            Delegate to rl dev audit and print its native scorecard.
+  verify           Delegate to rl dev verify (rl module verify for --tests/--trust-mode).
   package          Delegate to rl module pack; publish, strip, sign and archive.
-  registry         Initialize a child registry, add a package and build it with the official script.
+  registry         Delegate add/remove/check to rl dev registry; run the official builder after the check.
   friction         Record a local platform-friction entry in ROOK-FRICTION.md.
   brief            Write a filled task brief from templates/.
   help             Show this help.

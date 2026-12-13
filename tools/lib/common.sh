@@ -242,6 +242,26 @@ need_arg() {
   [[ -n "$value" ]] || die "Missing $name."
 }
 
+# The native `dev` module is optional; the base launcher does not bundle it. Probe its help
+# before delegating so a missing module gets an install path instead of a generic unknown command.
+require_native_dev() {
+  local rl="$1" needle="$2" help
+  help="$("$rl" --no-color dev --help 2>/dev/null || true)"
+  case "$help" in
+    *"$needle"*) return 0 ;;
+  esac
+  fail "The optional native 'dev' module is not available to $rl."
+  cat >&2 <<EOF
+Install it, then rerun:
+  rl module registry install dev          # when a configured registry offers dev
+or build and install the package from a rook-modules checkout:
+  rl module pack <rook-modules>/modules/Re.Module.Dev --output /tmp/rook-dev
+  rl module install /tmp/rook-dev/dev-*.tar.gz
+If it is installed in an isolated profile, set RL_PROFILE to that profile.
+EOF
+  exit 1
+}
+
 # Check that the skills tree is internally consistent. Prints issues to stderr.
 validate_skills() {
   local root="$1" status=0 dir name fm_name desc

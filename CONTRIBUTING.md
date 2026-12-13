@@ -46,8 +46,12 @@ Rules:
 
 - Bash 4+, `set -euo pipefail`, quoted expansions, and no GNU-only flags in devkit-owned code.
 - Authoring checks and packaging belong to `rl module check`, `rl module verify` and `rl module pack`.
-  Do not reintroduce a devkit manifest mirror, `jq`, GNU `tar`, `sha256sum` or `sed -i` in the
+  Dev commands belong to the optional native `dev` module: `rl dev run`, `rl dev audit`,
+  `rl dev verify` and `rl dev registry add|remove|check`. Do not reintroduce a devkit manifest
+  mirror, audit policy, tar-based registry writer, `jq`, GNU `tar`, `sha256sum` or `sed -i` in the
   devkit path.
+- `tools/rook dev`, `audit` and `registry` are thin adapters. Map flags, read the native scorecard,
+  and fail with an install path when the optional `dev` module is absent.
 - Windows is supported through `tools/rook.ps1` and Git for Windows. The wrapper must keep using
   the Bash implementation; do not fork the commands into PowerShell.
 - Every command supports `--help`; mutating commands support a dry run where practical.
@@ -64,11 +68,15 @@ Rules:
 - every shell file parses with `bash -n`, and ShellCheck runs when installed;
 - `tools/rook doctor --json` is valid JSON;
 - `tools/rook install-skills` into a temporary directory produces the expected skill count;
+- no `audit_policy` references remain and `registry.sh` has no tar/manifest writer;
 - a `new-game` scaffold builds and passes `rl module check --tests --load` when a contract-3 `rl`
-  is available.
+  is available;
+- with the optional `dev` module, `tools/rook audit` and direct `rl dev audit` produce the same
+  hard/warnings/checks for the scaffolded module. Without it the check prints a named skip.
 
 The scaffold check needs a contract-3 launcher. Set `ROOK_ROOT` to a source checkout or install a
-release; without one, the check reports a skip with the reason instead of failing.
+release; without one, the check reports a skip with the reason instead of failing. The native
+audit/dev drift check additionally needs the optional `dev` module; it skips with that reason.
 
 `ROOK_ROOT=../rook ./tests/platform.sh` is the source-path gate. It needs a built
 `artifacts/rl-publish/rl` (or `rl.exe`) and a sibling `rook-core`; it generates modules, runs their

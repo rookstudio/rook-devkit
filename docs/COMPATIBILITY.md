@@ -27,10 +27,29 @@ negotiation.
 | `rl module verify <package> [--load]` | Manifest, digest, signature, trust policy, dependencies, and optionally entry/registration. |
 | `rl module install <package>` | Admission into the user module root; it stages, loads, audits and commits. |
 | `tools/rook check` | Thin wrapper over `rl module check`; keeps the user module root empty. |
-| `tools/rook dev` | Packs the exact archive, stages it beside bundled modules in an isolated root, and runs a nested `rl`; the user's modules are untouched. |
-| `tools/rook audit` | Native check + package + `rl module registry check` + static policy; hard failures block a publish claim. |
+| `tools/rook dev` | Thin wrapper over `rl dev run`; the native module packs, stages beside bundled modules in an isolated root and runs the nested `rl`. |
+| `tools/rook audit` | Thin wrapper over `rl dev audit`; prints the native checks/hard/warnings from the `--report` scorecard and preserves its exit status. |
 | `tools/rook package` | Thin wrapper over `rl module pack`; it adds no packaging logic. |
-| `tools/rook verify` | Thin wrapper over `rl module verify`; `--trust-key` sets `RL_MODULE_TRUST_KEY`. |
+| `tools/rook verify` | Thin wrapper over `rl dev verify`; `--tests`/`--trust-mode` use `rl module verify` because `dev verify` cannot express them. It sets no trust environment variables. |
+| `tools/rook registry` add/remove/verify | Thin wrappers over `rl dev registry add`, `remove` and `check`. No tar reader, JSON writer or policy lives in the devkit. |
+| `tools/rook registry build` | Runs `rl dev registry check`, then the official `rook-registry` builder. |
+
+## Optional native `dev` module
+
+`dev` is an optional extension module; the base launcher does not bundle it. The `rl dev` command
+group and the devkit wrappers that depend on it are unavailable until it is installed:
+
+```bash
+rl module registry install dev          # when a configured registry offers dev
+# or from the optional rook-modules checkout:
+rl module pack <rook-modules>/modules/Re.Module.Dev --output /tmp/rook-dev
+rl module install /tmp/rook-dev/dev-*.tar.gz
+```
+
+If `dev` is installed only in an isolated profile, set `RL_PROFILE` to that profile. The wrappers
+probe `rl dev --help` and fail with this install path; they never fall back to a second audit
+policy, registry writer or stager. `tools/rook check` and `package` work without it, and
+`tools/rook verify --tests` uses `rl module verify`.
 
 `rl module check` is the author gate and may execute module code with `--load`. `rl module verify`
 is trust-only by default. `pack` never loads module code; it verifies the staged package before
