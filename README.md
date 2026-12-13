@@ -122,12 +122,13 @@ registry or built from the separate `rook-modules` checkout.
 | Piece | Purpose |
 |---|---|
 | `skills/` | Nine agent skills with decision trees, exact contract references, anti-patterns and verification. |
-| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`/`new-module`, `check`, `dev`, `audit`, `verify`, `package`, `registry`, `friction`, `brief`, `version`. `dev`, `audit` and registry add/remove/check are thin adapters over `rl dev`; `check` and `package` delegate to `rl module`; `verify` uses `rl dev verify` with a native fallback. |
+| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`/`new-module`, `check`, `dev`, `audit`, `schema`, `compat`, `logs`, `verify`, `package`, `registry`, `friction`, `brief`, `version`. `dev`, `audit`, `compat`, `logs` and registry add/remove/check are thin adapters over `rl dev`; `schema` reads the native manifest schema; `check` and `package` delegate to `rl module`; `verify` uses `rl dev verify` with a native fallback. |
 | `templates/` | Briefs and review/support checklists to fill before code. |
 | `prompts/` | Maintainer persona prompts for testing the guidance. |
-| `docs/` | Platform map, workflow, compatibility, onboarding, friction and release process. |
+| `docs/` | Platform map, workflow, compatibility, onboarding, friction, release process and the [external author proof](docs/EXTERNAL.md). |
 | `tests/check.sh` | Devkit gate: skills, links, shell syntax, doctor, installer, friction, no-second-policy checks, and a scaffolded module with a native audit drift check. |
 | `tests/platform.sh` | Full source-path smoke: scaffold, tests, load, package, signed registry, install and run. Skips native-dev steps with a named reason when the optional module is absent. |
+| `tests/external.sh` | External-author proof: with only a contract-3 `rl` and its packaged SDK feed, scaffold a package-only module, restore/test it, then `rl module check` and `pack`. Opt-in; see [`docs/EXTERNAL.md`](docs/EXTERNAL.md). |
 
 ## The nine skills
 
@@ -201,6 +202,9 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md). The short version:
   policy, manifest validator, packager or registry writer. The native audit drift check runs when
   the optional `dev` module is installed and reports a named skip otherwise.
 - `ROOK_ROOT=../rook ./tests/platform.sh` proves the source path against a built checkout.
+- `RL_BINARY=../rook/src/Re.Cli.App/bin/Debug/net10.0/rl RL_SDK_FEED=../rook/artifacts/sdk-feed ./tests/external.sh`
+  proves the package-only external author path; scope and exit codes are in
+  [`docs/EXTERNAL.md`](docs/EXTERNAL.md).
 - Update `docs/COMPATIBILITY.md` and the affected skill in the same change when a contract moves.
 - Release policy: [`docs/RELEASE.md`](docs/RELEASE.md), [`CHANGELOG.md`](CHANGELOG.md).
 

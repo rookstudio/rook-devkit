@@ -139,6 +139,33 @@ module.
 **Exit evidence:** the original failing command succeeds, or the report names the platform defect,
 the evidence and the workaround with a removal condition.
 
+## Prove the external path
+
+`tests/external.sh` exercises the whole loop without a Rook source checkout: it scaffolds a module
+from the packaged SDK feed, asserts package-only references, restores and tests it with an isolated
+cache, then runs `rl module check --tests` and `rl module pack`. It needs only a contract-3 `rl` and
+its `sdk-feed/`:
+
+```bash
+RL_BINARY=/path/to/rl RL_SDK_FEED=/path/to/sdk-feed ./tests/external.sh
+```
+
+A green run prints one `EXTERNAL GREEN` line. Scope, exit codes and the deliberate exclusions are
+in [`EXTERNAL.md`](EXTERNAL.md). The source-checkout path remains `tests/platform.sh`.
+
+## Manifest and host pre-flight
+
+```bash
+./tools/rook schema --output module.schema.json
+./tools/rook compat ~/src/Acme.Game
+./tools/rook logs --profile /tmp/rook-dev
+```
+
+`schema` emits the exact manifest JSON Schema from the launcher. `compat` checks a source tree or
+archive against the running host's contract, schema, `minHostApi`, execution mode and platform
+without loading it. `logs` reads the profile daemon log or lists child process logs; a missing log is
+a normal result, not an error.
+
 ## Parallel work
 
 The workspace is a multi-repository product. Parallel agents get disjoint files; one integration

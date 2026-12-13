@@ -152,13 +152,22 @@ a gate. A live check is opt-in and separate.
 
 ## 4. Package
 
+Before packaging, validate the manifest contract and the host boundary:
+
 ```bash
+rl module schema --output module.schema.json
+./tools/rook compat ~/src/Acme.Game
 ./tools/rook verify ~/src/Acme.Game --tests
 ./tools/rook audit ~/src/Acme.Game --no-tests
 # when a publish directory or archive exists:
 rl module verify ~/src/Acme.Game/publish
 rl module verify ./artifacts/modules/acme-0.1.0.tar.gz
 ```
+
+`tools/rook schema` emits the exact JSON Schema bytes for an editor or CI. `tools/rook compat` is a
+static host check: it compares `minHostApi`, manifest schema, declared contract, execution mode and
+the current platform without loading the assembly. A hard incompatibility exits non-zero; a
+declared `contractVersion` mismatch is only a warning because PE metadata is authoritative.
 
 `tools/rook audit` delegates to `rl dev audit` and prints its native policy, source, package,
 verify and registry checks with hard failures and warnings. It needs the optional native `dev`
@@ -213,6 +222,8 @@ Rules:
 | Host start throws about a dynamic root | A dynamic source uses a root the module did not declare |
 | Status test hangs | Installed modules from another contract line; use `RL_MODULES` clean root |
 | Test passes, install fails | `entry` type/ABI/assembly not what the manifest says; install loads code |
+| `dev compat` says incompatible | `minHostApi`, schema, execution or platform does not match this host; fix the manifest, do not bypass the loader |
+| Runtime failed after launch | `tools/rook logs --profile <profile>` (daemon log), then `--sessions` for child process logs |
 | Gate red only in baselines | Regenerate deliberately; do not edit the file by hand |
 
 ## 7. Reporting

@@ -25,6 +25,9 @@ Commands:
   check            Delegate to rl module check; build and optionally test/load the source tree.
   dev              Delegate to rl dev run; stage an isolated root and run a nested rl.
   audit            Delegate to rl dev audit and print its native scorecard.
+  schema           Print or write the module.json JSON Schema from the launcher.
+  compat           Delegate to rl dev compat; check a manifest against this host.
+  logs             Delegate to rl dev logs; read the profile daemon/session logs.
   verify           Delegate to rl dev verify (rl module verify for --tests/--trust-mode).
   package          Delegate to rl module pack; publish, strip, sign and archive.
   registry         Delegate add/remove/check to rl dev registry; run the official builder after the check.
@@ -52,6 +55,9 @@ case "$cmd" in
   check) source "$DEVKIT_ROOT/tools/lib/check.sh" ;;
   dev) source "$DEVKIT_ROOT/tools/lib/dev.sh" ;;
   audit) source "$DEVKIT_ROOT/tools/lib/audit.sh" ;;
+  schema) source "$DEVKIT_ROOT/tools/lib/schema.sh" ;;
+  compat) source "$DEVKIT_ROOT/tools/lib/compat.sh" ;;
+  logs) source "$DEVKIT_ROOT/tools/lib/logs.sh" ;;
   verify) source "$DEVKIT_ROOT/tools/lib/verify.sh" ;;
   package) source "$DEVKIT_ROOT/tools/lib/package.sh" ;;
   registry) source "$DEVKIT_ROOT/tools/lib/registry.sh" ;;
