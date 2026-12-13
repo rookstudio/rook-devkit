@@ -15,6 +15,8 @@ teach an agent to build against Rook's real contracts.
 5. After any edit run `./tests/check.sh`. A skill that links to a missing file or a tool with a
    shell syntax error is not done.
 6. Update `docs/COMPATIBILITY.md` when a contract, package line or scaffold behavior changes.
+7. Skills are procedures, not contracts: keep the steps and verification, link the canonical
+   document instead of restating API tables. No release archaeology or duplicated status blocks.
 
 ## For an agent using this devkit to build a Rook module
 

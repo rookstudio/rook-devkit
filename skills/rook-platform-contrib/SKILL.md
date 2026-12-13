@@ -8,7 +8,7 @@ description: Change Rook itself: host, kernel, contracts, SDK, platform modules,
 This skill is for changes inside `rook`, `rook-core`, the platform modules and the workspace
 conductor. A game-specific change belongs in `rook-games`; a provider belongs in `rook-modules`.
 
-Read `rook/AGENTS.md`, `rook/CONTRIBUTING.md`, `rook/docs/canon.md` and
+Read `rook/AGENTS.md`, `rook/CONTRIBUTING.md`, `rook/docs/app-invariants.md` and
 `rook/workspace/README.md` before editing. This skill is the operational route through them.
 
 ## 1. Where the change belongs
@@ -35,7 +35,7 @@ references the app. A game name never enters shared code.
 
 ## 2. Invariants to preserve
 
-From `rook/docs/canon.md`:
+From `rook/docs/app-invariants.md`:
 
 1. No outside effect except through a kernel-issued handle.
 2. No effect before its read/write set is declared and checked.
@@ -189,7 +189,7 @@ A review must answer:
 
 ## References
 
-- `rook/docs/canon.md`
+- `rook/docs/app-invariants.md`
 - `rook/docs/known-gaps.md`
 - `rook/workspace/README.md`
 - `rook/workspace/friction/README.md`

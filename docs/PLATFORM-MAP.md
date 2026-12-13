@@ -106,7 +106,7 @@ that uses the kernel journal gets the kernel's guarantees.
 | Architecture and components | `rook/docs/architecture.md` |
 | Module SDK, manifest, signing | `rook/docs/module-sdk.md` |
 | Game module checklist | `rook/docs/game-module.md` |
-| Invariants and structural rules | `rook/docs/canon.md` |
+| Invariants and structural rules | `rook/docs/app-invariants.md` |
 | Accounts | `rook/docs/accounts.md` |
 | Sharing | `rook/docs/sharing.md` |
 | Netplay | `rook/docs/netplay.md` |

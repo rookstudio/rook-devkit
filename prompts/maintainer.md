@@ -16,7 +16,7 @@ Use `/tmp/astro-colony` if the agentic simulation produced it, or evaluate this 
 
 ## Task
 
-1. Read `rook/docs/canon.md`, `rook/docs/module-sdk.md`, `rook/docs/game-module.md` and the relevant
+1. Read `rook/docs/app-invariants.md`, `rook/docs/module-sdk.md`, `rook/docs/game-module.md` and the relevant
    skills.
 2. List every contract violation and the correct seam.
 3. Decide what you would block, what you would ask to change, and what is acceptable.
