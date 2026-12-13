@@ -84,8 +84,9 @@ a live install or launch.
 4. `rook-content-mods` and `rook-accounts-identity` as needed.
 5. `skills/rook-testing-verification/SKILL.md` - prove it.
 6. `skills/rook-packaging-registry/SKILL.md` - package and publish.
+7. `skills/rook-autonomous-delivery/SKILL.md` - run the whole loop with no human in the loop.
 
-Load one skill at a time and follow its "next" pointer. Loading all nine is noise.
+Load one skill at a time and follow its "next" pointer. Loading all ten is noise.
 
 ### 5. Package and verify
 

@@ -174,7 +174,11 @@ If a requirement cannot be observed in one of these, the design is not testable 
 - [ ] Targets publish stable ids; content/saves/share/launch use the same ids.
 - [ ] Secrets stay out of facts, JSON, argv, environment literals and logs.
 - [ ] Capabilities reflect reality; no fake empty instance list or account chooser.
-- [ ] Registration is idempotent because conformance re-runs `Register`.
+- [ ] Registration is idempotent and tolerates an empty service bag: conformance re-runs
+      `Register` without activation services. Use `Find<T>()` for optional services and defer
+      `Require<T>()` work to activation.
+- [ ] Command option names avoid launcher globals (`--profile`, `--root`, `--json`, `--no-color`,
+      `--help`); nested `rl dev` commands inject profile/JSON flags and a collision exits 2.
 - [ ] Tests cover the shape, the journey, consent refusal and one recovery path.
 - [ ] Package/version/trust mode are named and verified.
 

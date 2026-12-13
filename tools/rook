@@ -31,6 +31,10 @@ Commands:
   verify           Delegate to rl dev verify (rl module verify for --tests/--trust-mode).
   package          Delegate to rl module pack; publish, strip, sign and archive.
   registry         Delegate add/remove/check to rl dev registry; run the official builder after the check.
+  watch            Delegate to rl dev watch; rerun an isolated launcher after changes.
+  bench            Delegate to rl dev bench; repeat an isolated launcher run and report timings.
+  capabilities     List installed command roots and routes from rl --json commands.
+  map              Print the capability-map path and section headings.
   friction         Record a local platform-friction entry in ROOK-FRICTION.md.
   brief            Write a filled task brief from templates/.
   help             Show this help.
@@ -61,6 +65,10 @@ case "$cmd" in
   verify) source "$DEVKIT_ROOT/tools/lib/verify.sh" ;;
   package) source "$DEVKIT_ROOT/tools/lib/package.sh" ;;
   registry) source "$DEVKIT_ROOT/tools/lib/registry.sh" ;;
+  watch) source "$DEVKIT_ROOT/tools/lib/watch.sh" ;;
+  bench) source "$DEVKIT_ROOT/tools/lib/bench.sh" ;;
+  capabilities) source "$DEVKIT_ROOT/tools/lib/capabilities.sh" ;;
+  map) source "$DEVKIT_ROOT/tools/lib/map.sh" ;;
   friction) source "$DEVKIT_ROOT/tools/lib/friction.sh" ;;
   brief) source "$DEVKIT_ROOT/tools/lib/brief.sh" ;;
   *) die "Unknown command '$cmd'. Run 'tools/rook help'." ;;

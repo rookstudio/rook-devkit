@@ -2,16 +2,18 @@
 # tools/rook audit
 set -euo pipefail
 
-dir=""; explicit_rl=""; source_root=""; report=""
-tests=1; load=0; publish=0; keep=0; json=0; sign_key=""; trust_key=""
+dir=""; explicit_rl=""; source_root=""; report=""; profile=""
+tests=1; load=0; publish=0; keep=0; json=0; sign_key=""; trust_key=""; tier=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --rl) explicit_rl="${2:-}"; shift 2 ;;
     --source|--root) source_root="${2:-}"; shift 2 ;;
+    --profile) profile="${2:-}"; shift 2 ;;
     --tests) tests=1; shift ;;
     --no-tests) tests=0; shift ;;
     --load) load=1; shift ;;
     --publish) publish=1; shift ;;
+    --tier) tier="${2:-}"; shift 2 ;;
     --sign) sign_key="${2:-}"; shift 2 ;;
     --trust-key) trust_key="${2:-}"; shift 2 ;;
     --report) report="${2:-}"; shift 2 ;;
@@ -34,12 +36,14 @@ exits non-zero.
   --tests           Run the module tests (default)
   --no-tests        Skip the test suite (draft tier only)
   --load            Also run the production loader in a temporary root
+  --tier TIER       draft, preview or publish
   --publish         Alias for --tier publish; requires --sign and --trust-key
   --sign KEY        Publisher ECDSA P-256 private key for a signed package
   --trust-key PEM   Publisher public key for package and registry verification
   --report FILE     Write the native JSON scorecard to FILE
   --keep            Keep the temporary audit root and print its path
   --json            Pass through the launcher's machine-readable envelope
+  --profile DIR     Profile whose launcher/dev module should run the audit
   --rl PATH         Contract-3 launcher
   --source ROOT     Optional Rook checkout used to find a built launcher
 
@@ -62,10 +66,21 @@ need_arg "$dir" "module directory"
 [[ -n "$source_root" ]] || source_root="$(find_rook_root "" 2>/dev/null || true)"
 rl="$(resolve_rl "$source_root" "$explicit_rl" || true)"
 [[ -n "$rl" ]] || die "No contract-3 rl found. Install the launcher release, build a checkout, or pass --rl."
-require_native_dev "$rl" "rl dev audit"
+if [[ -n "$profile" ]]; then
+  RL_PROFILE="$(to_native_path "$profile")" require_native_dev "$rl" "rl dev audit"
+else
+  require_native_dev "$rl" "rl dev audit"
+fi
 if (( publish )); then
-  [[ -n "$sign_key" ]] || die "--publish needs --sign KEY (a signed archive is mandatory)."
-  [[ -n "$trust_key" ]] || die "--publish needs --trust-key PEM (the matching public key)."
+  tier=publish
+fi
+case "$tier" in
+  ""|draft|preview|publish) ;;
+  *) die "--tier must be draft, preview or publish." ;;
+esac
+if [[ "$tier" = publish ]]; then
+  [[ -n "$sign_key" ]] || die "--tier publish needs --sign KEY (a signed archive is mandatory)."
+  [[ -n "$trust_key" ]] || die "--tier publish needs --trust-key PEM (the matching public key)."
 fi
 [[ -z "$sign_key" || -f "$sign_key" ]] || die "--sign '$sign_key' does not exist."
 [[ -z "$trust_key" || -f "$trust_key" ]] || die "--trust-key '$trust_key' does not exist."
@@ -78,20 +93,22 @@ report_path="$report"
 native=(dev audit "$(to_native_path "$dir")")
 (( tests )) || native+=(--no-tests)
 (( load )) && native+=(--load)
-(( publish )) && native+=(--tier publish)
+[[ -z "$tier" ]] || native+=(--tier "$tier")
 [[ -z "$sign_key" ]] || native+=(--sign "$(to_native_path "$sign_key")")
 [[ -z "$trust_key" ]] || native+=(--trust-key "$(to_native_path "$trust_key")")
 (( keep )) && native+=(--keep)
 native+=(--report "$(to_native_path "$report_path")")
 
+global=()
+[[ -z "$profile" ]] || global+=(--profile "$(to_native_path "$profile")")
 if (( json )); then
   status=0
-  "$rl" --no-color --json "${native[@]}" || status=$?
+  "$rl" --no-color "${global[@]}" --json "${native[@]}" || status=$?
   exit "$status"
 fi
 
 status=0
-"$rl" --no-color "${native[@]}" >"$work/native.log" 2>&1 || status=$?
+"$rl" --no-color "${global[@]}" "${native[@]}" >"$work/native.log" 2>&1 || status=$?
 if [[ ! -f "$report_path" ]]; then
   cat "$work/native.log" >&2
   die "rl dev audit did not write a scorecard (exit $status)."

@@ -16,6 +16,8 @@ with `name` and `description`, then Markdown.
 4. `rook-testing-verification` before claiming it works.
 5. `rook-packaging-registry` before shipping.
 6. `rook-troubleshooting` when something fails.
+7. `rook-autonomous-delivery` when no human will answer design questions and the task must finish
+   end to end; use it after orientation instead of stopping between the steps above.
 
 Do not load all skills at once. Each `SKILL.md` names the next skill at the bottom.
 
@@ -32,6 +34,7 @@ Do not load all skills at once. Each `SKILL.md` names the next skill at the bott
 | `rook-packaging-registry` | Manifest, signing, provenance, archives, child registry, root index, trust |
 | `rook-platform-contrib` | Host/kernel/contracts/SDK changes, canon, locks, workspace train |
 | `rook-troubleshooting` | Load, command, status, install, launch, content, account and gate failures |
+| `rook-autonomous-delivery` | Deterministic end-to-end loop: orient, seam, scaffold, implement, prove, report, stop |
 
 ## Installing
 

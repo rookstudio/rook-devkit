@@ -8,9 +8,11 @@
 This repository supplies the skills, briefs, review checklists, friction log and a small
 `tools/rook` helper that adds those files and delegates the hard gates to `rl`.
 
-The optional native `dev` module adds `rl dev run`, `rl dev audit`, `rl dev verify` and
-`rl dev registry add|remove|check`. `tools/rook dev`, `audit` and `registry` are thin adapters over
-those commands; they contain no second audit policy or registry writer.
+The optional native `dev` module adds `rl dev run`, `rl dev audit`, `rl dev verify`,
+`rl dev watch`, `rl dev bench` and `rl dev registry add|remove|check`. `tools/rook dev`, `audit`,
+`watch`, `bench` and `registry` are thin adapters over those commands; they contain no second audit
+policy, watch loop or registry writer. `tools/rook capabilities` and `map` read the installed command
+surface and this repository's capability map, so they work without the `dev` module.
 
 Rook is a local-first gaming platform whose games, account providers and capabilities arrive as
 startup modules. The base launcher is deliberately game-free. A module that re-implements install,
@@ -87,6 +89,8 @@ The devkit wrappers add only the agent-facing pieces:
 ```bash
 ./tools/rook new-module Acme.Game --output ~/src   # game brief
 ./tools/rook new-module Acme.Plugin --template extension --output ~/src  # module brief
+./tools/rook capabilities --installed               # command roots and installed modules
+./tools/rook map content                            # capability-map headings
 ./tools/rook dev ~/src/Acme.Game -- --json commands  # rl dev run, isolated root
 ./tools/rook audit ~/src/Acme.Game                   # rl dev audit scorecard
 ./tools/rook verify ~/src/Acme.Game --tests --load   # rl dev verify / rl module verify
@@ -94,9 +98,9 @@ The devkit wrappers add only the agent-facing pieces:
 ./tools/rook brief game --name Acme.Game --output ~/src/Acme.Game/GAME-BRIEF.md
 ```
 
-`tools/rook dev`, `audit` and `registry add|remove|verify|build` fail with an install path when the
-optional `dev` module is absent. They never fall back to a second policy. `rl dev audit` writes the
-same machine scorecard the wrapper prints; `--report FILE` saves it.
+`tools/rook dev`, `audit`, `watch`, `bench` and `registry add|remove|verify|build` fail with an
+install path when the optional `dev` module is absent. They never fall back to a second policy.
+`rl dev audit` writes the same machine scorecard the wrapper prints; `--report FILE` saves it.
 
 No Rook source checkout is required. The launcher release carries `sdk-feed/`, and `rl module new`
 writes a local `nuget.config` for it. `--source <rook-checkout>` remains available for platform
@@ -121,16 +125,17 @@ registry or built from the separate `rook-modules` checkout.
 
 | Piece | Purpose |
 |---|---|
-| `skills/` | Nine agent skills with decision trees, exact contract references, anti-patterns and verification. |
-| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`/`new-module`, `check`, `dev`, `audit`, `schema`, `compat`, `logs`, `verify`, `package`, `registry`, `friction`, `brief`, `version`. `dev`, `audit`, `compat`, `logs` and registry add/remove/check are thin adapters over `rl dev`; `schema` reads the native manifest schema; `check` and `package` delegate to `rl module`; `verify` uses `rl dev verify` with a native fallback. |
+| `skills/` | Ten agent skills with decision trees, exact contract references, anti-patterns and verification. |
+| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`/`new-module`, `check`, `dev`, `audit`, `schema`, `compat`, `logs`, `verify`, `package`, `registry`, `watch`, `bench`, `capabilities`, `map`, `friction`, `brief`, `version`. `dev`, `audit`, `compat`, `logs`, `watch`, `bench` and registry add/remove/check are thin adapters over `rl dev`; `capabilities` reads `rl --json commands`; `map` reads `docs/CAPABILITY-MAP.md`; `schema` reads the native manifest schema; `check` and `package` delegate to `rl module`; `verify` uses `rl dev verify` with a native fallback. |
 | `templates/` | Briefs and review/support checklists to fill before code. |
 | `prompts/` | Maintainer persona prompts for testing the guidance. |
-| `docs/` | Platform map, workflow, compatibility, onboarding, friction, release process and the [external author proof](docs/EXTERNAL.md). |
+| `docs/` | Capability map, platform map, workflow, compatibility, onboarding, friction, release process, [agent simulation protocol](docs/AGENT-SIMULATION.md) and the [external author and dev loop proofs](docs/EXTERNAL.md). |
 | `tests/check.sh` | Devkit gate: skills, links, shell syntax, doctor, installer, friction, no-second-policy checks, and a scaffolded module with a native audit drift check. |
 | `tests/platform.sh` | Full source-path smoke: scaffold, tests, load, package, signed registry, install and run. Skips native-dev steps with a named reason when the optional module is absent. |
 | `tests/external.sh` | External-author proof: with only a contract-3 `rl` and its packaged SDK feed, scaffold a package-only module, restore/test it, then `rl module check` and `pack`. Opt-in; see [`docs/EXTERNAL.md`](docs/EXTERNAL.md). |
+| `tests/dev-loop.sh` | Optional dev-module inner loop: install a real `dev` package into a temporary profile, scaffold a package-only module, then prove `rl dev test --install` and `rl dev scenario --install` while the active/default user-modules tree stays untouched. Opt-in; see [`docs/EXTERNAL.md`](docs/EXTERNAL.md#dev-loop-proof). |
 
-## The nine skills
+## The ten skills
 
 | Skill | Load it when |
 |---|---|
@@ -143,8 +148,11 @@ registry or built from the separate `rook-modules` checkout.
 | [`rook-packaging-registry`](skills/rook-packaging-registry/SKILL.md) | Manifest signing, provenance, archive layout, child registry, index and trust. |
 | [`rook-platform-contrib`](skills/rook-platform-contrib/SKILL.md) | Changing Rook itself: host, kernel, contracts, SDK, workspace conductor and ADRs. |
 | [`rook-troubleshooting`](skills/rook-troubleshooting/SKILL.md) | A module does not load, a command is missing, a game is absent, a launch is refused or a gate is red. |
+| [`rook-autonomous-delivery`](skills/rook-autonomous-delivery/SKILL.md) | Delivering a module end to end with no human: orient, choose a seam from the capability map, scaffold, implement, prove and report. |
 
-`rook-orientation` is the router. The others can be loaded directly when the task is obvious.
+`rook-orientation` is the router. The others can be loaded directly when the task is obvious. The
+capability-to-seam index is [`docs/CAPABILITY-MAP.md`](docs/CAPABILITY-MAP.md); the role experiment
+protocol is [`docs/AGENT-SIMULATION.md`](docs/AGENT-SIMULATION.md).
 
 ## Reuse before adding
 
@@ -205,6 +213,9 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md). The short version:
 - `RL_BINARY=../rook/src/Re.Cli.App/bin/Debug/net10.0/rl RL_SDK_FEED=../rook/artifacts/sdk-feed ./tests/external.sh`
   proves the package-only external author path; scope and exit codes are in
   [`docs/EXTERNAL.md`](docs/EXTERNAL.md).
+- `RL_BINARY=../rook/src/Re.Cli.App/bin/Debug/net10.0/rl RL_SDK_FEED=../rook/artifacts/sdk-feed RL_DEV_PACKAGE=../rook-modules/registries/dev/packages/dev-0.19.0-pre.tar.gz ./tests/dev-loop.sh`
+  proves the optional `dev` inner loop and profile isolation; see
+  [`docs/EXTERNAL.md`](docs/EXTERNAL.md#dev-loop-proof).
 - Update `docs/COMPATIBILITY.md` and the affected skill in the same change when a contract moves.
 - Release policy: [`docs/RELEASE.md`](docs/RELEASE.md), [`CHANGELOG.md`](CHANGELOG.md).
 

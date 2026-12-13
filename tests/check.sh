@@ -92,6 +92,60 @@ else
 fi
 rm -rf "$tmp_skills"
 
+# 5b. Agent wrappers: help stays local, map reads the real file, capabilities parses the envelope.
+tmp_wrappers="$(mktemp -d)"
+wrappers_ok=1
+for wrapper in watch bench capabilities map; do
+  if ! ./tools/rook "$wrapper" --help >/dev/null 2>&1; then
+    bad "tools/rook $wrapper --help"
+    wrappers_ok=0
+  fi
+done
+if ./tools/rook map >"$tmp_wrappers/map.out" 2>/dev/null \
+  && grep -q 'docs/CAPABILITY-MAP.md' "$tmp_wrappers/map.out"; then
+  :
+else
+  bad "tools/rook map does not print the capability map path"
+  wrappers_ok=0
+fi
+if (( wrappers_ok )); then
+  okay "agent wrapper help and map"
+fi
+
+caps_rl="${RL_BINARY:-}"
+if [[ -z "$caps_rl" ]]; then
+  caps_root="$(find_rook_root "" 2>/dev/null || true)"
+  caps_rl="$(resolve_rl "$caps_root" "" 2>/dev/null || true)"
+fi
+if [[ -n "$caps_rl" ]]; then
+  if ./tools/rook capabilities --json --rl "$caps_rl" \
+       >"$tmp_wrappers/capabilities.json" 2>"$tmp_wrappers/capabilities.err" \
+    && python3 - "$tmp_wrappers/capabilities.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    document = json.load(handle)
+roots = document.get("roots")
+if not isinstance(roots, list) or not roots:
+    raise SystemExit("capabilities JSON has no roots")
+routes = [command.get("route") for root in roots for command in root.get("commands") or []]
+if document.get("commandCount") != len(routes) or not any(
+    route in ("status", "commands") for route in routes
+):
+    raise SystemExit("capabilities JSON route set is inconsistent")
+PY
+  then
+    okay "capabilities --json"
+  else
+    bad "capabilities --json"
+    cat "$tmp_wrappers/capabilities.err" >&2 || true
+  fi
+else
+  printf 'skip capabilities --json (no contract-3 rl)\n'
+fi
+rm -rf "$tmp_wrappers"
+
 # 6. Friction log is local, structured and refuses a secret.
 tmp_friction="$(mktemp -d)"
 if ./tools/rook friction init --project "$tmp_friction" >/dev/null 2>&1 \

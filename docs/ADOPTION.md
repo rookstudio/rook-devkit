@@ -11,7 +11,7 @@ the signals that tell us where it breaks.
 | Discover | A user looking for a launcher | A current launcher release and status page | `rook/docs/install.md` and `STATUS.md`; not this repo |
 | Try | A developer with an idea | One command that says whether the machine and host line are usable | `tools/rook doctor`, `bootstrap` |
 | First module | A passerby | A buildable scaffold, a running command, a next step | `rl module new`, `rl module check`, generated brief |
-| Real integration | An agentic developer | Contracts, decision tables, exact seams, acceptance tests | nine skills and references |
+| Real integration | An agentic developer | Contracts, decision tables, exact seams, acceptance tests | ten skills and references |
 | Ship | A maintainer | Packaging, signing, registry, trust, a verify that does not execute | `rl module pack`, `rl module verify`, packaging skill |
 | Support | Anyone | One reproducible check, typed codes, a place to record a platform gap | `troubleshooting`, support triage, friction log |
 | Contribute back | A module author | A clear path from a workaround to a guard | `ROOK-FRICTION.md`, `tools/rook friction`, platform-contrib skill |

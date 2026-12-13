@@ -56,6 +56,7 @@ to the SDK or a shared module first.
 | Sign, package, registry, trust, release | `rook-packaging-registry` |
 | Change Rook itself, contracts, workspace conductor | `rook-platform-contrib` |
 | A module does not load, a command is missing, a launch is refused | `rook-troubleshooting` |
+| Deliver end to end with no human answering design questions | `rook-autonomous-delivery` |
 
 If the task is a typical Steam + BepInEx 5/6 or recursive MelonLoader + Thunderstore game, stop:
 the answer is a recipe data pack, not a compiled module. Read `rook-module-design` section 1.
@@ -133,5 +134,7 @@ For a game, also confirm the full journey: `rl status` lists it, the next comman
 - Existing game work: `rook-game-integration`.
 - Unknown failure: `rook-troubleshooting`.
 - Platform internals: `rook-platform-contrib`.
+- No human in the loop: `rook-autonomous-delivery`; the capability index is
+  [`../../docs/CAPABILITY-MAP.md`](../../docs/CAPABILITY-MAP.md).
 
 Full references: `docs/PLATFORM-MAP.md`, `docs/COMPATIBILITY.md`, `docs/WORKFLOW.md`.

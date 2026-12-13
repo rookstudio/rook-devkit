@@ -10,8 +10,9 @@ rl --version
 ./tools/rook version
 ```
 
-On Windows use `.\tools\rook.ps1 doctor`. Read `docs/PLATFORM-MAP.md` and decide which repository
-owns the behavior.
+On Windows use `.\tools\rook.ps1 doctor`. Read `docs/PLATFORM-MAP.md`, then
+[`CAPABILITY-MAP.md`](CAPABILITY-MAP.md) for the exact seam per capability. Run
+`./tools/rook capabilities` to see what this host actually declares.
 
 **Output:** one sentence naming the owning repository and the layer (game, module, host, kernel,
 contract, docs).
@@ -134,7 +135,9 @@ module.
 - Reproduce with `--json`, `rl doctor`, `rl module list --health` and the narrow test.
 - Classify: module author error, platform defect, documentation gap or environment skew.
 - If the platform made the correct path harder, add a platform friction entry. If the devkit
-  guidance was wrong, fix the skill and run the persona simulation that covers it.
+  guidance was wrong, fix the skill and run the persona simulation that covers it. The role-bound
+  protocol, scorecard and red-result triage are in
+  [`AGENT-SIMULATION.md`](AGENT-SIMULATION.md).
 
 **Exit evidence:** the original failing command succeeds, or the report names the platform defect,
 the evidence and the workaround with a removal condition.

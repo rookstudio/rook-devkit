@@ -46,6 +46,11 @@ Set `RL_DEV_PACKAGE` to a `dev-*.tar.gz` package to install it into the temporar
 exercise `rl dev test`. Without it, the script uses a `dev` module already exposed by the active
 profile, or reports a named skip.
 
+A local SDK feed is repacked with the same `0.1.0-pre` version while the contract is stabilizing.
+NuGet caches that version by id, so after a local repack use a fresh `NUGET_PACKAGES` directory (the
+proof scripts do) or clear the global package cache. A published feed must bump the version instead
+of replacing an artifact.
+
 A green run ends with one `EXTERNAL GREEN` line and an evidence summary. Exit codes:
 
 | Code | Meaning |
@@ -53,6 +58,48 @@ A green run ends with one `EXTERNAL GREEN` line and an evidence summary. Exit co
 | `0` | every proof step passed; optional `dev` may be a named skip |
 | `1` | a proof step failed; the failing command's log tail is printed |
 | `2` | a prerequisite is missing or wrong: unset environment, non-contract-3 `rl`, no .NET SDK, no matching feed packages |
+
+## Dev loop proof
+
+`tests/dev-loop.sh` is the complementary opt-in proof for the optional native `dev` module. It
+exercises the inner loop that `tests/external.sh` leaves to a named skip: a real `dev-*.tar.gz`
+installed into a temporary profile, then `dev test --install` and `dev scenario --install` against a
+generated package-only module.
+
+| Step | Assertion |
+|---|---|
+| Dev package | `rl --version` reports `module contract 3`; the package manifest id is `dev`; `rl module install` into the temporary profile succeeds and exposes `rl dev test`/`rl dev scenario` |
+| Scaffold | `rl module new Dev.Loop` is package-only (`PackageReference` only, no `ProjectReference` in the module csproj), uses the resolved feed version and declares the generated `re.product/dev-loop.hello` command |
+| `dev test` | `--install --keep` passes source check, tests, pack, native install, load and the command registry; its temporary profile contains `user-modules/dev-loop` |
+| `dev scenario` | `--install --keep` passes three assertions: `commands` exit 0 and lists `rl dev-loop hello`; `hello world` exit 0 with `Hello, world from dev-loop.`; a missing argument exits 2 with `RCL1008` |
+| Isolation | neither the temporary default profile (`XDG_DATA_HOME`) nor the selected dev profile gains `dev-loop`; only the dev command's own temporary profile does |
+
+The script isolates `HOME`, `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `NUGET_PACKAGES`
+and `DOTNET_CLI_HOME`, unsets the ambient Rook roots and module paths, and removes its work tree and
+both `--keep` roots on exit.
+
+```bash
+RL_BINARY=/path/to/rl \
+RL_SDK_FEED=/path/to/sdk-feed \
+RL_DEV_PACKAGE=/path/to/dev-0.19.0-pre.tar.gz \
+  ./tests/dev-loop.sh
+```
+
+With the current Debug launcher and the sibling checkouts:
+
+```bash
+RL_BINARY=../rook/src/Re.Cli.App/bin/Debug/net10.0/rl \
+RL_SDK_FEED=../rook/artifacts/sdk-feed \
+RL_DEV_PACKAGE=../rook-modules/registries/dev/packages/dev-0.19.0-pre.tar.gz \
+  ./tests/dev-loop.sh
+```
+
+The feed version defaults to the newest that carries `Re.Module.Contracts`, `Re.Module.Testing`,
+`Re.Module.Analyzers` and `Re.Module.Sdk` together; override with `RL_CONTRACTS_VERSION` and
+`RL_TESTING_VERSION`. A green run prints one `DEV LOOP GREEN` line and evidence: dev version, module
+id, install/load/commands, scenario exit codes and the isolation paths. Exit codes match the external
+proof: `0` green, `1` a proof step failed, `2` a prerequisite is missing or wrong. An unset
+`RL_DEV_PACKAGE` is a named `DEV LOOP SKIP` with exit `2`, never a pass.
 
 ## What is deliberately not covered
 
@@ -66,8 +113,10 @@ A green run ends with one `EXTERNAL GREEN` line and an evidence summary. Exit co
 
 ## In the devkit gate
 
-`tests/check.sh --lint-only` checks this script's shell syntax and ShellCheck result because it
-globs `tests/*.sh`, but it does not run the proof: the proof needs a launcher and a feed that the
-devkit CI does not carry. Run it explicitly, as above, or from a job that builds `rl` and the SDK
-feed first (for example the platform workflow's source build). The source-checkout path stays with
-[`platform.sh`](../tests/platform.sh).
+`tests/check.sh --lint-only` checks `tests/external.sh` and `tests/dev-loop.sh` for shell syntax and
+ShellCheck because it globs `tests/*.sh`, but it does not run either proof: they need a launcher, an
+SDK feed and, for the dev loop, a `dev-*.tar.gz` that the devkit CI does not carry. Run them
+explicitly, as above, or from a job that builds `rl`, the SDK feed and the dev package first (for
+example the platform workflow's source build). The source-checkout path stays with
+[`platform.sh`](../tests/platform.sh). The dev loop is not a CI default: supply
+`RL_BINARY`, `RL_SDK_FEED` and `RL_DEV_PACKAGE` to opt in.
