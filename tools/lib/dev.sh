@@ -62,12 +62,15 @@ need_arg "$dir" "module directory or package"
 [[ -n "$source_root" ]] || source_root="$(find_rook_root "" 2>/dev/null || true)"
 rl="$(resolve_rl "$source_root" "$explicit_rl" || true)"
 [[ -n "$rl" ]] || die "No contract-3 rl found. Install the launcher release, build a checkout, or pass --rl."
-require_native_dev "$rl" "rl dev run"
-
 runtime_profile=""
 [[ -n "$profile" ]] && runtime_profile="$profile"
 if [[ -z "$profile" && -z "${RL_PROFILE:-}" ]]; then
   runtime_profile="$(mktemp -d "${TMPDIR:-/tmp}/rook-dev-profile.XXXXXX")"
+fi
+if [[ -n "$runtime_profile" ]]; then
+  RL_PROFILE="$(to_native_path "$runtime_profile")" require_native_dev "$rl" "rl dev run"
+else
+  require_native_dev "$rl" "rl dev run"
 fi
 owned_profile=0
 [[ -n "$runtime_profile" && -z "$profile" ]] && owned_profile=1
