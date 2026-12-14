@@ -8,7 +8,7 @@ action; a code without one is a platform or module gap.
 | Code / text | Meaning | Fix |
 |---|---|---|
 | `MODULE_ABI_MISMATCH` / `module.abi-mismatch` | The assembly references another `Re.Module.Contracts` major | Rebuild against the host's contract; no negotiation |
-| `Module '<id>' speaks contract N; this host speaks 3` | The assembly stamp differs | Rebuild |
+| `Module '<id>' speaks contract N; this host speaks 4` | The assembly stamp differs | Rebuild |
 | unknown field | Manifest has a field the host does not know | Remove it; check the schema version |
 | unknown kind/distribution/execution | Invalid token | Use `game`/`extension`, `bundled`/`registry`, `in-process`/`isolated` |
 | missing dependency | A required `after` id is absent | Install it or make the edge optional |

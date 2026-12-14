@@ -206,8 +206,8 @@ source_package_version() {
     "$root/src/Re.Module.Contracts/Re.Module.Contracts.csproj" 2>/dev/null | head -1
 }
 
-# Resolve the module launcher: an explicit path, a source build, or a released
-# contract-3 rl on PATH. Contract-2 installs are not selected.
+# Resolve the module launcher: an explicit path, a source build, or an installed
+# module-contract rl on PATH. doctor reports an old contract line.
 resolve_rl() {
   local root="${1:-}" explicit="${2:-}"
   if [[ -z "$explicit" && -n "${RL_BINARY:-}" ]]; then
@@ -228,9 +228,13 @@ resolve_rl() {
   # selected.
   if installed="$(find_installed_rl)"; then
     line="$(run_soft 15 "$installed" --version | head -1)"
-    if [[ "$line" == *"module contract 3"* ]]; then
-      printf '%s\n' "$installed"
-      return 0
+    if [[ "$line" == *"module contract "[0-9]* ]]; then
+      contract="${line#*module contract }"
+      contract="${contract%%[!0-9]*}"
+      if [ "$contract" -ge 3 ]; then
+        printf '%s\n' "$installed"
+        return 0
+      fi
     fi
   fi
   return 1

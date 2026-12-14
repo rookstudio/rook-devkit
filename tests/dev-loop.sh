@@ -20,7 +20,7 @@ command, run `dev test --install` and `dev scenario --install`, and assert the
 active/default user-modules tree stays untouched.
 
 Environment:
-  RL_BINARY             Contract-3 launcher executable (required).
+  RL_BINARY             Module-contract launcher executable (required).
   RL_SDK_FEED           Directory of Re.Module.* nupkg files (required).
   RL_DEV_PACKAGE        dev-*.tar.gz package to install (required).
   RL_CONTRACTS_VERSION  Override the Re.Module.Contracts package version.
@@ -66,8 +66,8 @@ command -v python3 >/dev/null 2>&1 || prereq "python3 is not on PATH"
 
 version_line="$("$rl" --no-color --version 2>/dev/null | head -1 || true)"
 case "$version_line" in
-  *"module contract 3"*) ;;
-  *) prereq "'$rl --version' does not report module contract 3 (got: ${version_line:-no output})" ;;
+  *"module contract "[0-9]*) ;;
+  *) prereq "'$rl --version' does not report a module contract (got: ${version_line:-no output})" ;;
 esac
 pack_help="$("$rl" --no-color module pack --help 2>/dev/null || true)"
 case "$pack_help" in

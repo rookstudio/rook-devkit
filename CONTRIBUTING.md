@@ -69,12 +69,12 @@ Rules:
 - `tools/rook doctor --json` is valid JSON;
 - `tools/rook install-skills` into a temporary directory produces the expected skill count;
 - no `audit_policy` references remain and `registry.sh` has no tar/manifest writer;
-- a `new-game` scaffold builds and passes `rl module check --tests --load` when a contract-3 `rl`
+- a `new-game` scaffold builds and passes `rl module check --tests --load` when a contract-4 `rl`
   is available;
 - with the optional `dev` module, `tools/rook audit` and direct `rl dev audit` produce the same
   hard/warnings/checks for the scaffolded module. Without it the check prints a named skip.
 
-The scaffold check needs a contract-3 launcher. Set `ROOK_ROOT` to a source checkout or install a
+The scaffold check needs a contract-4 launcher. Set `ROOK_ROOT` to a source checkout or install a
 release; without one, the check reports a skip with the reason instead of failing. The native
 audit/dev drift check additionally needs the optional `dev` module; it skips with that reason.
 

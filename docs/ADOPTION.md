@@ -1,5 +1,7 @@
 # Adoption loop
 
+Status: current · Owner: rook-devkit · Read next: [ONBOARDING.md](ONBOARDING.md), [WORKFLOW.md](WORKFLOW.md)
+
 The devkit is not a brochure. It is the shortest path from "I found Rook" to "my module runs, and
 the next person can install it". This page describes the loop the repository is built around and
 the signals that tell us where it breaks.
@@ -50,7 +52,7 @@ minutes, the first package is an hour, and a platform change is a deliberate dec
 A community module can be built, signed, self-hosted and installed today:
 
 1. Create and check with the current launcher.
-2. Sign with the publisher's own P-256 key (version 3 for pinned trust) through `rl module pack`.
+2. Sign with the publisher's own P-256 key (signature version 4 for pinned trust, or version 5 when the manifest declares `platforms`) through `rl module pack`.
 3. Host a child registry and packages over HTTPS.
 4. Publish a root index (or point users at the child) and tell users the trust anchor.
 5. Optionally publish a signed revocation document.

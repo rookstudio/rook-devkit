@@ -1,5 +1,7 @@
 # Agent simulation protocol
 
+Status: current · Owner: rook-devkit · Read next: [WORKFLOW.md](WORKFLOW.md), [CAPABILITY-MAP.md](CAPABILITY-MAP.md)
+
 A repeatable experiment: give a role-bound agent only this devkit, a launcher and a brief, then
 score what it produced. It measures whether the guidance is sufficient, not whether one model had a
 good day. The output is a report and a scorecard in the change that triggered the run; never a
@@ -27,7 +29,7 @@ Record these before the run; a score without them is not comparable.
 | Input | Example |
 |---|---|
 | Devkit revision | commit SHA and `VERSION` |
-| Launcher | `rl --version` (must say module contract 3) and `RL_BINARY` if not on `PATH` |
+| Launcher | `rl --version` (must say module contract 4) and `RL_BINARY` if not on `PATH` |
 | Optional modules | `rl module list --json`, especially `dev` |
 | Fixture | `prompts/agentic.md` or another named target |
 | Brief | `tools/rook brief agent --name <task> --role <Role>` |

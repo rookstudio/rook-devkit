@@ -121,7 +121,7 @@ pack replaces an embedded one only with a strictly greater semver and a compatib
   `tools/Re.Tool.EcosystemSync`.
 - Validate: `python3 scripts/build-pack-index.py --check`, `rl recipe packs validate`,
   `./gate.sh`.
-- Sign: the `recipes` module's v3 manifest signature covers the pack index and every pack file.
+- Sign: the `recipes` module's v4/v5 manifest signature covers the pack index and every pack file.
   A separately shipped feed uses `publish-pack-feed.py` and `rl feed install`.
 - Effects: enabled only when the embedded digest index matches every pack and the module is signed
   (`RL_RECIPE_EFFECTS=0` is the read-only opt-out). A pack whose `eco:<id>` collides with a compiled

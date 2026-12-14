@@ -49,7 +49,7 @@ need_arg "$path" "module directory or archive"
 [[ -e "$path" ]] || die "'$path' does not exist."
 [[ -n "$source_root" ]] || source_root="$(find_rook_root "" 2>/dev/null || true)"
 rl="$(resolve_rl "$source_root" "$explicit_rl" || true)"
-[[ -n "$rl" ]] || die "No contract-3 rl found. Install the launcher release, or pass --rl <path>."
+[[ -n "$rl" ]] || die "No module-contract rl found. Install the launcher release, or pass --rl <path>."
 if [[ -n "$trust_key" && ! -f "$trust_key" ]]; then
   die "--trust-key '$trust_key' does not exist."
 fi

@@ -1,5 +1,7 @@
 # Platform friction
 
+Status: current · Owner: rook-devkit · Read next: [WORKFLOW.md](WORKFLOW.md), [../templates/review-checklist.md](../templates/review-checklist.md)
+
 Rook is developed from real module work. The friction log is the smallest loop that turns a
 workaround into platform evidence without collecting telemetry.
 

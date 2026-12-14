@@ -44,7 +44,7 @@ exits non-zero.
   --keep            Keep the temporary audit root and print its path
   --json            Pass through the launcher's machine-readable envelope
   --profile DIR     Profile whose launcher/dev module should run the audit
-  --rl PATH         Contract-3 launcher
+  --rl PATH         Module-contract launcher
   --source ROOT     Optional Rook checkout used to find a built launcher
 
 Install the optional `dev` module once, for example:
@@ -65,7 +65,7 @@ need_arg "$dir" "module directory"
 [[ -d "$dir" ]] || die "'$dir' is not a directory."
 [[ -n "$source_root" ]] || source_root="$(find_rook_root "" 2>/dev/null || true)"
 rl="$(resolve_rl "$source_root" "$explicit_rl" || true)"
-[[ -n "$rl" ]] || die "No contract-3 rl found. Install the launcher release, build a checkout, or pass --rl."
+[[ -n "$rl" ]] || die "No module-contract rl found. Install the launcher release, build a checkout, or pass --rl."
 if [[ -n "$profile" ]]; then
   RL_PROFILE="$(to_native_path "$profile")" require_native_dev "$rl" "rl dev audit"
 else

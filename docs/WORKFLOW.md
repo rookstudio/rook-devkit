@@ -1,5 +1,7 @@
 # The module development workflow
 
+Status: current · Owner: rook-devkit · Read next: [ONBOARDING.md](ONBOARDING.md), [COMPATIBILITY.md](COMPATIBILITY.md)
+
 A loop from "I have an idea" to "a signed module a user can install" and back to support.
 
 ## Phase 0 - Orient
@@ -56,7 +58,7 @@ rl module new Acme.Game --output ~/src
 rl module new Acme.Plugin --output ~/src --template extension
 ```
 
-The launcher writes the project, schema-3 manifest, generated tests and README from the public SDK
+The launcher writes the project, schema-4 manifest, generated tests and README from the public SDK
 shape. `--template game` adds a catalog card; `--template extension` contributes commands or shared
 providers without one. The optional devkit wrapper adds a filled brief and friction log:
 
@@ -120,7 +122,7 @@ or build and install the package from a `rook-modules` checkout). Without it the
 install path instead of falling back to a second policy.
 
 The launcher builds, publishes, strips host-owned assemblies, writes `provenance.json`, signs
-version 3 when a key is supplied, and writes an archive with stable ordering and timestamps. The
+version 5 when a key is supplied, and writes an archive with stable ordering and timestamps. The
 registry check reads the exact archive bytes, manifest, ABI, provenance and signature before a
 builder signs the child document. Hosting and registry publication follow
 `rook-packaging-registry`; the official registry builder remains in `rook-registry`.
@@ -146,7 +148,7 @@ the evidence and the workaround with a removal condition.
 
 `tests/external.sh` exercises the whole loop without a Rook source checkout: it scaffolds a module
 from the packaged SDK feed, asserts package-only references, restores and tests it with an isolated
-cache, then runs `rl module check --tests` and `rl module pack`. It needs only a contract-3 `rl` and
+cache, then runs `rl module check --tests` and `rl module pack`. It needs only a contract-4 `rl` and
 its `sdk-feed/`:
 
 ```bash

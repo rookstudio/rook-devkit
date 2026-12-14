@@ -15,7 +15,7 @@ of them.
 ```bash
 ./tools/rook doctor
 rl --version
-# rl <version> (module contract 3; contracts 3.0.0)
+# rl <version> (module contract 4; contracts 4.0.0)
 ```
 
 Module work uses the installed launcher release; a source checkout is only for platform work. A
@@ -105,10 +105,10 @@ personal paths before sharing it; a repeated workaround is platform evidence, no
 
 ## 5. Current contract facts
 
-- `ModuleContract.Version` is `3`.
-- `Re.Module.Contracts` / `Re.Module.Sdk`: the launcher's published package line, assembly `3.0.0.0`.
-- Manifest schema 3 is current; schema 1/2 still load. Unknown fields are rejected.
-- A game manifest declares `kind: "game"` and schema 3 `contributes.games`; the loader compares
+- `ModuleContract.Version` is `4`.
+- `Re.Module.Contracts` / `Re.Module.Sdk`: the launcher's published package line, assembly `4.0.0.0`.
+- Manifest schema 4 is current; schema 1-3 still load. Unknown fields are rejected. Schema 4 adds typed `requires` dependencies.
+- A game manifest declares `kind: "game"` and schema 4 (or schema 3+) `contributes.games`; the loader compares
   declared ids with `AddGame` exactly.
 - `rl module new --template game|extension` writes both shapes; a game owns one catalog card, an
   extension contributes commands or shared providers without one.

@@ -47,7 +47,7 @@ replace the pack deliberately; do not ship both. See the hybrid note in `referen
 rl module new Acme.Game --output ~/src
 ```
 
-The launcher writes the project from the published SDK shape: schema 3 with `contributes.games`,
+The launcher writes the project from the published SDK shape: schema 4 with `contributes.games`,
 a command root derived from the module id, generated conformance tests and a README. The optional
 devkit wrapper adds `GAME-BRIEF.md` and `ROOK-FRICTION.md`:
 
@@ -82,14 +82,14 @@ extension. See `rook-packaging-registry`.
 
 ```json
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "kind": "game",
   "id": "acme",
   "version": "0.1.0",
   "distribution": "registry",
   "assembly": "Re.Module.Acme.dll",
   "entry": "Re.Module.Acme.AcmeModule",
-  "minHostApi": 3,
+  "minHostApi": 4,
   "afterOptional": ["accounts"],
   "settings": ["RELIB_ACME_ROOT"],
   "capabilities": ["acme:instances", "acme:mods", "acme:launch"],
@@ -103,8 +103,8 @@ Rules:
 
 - `id` equals `ILauncherModule.Id`, the group root and the directory.
 - `assembly` and `entry` must name the real type; `verify` does not load it, install does.
-- Schema 3 requires `contributes.games` for a game; the loader compares the exact id set with
-  `AddGame`.
+- Schema 3 and later require `contributes.games` for a game; schema 4 is current and adds typed
+  `requires` dependencies. The loader compares the exact id set with `AddGame`.
 - `after` is for a hard dependency (a game that cannot even register without accounts). An
   offline-capable game uses `afterOptional: ["accounts"]`.
 - `settings` is an allowlist. `ModuleOptions.Setting("X")` throws if `X` is not declared; passing a
@@ -467,7 +467,7 @@ Third-party: `rl module pack` is the same packer without the game-repository wra
 - [ ] Every refusal is typed with a `Next` command.
 - [ ] A crash or cancel leaves a recoverable state, or the module documents that it owns none.
 - [ ] Removing the module removes its commands and ecosystem and leaves `rl status` usable.
-- [ ] The manifest is schema 3 with a catalog matching `AddGame`, and the package verifies.
+- [ ] The manifest is schema 4 with a catalog matching `AddGame`, and the package verifies.
 - [ ] Missing shared seams are recorded in `ROOK-FRICTION.md`, not hidden in a per-game copy.
 - [ ] The full gate for the owning repository passes after the last edit.
 

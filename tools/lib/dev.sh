@@ -61,7 +61,7 @@ need_arg "$dir" "module directory or package"
 [[ -e "$dir" ]] || die "'$dir' does not exist."
 [[ -n "$source_root" ]] || source_root="$(find_rook_root "" 2>/dev/null || true)"
 rl="$(resolve_rl "$source_root" "$explicit_rl" || true)"
-[[ -n "$rl" ]] || die "No contract-3 rl found. Install the launcher release, build a checkout, or pass --rl."
+[[ -n "$rl" ]] || die "No module-contract rl found. Install the launcher release, build a checkout, or pass --rl."
 runtime_profile=""
 [[ -n "$profile" ]] && runtime_profile="$profile"
 if [[ -z "$profile" && -z "${RL_PROFILE:-}" ]]; then

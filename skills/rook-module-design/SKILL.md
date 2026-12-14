@@ -95,7 +95,7 @@ Fill this before scaffolding:
 | Command route | `re.product/<root>.<path>` | `re.product/acme.status` |
 | Ecosystem id | `eco:<module-id>` for a game | `eco:acme` |
 | Plugin ids | `eco.<id>` and `re.product.<id>` | `eco.acme` |
-| Game catalog | schema 3 `contributes.games` matching `AddGame` exactly | `{"id":"eco:acme","name":"Acme"}` |
+| Game catalog | schema 4 `contributes.games` matching `AddGame` exactly | `{"id":"eco:acme","name":"Acme"}` |
 | Ordering | `after` only for a hard dependency; `afterOptional` for ordering without a dependency | `afterOptional: ["accounts"]` |
 | Settings | exact environment names the module reads | `RELIB_ACME_ROOT` |
 | Capabilities | descriptive only; lowercase `domain:name` | `acme:instances` |
@@ -166,7 +166,7 @@ If a requirement cannot be observed in one of these, the design is not testable 
 - [ ] Every mechanism was found in the platform or a shared module first; no per-game copy.
 - [ ] Missing seams are recorded in `ROOK-FRICTION.md` with the generalized fix.
 - [ ] No game name enters shared code.
-- [ ] Exactly one `AddGame`; catalog ids match; manifest schema 3.
+- [ ] Exactly one `AddGame`; catalog ids match; manifest schema 4.
 - [ ] Command ids share the declared group root; every command declares a summary and examples.
 - [ ] Status inspection is local, read-only and does not throw for a missing install.
 - [ ] Install/launch route through the kernel or explicitly hand off to a store.

@@ -45,7 +45,7 @@ need_arg "$project" "module directory"
 [[ -d "$project" ]] || die "'$project' is not a directory."
 [[ -n "$source_root" ]] || source_root="$(find_rook_root "" 2>/dev/null || true)"
 rl="$(resolve_rl "$source_root" "$explicit_rl" || true)"
-[[ -n "$rl" ]] || die "No contract-3 rl found. Install the launcher release, build a checkout, or pass --rl."
+[[ -n "$rl" ]] || die "No module-contract rl found. Install the launcher release, build a checkout, or pass --rl."
 
 global=()
 [[ -z "$profile" ]] || global=(--profile "$(to_native_path "$profile")")

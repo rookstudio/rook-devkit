@@ -26,7 +26,7 @@ try {
     $doctor = $doctorText | ConvertFrom-Json
     # The runner has no launcher; that is the one expected failure on a bare host.
     $unexpected = @($doctor.checks | Where-Object {
-        $_.status -eq "FAIL" -and $_.name -ne "contract-3 launcher"
+        $_.status -eq "FAIL" -and $_.name -ne "contract-4 launcher"
     })
     if ($unexpected.Count -gt 0) {
         throw "doctor reported unexpected failure(s): $($unexpected.name -join ', ')"

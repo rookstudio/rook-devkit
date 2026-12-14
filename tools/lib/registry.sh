@@ -48,7 +48,7 @@ need_arg() { if [[ -z "${1:-}" ]]; then die "Missing $2."; fi; }
 resolve_registry_rl() {
   local explicit="${1:-}" root
   root="$(find_rook_root "" 2>/dev/null || true)"
-  resolve_rl "$root" "$explicit" || die "No contract-3 rl found. Install the launcher release, build a checkout, or pass --rl."
+  resolve_rl "$root" "$explicit" || die "No module-contract rl found. Install the launcher release, build a checkout, or pass --rl."
 }
 
 cmd_init() {

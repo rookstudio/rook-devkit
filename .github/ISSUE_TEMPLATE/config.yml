@@ -5,7 +5,7 @@ contact_links:
     about: Installed launcher, Windows/Git Bash, first module and verification.
   - name: Compatibility and contracts
     url: https://github.com/rookstudio/rook-devkit/blob/main/docs/COMPATIBILITY.md
-    about: The contract-3 authoring commands, manifest rules and trust modes.
+    about: The contract-4 authoring commands, manifest rules and trust modes.
   - name: Security report
     url: https://github.com/rookstudio/rook-devkit/security/policy
     about: Report a vulnerability privately; never open a public issue with secrets.

@@ -1,5 +1,7 @@
 # Onboarding
 
+Status: current · Owner: rook-devkit · Read next: [WORKFLOW.md](WORKFLOW.md), [COMPATIBILITY.md](COMPATIBILITY.md)
+
 ## Path A - Play
 
 Install the current Rook launcher release and follow `rook/docs/install.md`. Rook is pre-release;
@@ -14,7 +16,7 @@ for the devkit helpers.
 ### 1. Install the launcher and the devkit
 
 ```bash
-rl --version                 # module contract 3
+rl --version                 # module contract 4
 git clone https://github.com/rookstudio/rook-devkit.git
 cd rook-devkit
 ./tools/rook doctor
@@ -46,7 +48,7 @@ rl module new Acme.Game --output ~/src
 rl module new Acme.Plugin --output ~/src --template extension
 ```
 
-The launcher writes a project from the SDK shape, a schema-3 manifest, generated conformance tests
+The launcher writes a project from the SDK shape, a schema-4 manifest, generated conformance tests
 and a README. `--template game` owns one catalog card; `--template extension` contributes commands
 or shared providers without a game card. The launcher release carries `sdk-feed/`, so the generated
 project restores the SDK packages without a source checkout or a global NuGet change.
@@ -99,7 +101,7 @@ rl module verify ~/src/Acme.Game/artifacts/modules/acme-game-1.0.0.tar.gz \
 tools/rook audit ~/src/Acme.Game
 ```
 
-`pack` publishes, strips host-owned assemblies, writes `provenance.json`, signs version 3 when a key
+`pack` publishes, strips host-owned assemblies, writes `provenance.json`, signs version 5 when a key
 is supplied, and writes an archive with stable ordering and timestamps. `verify` is trust-only by default; `--load` adds
 entry/registration proof. A registry install is the consumer path. `tools/rook verify` delegates to
 `rl dev verify`, or to `rl module verify` when `--tests`/`--trust-mode` is used.
@@ -147,7 +149,7 @@ Source work is the only reason to clone the full layout. A module author should 
 | Symptom | Cause | Fix |
 |---|---|---|
 | `NU1102` / `NU1603` for the SDK package | The generated `nuget.config` points at a missing or stale `sdk-feed/` | Install the launcher release that owns the module SDK, or pass `--sdk-feed <dir>` when scaffolding. |
-| `No contract-3 rl found` | No launcher on `PATH` | Install the current release or pass `--rl /path/to/rl`. |
+| `No module-contract rl found` | No launcher on `PATH` | Install the current release or pass `--rl /path/to/rl`. |
 | `optional native 'dev' module is not available` | The `dev` extension is not installed in the active profile | `rl module registry install dev`, or build/install the `rook-modules` dev package; set `RL_PROFILE` if it lives in an isolated profile. |
 | `MODULE_ABI_MISMATCH` | Module built for another contract major | Rebuild against the SDK package the launcher ships. |
 | `game.no-presence` | `kind: "game"` but no `AddGame` | Add the game status or change the manifest kind. |

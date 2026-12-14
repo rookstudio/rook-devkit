@@ -27,7 +27,7 @@ Entry: a task statement and a writable workspace.
 
 ```bash
 ./tools/rook doctor
-rl --version                       # must say module contract 3
+rl --version                       # must say module contract 4
 ./tools/rook capabilities          # roots and routes this host declares
 ./tools/rook capabilities --installed
 ```
@@ -38,7 +38,7 @@ the command roots the host actually has.
 Recovery:
 
 - `doctor` names a fix: apply that fix and rerun. Do not work around it with a second tool.
-- No contract-3 `rl`: install the launcher, build the checkout, or pass `--rl <path>`; stop only if
+- No module-contract `rl`: install the launcher, build the checkout, or pass `--rl <path>`; stop only if
   the brief forbids installing.
 - `dev` is missing: install it (`rl module registry install dev`) or continue without dev-only
   rungs and record each skip. `capabilities` and `map` work without it.

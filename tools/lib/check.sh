@@ -15,7 +15,7 @@ while [[ $# -gt 0 ]]; do
       cat <<'USAGE'
 Usage: tools/rook check <module-dir> [options]
 
-Delegates to the contract-3 launcher:
+Delegates to the module-contract launcher:
   rl module check <module-dir> [--tests] [--load]
 
   --tests       Build and run the module tests
@@ -36,7 +36,7 @@ need_arg "$path" "module directory"
 [[ -d "$path" ]] || die "'$path' is not a directory."
 [[ -n "$source_root" ]] || source_root="$(find_rook_root "" 2>/dev/null || true)"
 rl="$(resolve_rl "$source_root" "$explicit_rl" || true)"
-[[ -n "$rl" ]] || die "No contract-3 rl found. Install the launcher release, or pass --rl <path>."
+[[ -n "$rl" ]] || die "No module-contract rl found. Install the launcher release, or pass --rl <path>."
 
 args=(module check "$(to_native_path "$path")")
 (( tests )) && args+=(--tests)

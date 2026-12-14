@@ -35,8 +35,8 @@ rl="${RL_BINARY:-$(find_built_rl "$rook_root" || true)}"
 export RL_BINARY="$rl"
 line="$("$rl" --version 2>/dev/null | head -1)"
 case "$line" in
-  *"module contract 3"*) ;;
-  *) printf 'platform: this check needs a contract-3 binary, got: %s\n' "$line" >&2; exit 2 ;;
+  *"module contract "[0-9]*) ;;
+  *) printf 'platform: this check needs a module-contract binary, got: %s\n' "$line" >&2; exit 2 ;;
 esac
 if ! "$rl" --no-color module pack --help 2>&1 | grep -q 'rl module pack'; then
   printf 'platform: this launcher has no `module pack`; update the rook checkout (native authoring is required)\n' >&2
@@ -63,7 +63,8 @@ auto_dir="$tmp/auto/Auto.Platform"
 python3 - "$auto_dir/module.json" <<'PY'
 import json,sys
 data=json.load(open(sys.argv[1],encoding="utf-8"))
-assert data["schemaVersion"]==3, data
+assert data["schemaVersion"]==4, data
+assert data["minHostApi"]==4, data
 assert data["contributes"]["games"][0]["id"]=="eco:auto-platform", data
 PY
 dotnet test "$(to_native_path "$auto_dir/tests/Auto.Platform.Tests/Auto.Platform.Tests.csproj")" --nologo -v:minimal

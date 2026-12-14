@@ -1,5 +1,7 @@
 # Platform map
 
+Status: current · Owner: rook-devkit · Read next: [CAPABILITY-MAP.md](CAPABILITY-MAP.md), [WORKFLOW.md](WORKFLOW.md)
+
 A single-page model of Rook for an agent that has to choose an edit location. Details live in the
 skills and in the platform's own docs; this page answers "what owns this behavior".
 
@@ -42,12 +44,12 @@ is admitted.
 
 | Contract | Assembly / package | What it means |
 |---|---|---|
-| `ILauncherModule`, `IModuleBuilder`, `ModuleCommandGroup`, `ModuleServices`, `ModuleOptions` | `Re.Module.Contracts` (`0.1.0-pre`, assembly `3.0.0.0`) | The module entry and registration seam. `ModuleContract.Version == 3`. |
+| `ILauncherModule`, `IModuleBuilder`, `ModuleCommandGroup`, `ModuleServices`, `ModuleOptions` | `Re.Module.Contracts` (`0.1.0-pre`, assembly `4.0.0.0`) | The module entry and registration seam. `ModuleContract.Version == 4`. |
 | `IGameStatus` + capability interfaces | `Re.Module.Contracts` | One game card; content, saves, backup, diagnostics, captures, update, verify, versions, share, netplay, targets are optional interfaces on the same object. |
 | Product command ergonomics | `Re.Module.Contracts` (`Re.Abi`, `Re.Contracts.Commands`) | `[Command]`, `ProductCommand<,>`, typed results, `FetchView`, consent metadata. |
 | `Re.Module.Sdk` | `Re.Module.Sdk` package | Contracts plus host/kernel/application/platform/UI/GameKit/Steam for a game that opens kernel sessions or renders terminal output. A compile surface, not a sandbox. |
 | `Re.Module.Testing` | Project reference only | Real `PluginHost` and CLI dispatcher over an in-memory platform. |
-| Manifest | `module.json` | Identity, kind, distribution, execution, ordering, settings, capabilities, catalog and signature fields. Schema 3 is current. |
+| Manifest | `module.json` | Identity, kind, distribution, execution, ordering, typed `requires`, settings, capabilities, catalog and signature fields. Schema 4 is current; schema 3 introduced `contributes`. |
 
 ## Where behavior belongs
 

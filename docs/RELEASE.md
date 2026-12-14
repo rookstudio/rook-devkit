@@ -1,5 +1,7 @@
 # Releasing and supporting the devkit
 
+Status: current · Owner: rook-devkit · Read next: [WORKFLOW.md](WORKFLOW.md), [EXTERNAL.md](EXTERNAL.md)
+
 The devkit is a shell/Markdown repository. A release is a tag, a deterministic archive and a tested
 compatibility claim; it does not republish Rook or the SDK packages.
 
@@ -21,7 +23,7 @@ requires Git for Windows.
 
 | Workflow | Trigger | Proves |
 |---|---|---|
-| `ci.yml` | PR, push, merge queue | Linux checks and a Windows PowerShell/Git Bash smoke: frontmatter, links, shell syntax, doctor JSON, installer, friction, and a scaffolded module when a contract-3 `rl` is available |
+| `ci.yml` | PR, push, merge queue | Linux checks and a Windows PowerShell/Git Bash smoke: frontmatter, links, shell syntax, doctor JSON, installer, friction, and a scaffolded module when a contract-4 `rl` is available |
 | `platform.yml` | nightly, push to `main`, manual | Builds `rook`, `rook-core`, `rook-registry` and `Respect.CommandLine`; scaffolds, tests, loads, packs, signs and verifies a module, then installs and runs it |
 | `release.yml` | `v*` tag | Tag/VERSION agreement, lint, deterministic archive and GitHub release |
 

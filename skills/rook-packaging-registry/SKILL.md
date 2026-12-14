@@ -9,7 +9,7 @@ A module is not shipped until its manifest, files, signature and registry entry 
 turns a built module into a package a user can install under the trust mode you claim.
 
 `rl module pack` is the authoring pipeline: publish, strip host-owned assemblies, write
-`provenance.json`, sign version 3, verify the staged package and write an archive with stable
+`provenance.json`, sign version 5, verify the staged package and write an archive with stable
 ordering and timestamps. The
 official repository scripts remain for CI, but an external author uses the launcher command.
 
@@ -18,10 +18,10 @@ official repository scripts remain for CI, but an external author uses the launc
 Before packaging:
 
 - [ ] `id` equals `ILauncherModule.Id`, the directory and the command root.
-- [ ] `kind` is `game` or `extension`; a game declares schema 3 `contributes.games` matching
-      `AddGame` exactly.
+- [ ] `kind` is `game` or `extension`; a game declares schema 3-or-later `contributes.games`
+      matching `AddGame` exactly.
 - [ ] `version` drives the assembly version and the archive name. No separate `Version` property.
-- [ ] `minHostApi` is 3, the supported source host contract.
+- [ ] `minHostApi` is 4, the supported source host contract.
 - [ ] `assembly` and `entry` name the real file/type.
 - [ ] `after` only for hard dependencies; `afterOptional` for ordering.
 - [ ] `settings` lists exactly the names read through `ModuleOptions.Setting`.
@@ -81,13 +81,13 @@ tools/rook verify artifacts/modules/<id>-<version>.tar.gz \
 
 Trust modes:
 
-| Mode | Source contract-3 line requires |
+| Mode | Source contract-4 line requires |
 |---|---|
 | `permissive` (default) | Nothing; a present digest/signature is still verified and fails closed on tamper |
-| `pinned` | `sha256`, `files[]`, `signatureVersion: 3`, a signature from an anchored key |
+| `pinned` | `sha256`, `files[]`, `signatureVersion` 4 (or 5 when `platforms` are declared), a signature from an anchored key |
 
-The pinned requirements above are the only supported release contract. A contract-2 manifest is not
-a target; rebuild against the current SDK package.
+The pinned requirements above are the only supported release contract. An older contract manifest is
+not a target; rebuild against the current SDK package.
 
 Signature versions:
 
@@ -95,8 +95,10 @@ Signature versions:
 - v2 covers every listed file, not manifest declarations; accepted under permissive, refused under
   pinned.
 - v3 covers the manifest declarations the loader acts on (schema, kind, distribution, assembly,
-  entry, execution, contract version, `after`, `afterOptional`, settings, capabilities, games) and
-  every listed file. Required for pinned.
+  entry, execution, contract version, `after`, `afterOptional`, settings, capabilities, games,
+  command roots) and every listed file.
+- v4 adds the normalized `requires` dependency graph; required for pinned trust.
+- v5 adds the declared operating-system platforms; required whenever `platforms` is declared.
 
 The canonical text is exact UTF-8 with `\n`, permissions sorted. A single changed declaration or
 file requires a re-sign. The full payload is in [`references/signing.md`](references/signing.md).
@@ -168,7 +170,7 @@ registries/acme/
   "license": "MPL-2.0",
   "homepage": "https://example.invalid/acme",
   "source": "https://example.invalid/acme-src",
-  "minHostApi": 3
+  "minHostApi": 4
 }
 ```
 
@@ -182,7 +184,7 @@ rl module registry check registries/acme \
 It reads every entry, hashes the exact archive, extracts it with the launcher limits, matches the
 manifest id/version/kind/host API and `after` edges, inspects every managed DLL for the contract
 major, rejects host-owned assemblies, PDB/XML files and unreferenced archives, verifies
-`provenance.json`, and requires a version-3 signature under the supplied key. It never loads
+`provenance.json`, and requires a version-4 or version-5 signature under the supplied key. It never loads
 module code. `--allow-unsigned` is only for a local draft.
 
 Then build:

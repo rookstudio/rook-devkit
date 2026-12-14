@@ -18,10 +18,10 @@ while [[ $# -gt 0 ]]; do
       cat <<'EOF'
 Usage: tools/rook package <module-dir> [options]
 
-Delegates to the contract-3 launcher:
+Delegates to the module-contract launcher:
   rl module pack <project> [--output DIR] [--rid RID] [--portable] [--key PEM]
 
-  --sign KEY        Sign the package with an ECDSA P-256 private key (version 3)
+  --sign KEY        Sign the package with an ECDSA P-256 private key (signature version 5)
   --rid RID         Runtime identifier (default: host runtime)
   --portable        Publish without a runtime identifier
   --output DIR      Archive directory (default: <module>/artifacts/modules)
@@ -42,7 +42,7 @@ need_arg "$dir" "module directory"
 [[ -d "$dir" ]] || die "'$dir' is not a directory."
 [[ -n "$source_root" ]] || source_root="$(find_rook_root "" 2>/dev/null || true)"
 rl="$(resolve_rl "$source_root" "$explicit_rl" || true)"
-[[ -n "$rl" ]] || die "No contract-3 rl found. Install the launcher release, or pass --rl <path>."
+[[ -n "$rl" ]] || die "No module-contract rl found. Install the launcher release, or pass --rl <path>."
 if [[ -n "$sign_key" && ! -f "$sign_key" ]]; then
   die "Signing key '$sign_key' does not exist."
 fi

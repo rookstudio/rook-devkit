@@ -15,7 +15,7 @@ while [[ $# -gt 0 ]]; do
 Usage: tools/rook capabilities [options]
 
 Read the installed command surface from `rl --json commands` and print it grouped
-by command root, for an agent choosing a seam. It needs a contract-3 launcher
+by command root, for an agent choosing a seam. It needs a module-contract launcher
 only; the optional native `dev` module is not required.
 
   --json         Print one normalized JSON document (roots, routes, summaries)
@@ -40,7 +40,7 @@ done
 
 [[ -n "$source_root" ]] || source_root="$(find_rook_root "" 2>/dev/null || true)"
 rl="$(resolve_rl "$source_root" "$explicit_rl" || true)"
-[[ -n "$rl" ]] || die "No contract-3 rl found. Install the launcher release, build a checkout, or pass --rl."
+[[ -n "$rl" ]] || die "No module-contract rl found. Install the launcher release, build a checkout, or pass --rl."
 have python3 || die "Python 3 is required to read the rl JSON envelope."
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/rook-capabilities.XXXXXX")"

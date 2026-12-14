@@ -41,7 +41,7 @@ mkdir -p "$output"
 output="$(cd "$output" && pwd)"
 [[ -n "$source_root" ]] || source_root="$(find_rook_root "" 2>/dev/null || true)"
 rl="$(resolve_rl "$source_root" "$explicit_rl" || true)"
-[[ -n "$rl" ]] || die "No contract-3 rl found. Install the Rook launcher release, or pass --rl <path>."
+[[ -n "$rl" ]] || die "No module-contract rl found. Install the Rook launcher release, or pass --rl <path>."
 
 case "$template" in game|extension) ;; *) die "--template must be game or extension." ;; esac
 

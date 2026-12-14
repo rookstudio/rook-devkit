@@ -1,7 +1,7 @@
 # Manifest schema
 
-This reference describes the public contract-3 manifest (schema 1-3). Source of truth:
-`rook/src/Re.Modules/ModuleManifest.cs`. Current schema `3`; the host accepts 1-3.
+This reference describes the public contract-4 manifest (schema 1-4). Source of truth:
+`rook/src/Re.Modules/ModuleManifest.cs`. Current schema `4`; the host accepts 1-4.
 Unknown JSON fields are rejected. The reader is case-insensitive for field names.
 
 ## Fields
@@ -11,38 +11,41 @@ Unknown JSON fields are rejected. The reader is case-insensitive for field names
 | `id` | string, required | <=64 chars; starts alnum; then alnum, `-`, `_`, `.`, `:`; equals module `Id` |
 | `assembly` | string, required | DLL below the module dir; <=260 chars; no control chars |
 | `entry` | string, required | fully qualified type; <=260 chars; no control chars |
-| `schemaVersion` | int, default 1 | 1, 2 or 3 |
+| `schemaVersion` | int, default 1 | 1, 2, 3 or 4 |
 | `version` | string, default `1.0.0` | non-empty, <=64 chars; registry requires semver |
 | `kind` | `game`, `extension`, absent | absent reads as extension; unknown refused before load |
 | `distribution` | `bundled`, `registry`, absent | absent = bundled; only `registry` updates via registry |
 | `execution` | `in-process`, `isolated` | isolated moves command handlers to a worker; registration stays in-process, not a sandbox |
 | `after` | string[] | required ordering/dependency edges; <=64; no self/duplicates; missing id skips module and dependents |
 | `afterOptional` | string[] | schema >=2; ordering hint; absent is ignored |
-| `minHostApi` | int, default 1 | 1..host contract (3); above is refused |
+| `requires` | object[] | schema 4; `{id, range?, optional?}` typed dependencies; ids unique across `requires`, `after` and `afterOptional`; required deps must be installed inside their semantic range |
+| `minHostApi` | int, default 1 | 1..host contract (4); above is refused |
 | `contractVersion` | int? | descriptive only; the PE reference is authoritative |
 | `permissions` | string[] | advisory; <=128 chars; no delimiter; no duplicates |
 | `settings` | string[] | exact allowlist for `ModuleOptions.Setting`; <=128; no duplicates |
 | `capabilities` | string[] | <=32 lowercase `domain:name`; 3-96 chars; segments <=48/47; no duplicates |
-| `contributes` | object, schema 3 | `games[]` catalog: `id`, `name`, optional `storeIds`, `executable`, `roots`, `tools` |
+| `contributes` | object, schema 3 | `games[]` catalog (`id`, `name`, optional `storeIds`, `executable`, `roots`, `tools`) and `commandRoots[]` for lazy CLI composition |
 | `sha256` | 64 hex | entry assembly digest; verified when present; pinned requires it |
 | `signature` | base64 | ECDSA P-256/SHA-256, P1363 or DER |
 | `signatureAlgorithm` | default `ecdsa-p256-sha256` | any other value with a signature is refused |
-| `signatureVersion` | int, default 1 | 1, 2 or 3 only |
-| `files` | `[{path, sha256}]` | required v2/v3; forbidden v1; must include the entry assembly |
+| `signatureVersion` | int, default 1 | 1, 2, 3, 4 or 5 only |
+| `files` | `[{path, sha256}]` | required v2-v5; forbidden v1; must include the entry assembly |
+| `platforms` | string[] | schema/platform tokens; empty means all; a manifest declaring `platforms` requires signature version 5 |
 
 `contributes.games` limits: <=32 games; id is a contribution token; name <=120; <=16 storeIds with
-token keys <=32 and values <=128; executable <=512; <=32 roots/tools. A schema-3 game module must
-declare games, and the loader compares the exact id set with `AddGame`. A signed manifest with
-`contributes` requires signature version 3.
+token keys <=32 and values <=128; executable <=512; <=32 roots/tools. A schema-3-or-later game
+module must declare games, and the loader compares the exact id set with `AddGame`. A signed
+manifest with `contributes` requires signature version 3 or later; `requires` requires version 4
+under pinned trust, and declared `platforms` requires version 5.
 
 ## Validation order
 
 1. JSON parse, unknown fields, required identity.
-2. schema in 1..3.
-3. `signatureVersion` and `files` consistency (v1 forbids files; v2/v3 require files).
+2. schema in 1..4.
+3. `signatureVersion` and `files` consistency (v1 forbids files; v2-v5 require files).
 4. `minHostApi` range.
-5. `kind`, `distribution`, `execution` tokens.
-6. identity token grammar, dependency graph (no self/duplicate/cycle), contribution rules.
+5. `kind`, `distribution`, `execution`, platform tokens.
+6. identity token grammar, dependency/requirement graph (no self/duplicate/cycle), contribution rules.
 7. capabilities grammar.
 8. On load: PE `Re.Module.Contracts` major, assembly stamp, digest/signature/revocation.
 
@@ -65,7 +68,7 @@ Extended game:
 
 ```json
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "kind": "game",
   "distribution": "registry",
   "execution": "in-process",
@@ -73,7 +76,8 @@ Extended game:
   "version": "0.1.0",
   "assembly": "Re.Module.Acme.dll",
   "entry": "Re.Module.Acme.AcmeModule",
-  "minHostApi": 3,
+  "minHostApi": 4,
+  "requires": [],
   "after": [],
   "afterOptional": ["accounts"],
   "permissions": [],
@@ -92,7 +96,7 @@ Extended game:
 | Code | Cause |
 |---|---|
 | `module.abi-mismatch` / `MODULE_ABI_MISMATCH` | PE reference to another contract major |
-| module speaks contract N | assembly stamp differs from 3 |
+| module speaks contract N | assembly stamp differs from the host contract (4) |
 | unknown field | typo or a future field on an older host |
 | unknown kind/distribution/execution | invalid token |
 | missing dependency | `after` names an absent module |

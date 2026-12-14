@@ -9,7 +9,7 @@ SDK feed and this devkit. No Rook source checkout is present, referenced or disc
 
 | Step | Assertion |
 |---|---|
-| Launcher | `rl --version` reports `module contract 3`; `rl module pack` exists |
+| Launcher | `rl --version` reports `module contract 4`; `rl module pack` exists |
 | Scaffold | `rl module new External.Golden` with `--contracts-version`, `--testing-version`, `--sdk-feed` and no `--contracts-project`, `ROOK_ROOT` or `ROOK_CORE_ROOT` |
 | References | the module csproj uses `PackageReference` for `Re.Module.Contracts` and `Re.Module.Analyzers` and contains no `ProjectReference`; the test csproj package-references `Re.Module.Testing` and has no Rook source project reference |
 | Feed | the generated `nuget.config` points at the supplied feed |
@@ -57,7 +57,7 @@ A green run ends with one `EXTERNAL GREEN` line and an evidence summary. Exit co
 |---|---|
 | `0` | every proof step passed; optional `dev` may be a named skip |
 | `1` | a proof step failed; the failing command's log tail is printed |
-| `2` | a prerequisite is missing or wrong: unset environment, non-contract-3 `rl`, no .NET SDK, no matching feed packages |
+| `2` | a prerequisite is missing or wrong: unset environment, non-contract-4 `rl`, no .NET SDK, no matching feed packages |
 
 ## Dev loop proof
 
@@ -68,7 +68,7 @@ generated package-only module.
 
 | Step | Assertion |
 |---|---|
-| Dev package | `rl --version` reports `module contract 3`; the package manifest id is `dev`; `rl module install` into the temporary profile succeeds and exposes `rl dev test`/`rl dev scenario` |
+| Dev package | `rl --version` reports `module contract 4`; the package manifest id is `dev`; `rl module install` into the temporary profile succeeds and exposes `rl dev test`/`rl dev scenario` |
 | Scaffold | `rl module new Dev.Loop` is package-only (`PackageReference` only, no `ProjectReference` in the module csproj), uses the resolved feed version and declares the generated `re.product/dev-loop.hello` command |
 | `dev test` | `--install --keep` passes source check, tests, pack, native install, load and the command registry; its temporary profile contains `user-modules/dev-loop` |
 | `dev scenario` | `--install --keep` passes three assertions: `commands` exit 0 and lists `rl dev-loop hello`; `hello world` exit 0 with `Hello, world from dev-loop.`; a missing argument exits 2 with `RCL1008` |

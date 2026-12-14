@@ -1,4 +1,4 @@
-# Contribution seams (contract 3)
+# Contribution seams (contract 4)
 
 Exact registration surfaces and capability interfaces. Paths are in `rook/src/Re.Module.Contracts`
 unless marked otherwise. A game implements optional capabilities on the same object registered with

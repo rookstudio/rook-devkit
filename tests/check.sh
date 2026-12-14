@@ -142,7 +142,7 @@ PY
     cat "$tmp_wrappers/capabilities.err" >&2 || true
   fi
 else
-  printf 'skip capabilities --json (no contract-3 rl)\n'
+  printf 'skip capabilities --json (no module-contract rl)\n'
 fi
 rm -rf "$tmp_wrappers"
 
@@ -294,7 +294,7 @@ PY
     fi
     rm -rf "$tmp_game"
   else
-    printf 'skip scaffold (no contract-3 rl; install a launcher release or set ROOK_ROOT)\n'
+    printf 'skip scaffold (no module-contract rl; install a launcher release or set ROOK_ROOT)\n'
   fi
 fi
 

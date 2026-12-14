@@ -113,8 +113,8 @@ if [[ -n "$built_rl" ]]; then
 elif [[ -n "$rook_root" ]]; then
   add_check WARN "built rl" "no artifacts/rl-publish/rl or rl.exe"     "Build the launcher, e.g. ./gate.sh --app-only."
 fi
-if [[ -z "$built_rl" && "$installed_contract" != "3" ]]; then
-  add_check FAIL "contract-3 launcher" "no built source launcher and no installed contract-3 rl" \
+if [[ -z "$built_rl" && "$installed_contract" != "4" ]]; then
+  add_check FAIL "contract-4 launcher" "no built source launcher and no installed contract-4 rl" \
     "Install the current Rook launcher release, or build the checkout's artifacts/rl-publish/rl."
 fi
 

@@ -51,7 +51,7 @@ if [[ -n "$tail" && ! "$tail" =~ ^[0-9]+$ ]]; then
 fi
 [[ -n "$source_root" ]] || source_root="$(find_rook_root "" 2>/dev/null || true)"
 rl="$(resolve_rl "$source_root" "$explicit_rl" || true)"
-[[ -n "$rl" ]] || die "No contract-3 rl found. Install the launcher release, build a checkout, or pass --rl."
+[[ -n "$rl" ]] || die "No module-contract rl found. Install the launcher release, build a checkout, or pass --rl."
 if [[ -n "$profile" ]]; then
   RL_PROFILE="$(to_native_path "$profile")" require_native_dev "$rl" "rl dev logs"
 else
