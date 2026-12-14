@@ -46,10 +46,10 @@ Set `RL_DEV_PACKAGE` to a `dev-*.tar.gz` package to install it into the temporar
 exercise `rl dev test`. Without it, the script uses a `dev` module already exposed by the active
 profile, or reports a named skip.
 
-A local SDK feed is repacked with the same `0.1.0-pre` version while the contract is stabilizing.
-NuGet caches that version by id, so after a local repack use a fresh `NUGET_PACKAGES` directory (the
-proof scripts do) or clear the global package cache. A published feed must bump the version instead
-of replacing an artifact.
+The `0.1.0-pre` SDK packages are published on nuget.org. A local SDK feed is repacked with the same
+version while the contract is stabilizing; NuGet caches that version by id, so after a local repack
+use a fresh `NUGET_PACKAGES` directory (the proof scripts do) or clear the global package cache. A
+published feed must bump the version instead of replacing an artifact.
 
 A green run ends with one `EXTERNAL GREEN` line and an evidence summary. Exit codes:
 
