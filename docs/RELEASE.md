@@ -24,7 +24,7 @@ requires Git for Windows.
 | Workflow | Trigger | Proves |
 |---|---|---|
 | `ci.yml` | PR, push, merge queue | Linux checks and a Windows PowerShell/Git Bash smoke: frontmatter, links, shell syntax, doctor JSON, installer, friction, and a scaffolded module when a contract-4 `rl` is available |
-| `platform.yml` | nightly, push to `main`, manual | Builds `rook`, `rook-core`, `rook-registry` and `Respect.CommandLine`; scaffolds, tests, loads, packs, signs and verifies a module, then installs and runs it |
+| `platform.yml` | nightly, push to `main`, manual | Builds `rook`, `rook-core` and `rook-registry`; scaffolds, tests, loads, packs, signs and verifies a module, then installs and runs it |
 | `release.yml` | `v*` tag | Tag/VERSION agreement, lint, deterministic archive and GitHub release |
 
 `platform.yml` is the compatibility claim. A green lint run alone says nothing about whether the

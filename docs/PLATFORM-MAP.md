@@ -18,7 +18,8 @@ skills and in the platform's own docs; this page answers "what owns this behavio
 
 Direction rule: `rook-core` never references `rook`; `rook` references core contracts; a game
 module references the SDK and its own ecosystem project. Dependencies between repositories are
-path properties in `Directory.Build.props` (`RookRoot`, `CoreRoot`, `ReLibRoot`, `RespectRoot`).
+path properties in `Directory.Build.props` (`RookRoot`, `CoreRoot`, `ReLibRoot`); Respect.CommandLine
+is consumed from NuGet.
 
 ## Layers at runtime
 

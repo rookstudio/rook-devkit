@@ -31,9 +31,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # Rook's project graph expects rook/ and rook-core/ to be siblings, and
-      # Respect.CommandLine two levels above rook. Match that layout instead of
-      # teaching the platform a CI-only path shape.
+      # Rook's project graph expects rook/ and rook-core/ to be siblings. Match that layout
+      # instead of teaching the platform a CI-only path shape.
       - uses: actions/checkout@v4
         with:
           repository: rookstudio/rook
@@ -49,12 +48,6 @@ jobs:
           repository: rookstudio/rook-registry
           path: ws/rook-registry
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Hoxiee/Respect.CommandLine
-          path: Respect.CommandLine
-          persist-credentials: false
-
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"

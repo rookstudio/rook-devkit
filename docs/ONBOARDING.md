@@ -125,7 +125,6 @@ repository gate:
 
 ```text
 ~/Projects/rookstudio/
-  Respect.CommandLine/
   ws/
     rook/
     rook-core/
