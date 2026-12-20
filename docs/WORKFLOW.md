@@ -85,6 +85,11 @@ Order:
 6. Optional capabilities: content, saves, backup, diagnostics, captures, updates, verify, versions,
    share, netplay, server browser. Each must refuse correctly when unsupported.
 7. Doctor probes and daemon operations for background work.
+8. Sandbox grants: declare `sandbox.grants.json` beside `module.json` with nouns only (`state`,
+   `cache`, `roots`, `origins`, `credentials`, `launchables`, `endpoints`, `exports`), no wildcards,
+   and credentials that reference only origins declared in the same file. Run
+   `tools/rook grants <dir>`. The host resolves actual paths/targets and asks consent; a declaration
+   is never authority.
 
 **Exit evidence:** the module builds with warnings as errors; conformance and the first host test
 pass; every refusal returns a typed code and a `Next` command.
@@ -162,11 +167,13 @@ in [`EXTERNAL.md`](EXTERNAL.md). The source-checkout path remains `tests/platfor
 
 ```bash
 ./tools/rook schema --output module.schema.json
+./tools/rook schema --grants
+./tools/rook grants ~/src/Acme.Game
 ./tools/rook compat ~/src/Acme.Game
 ./tools/rook logs --profile /tmp/rook-dev
 ```
 
-`schema` emits the exact manifest JSON Schema from the launcher. `compat` checks a source tree or
+`schema` emits the exact manifest JSON Schema from the launcher (`--grants` emits the sandbox grants schema). `grants` delegates to `rl module grants` and displays the declared noun grants; it does not validate a second policy, and a declaration is not authority. `compat` checks a source tree or
 archive against the running host's contract, schema, `minHostApi`, execution mode and platform
 without loading it. `logs` reads the profile daemon log or lists child process logs; a missing log is
 a normal result, not an error.

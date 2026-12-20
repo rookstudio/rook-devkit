@@ -141,6 +141,11 @@ not implement `IContentGame`. A store-owned game does not fake `ManagesInstall` 
   not declare.
 - **Secrets.** `SecretRef` in the launch description or an `AccountSessionLease`; resolve only at
   the process boundary. No secret in a plan.
+- **Sandbox grants.** Declare `sandbox.grants.json` beside `module.json`; `tools/rook schema --grants`
+  prints the v1 schema and `tools/rook grants <dir>` inspects the declaration. Use nouns only:
+  `state`, `cache`, `roots`, `origins`, `credentials`, `launchables`, `endpoints`, `exports`. No
+  wildcards; `credentials` may reference only origins declared in the same file. The host resolves
+  actual paths/targets and asks consent. Never claim or rely on grants as authority.
 - **Refusals.** Every failure is `ProductError(Code, Message, Next, Details)` or a typed
   capability exception. No bare prose and no exit-code-only failure.
 - **Progress.** Use the shared stage tokens (`resolve`, `download`, `write`, `verify`, `complete`)
@@ -173,6 +178,7 @@ If a requirement cannot be observed in one of these, the design is not testable 
 - [ ] Every network source is declared; every effect has consent and a refusal code.
 - [ ] Targets publish stable ids; content/saves/share/launch use the same ids.
 - [ ] Secrets stay out of facts, JSON, argv, environment literals and logs.
+- [ ] `sandbox.grants.json` declares only nouns, with no wildcards and credential origins declared in the same file.
 - [ ] Capabilities reflect reality; no fake empty instance list or account chooser.
 - [ ] Registration is idempotent and tolerates an empty service bag: conformance re-runs
       `Register` without activation services. Use `Find<T>()` for optional services and defer
@@ -192,6 +198,7 @@ If a requirement cannot be observed in one of these, the design is not testable 
 - `AddGame` returning a fake instance for a game with no instance model.
 - Writing directories in `Register` so conformance has side effects.
 - A manifest that declares capabilities the code never implements.
+- Treating `sandbox.grants.json` as authority, or using wildcards or undeclared credential origins.
 - A second registration for a capability instead of implementing it on the game status.
 
 ## Next

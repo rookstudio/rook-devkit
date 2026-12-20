@@ -52,6 +52,12 @@ From `rook/docs/app-invariants.md`:
 Structural rules: game-free base, declarations not UI branches, durable effects, product store
 schema `user_version = 1` (no migration ladder), no secret in a plan.
 
+Sandbox grants: a module may ship a data-only `sandbox.grants.json` beside `module.json`; v1 is
+`protocol/module-grants.schema.json` and `rl module grants <dir>`. Nouns only: `state`, `cache`,
+`roots`, `origins`, `credentials`, `launchables`, `endpoints`, `exports`. No wildcards; credentials
+may reference only origins declared in the same file. The host resolves actual paths/targets and
+asks consent. Declarations never grant authority; never claim they are enforced authority.
+
 An invariant is never deleted to make a suite green. A deliberate gap goes in
 `rook/docs/known-gaps.md` in the same commit that creates it.
 

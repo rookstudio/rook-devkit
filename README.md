@@ -92,6 +92,8 @@ The devkit wrappers add only the agent-facing pieces:
 ./tools/rook new-module Acme.Game --output ~/src   # game brief
 ./tools/rook new-module Acme.Plugin --template extension --output ~/src  # module brief
 ./tools/rook capabilities --installed               # command roots and installed modules
+./tools/rook grants ~/src/Acme.Game                 # declared sandbox grants (rl module grants)
+./tools/rook schema --grants --output module-grants.schema.json
 ./tools/rook map content                            # capability-map headings
 ./tools/rook dev ~/src/Acme.Game -- --json commands  # rl dev run, isolated root
 ./tools/rook audit ~/src/Acme.Game                   # rl dev audit scorecard
@@ -128,7 +130,7 @@ registry or built from the separate `rook-modules` checkout.
 | Piece | Purpose |
 |---|---|
 | `skills/` | Ten agent skills with decision trees, exact contract references, anti-patterns and verification. |
-| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`/`new-module`, `check`, `dev`, `audit`, `schema`, `compat`, `logs`, `verify`, `package`, `registry`, `watch`, `bench`, `capabilities`, `map`, `friction`, `brief`, `version`. `dev`, `audit`, `compat`, `logs`, `watch`, `bench` and registry add/remove/check are thin adapters over `rl dev`; `capabilities` reads `rl --json commands`; `map` reads `docs/CAPABILITY-MAP.md`; `schema` reads the native manifest schema; `check` and `package` delegate to `rl module`; `verify` uses `rl dev verify` with a native fallback. |
+| `tools/rook` | `bootstrap`, `doctor`, `install-skills`, `new-game`/`new-module`, `check`, `dev`, `audit`, `schema`, `compat`, `logs`, `verify`, `package`, `registry`, `watch`, `bench`, `capabilities`, `grants`, `map`, `friction`, `brief`, `version`. `dev`, `audit`, `compat`, `logs`, `watch`, `bench` and registry add/remove/check are thin adapters over `rl dev`; `capabilities` reads `rl --json commands`; `grants` delegates to `rl module grants` for declared sandbox grants; `map` reads `docs/CAPABILITY-MAP.md`; `schema` reads the native manifest or grants schema; `check` and `package` delegate to `rl module`; `verify` uses `rl dev verify` with a native fallback. |
 | `templates/` | Briefs and review/support checklists to fill before code. |
 | `prompts/` | Maintainer persona prompts for testing the guidance. |
 | `docs/` | Capability map, platform map, workflow, compatibility, onboarding, friction, release process, [agent simulation protocol](docs/AGENT-SIMULATION.md) and the [external author and dev loop proofs](docs/EXTERNAL.md). |

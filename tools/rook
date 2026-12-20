@@ -25,7 +25,8 @@ Commands:
   check            Delegate to rl module check; build and optionally test/load the source tree.
   dev              Delegate to rl dev run; stage an isolated root and run a nested rl.
   audit            Delegate to rl dev audit and print its native scorecard.
-  schema           Print or write the module.json JSON Schema from the launcher.
+  schema           Print or write the module.json or sandbox grants JSON Schema from the launcher.
+  grants           Delegate to rl module grants; inspect declared sandbox grants by noun.
   compat           Delegate to rl dev compat; check a manifest against this host.
   logs             Delegate to rl dev logs; read the profile daemon/session logs.
   verify           Delegate to rl dev verify (rl module verify for --tests/--trust-mode).
@@ -60,6 +61,7 @@ case "$cmd" in
   dev) source "$DEVKIT_ROOT/tools/lib/dev.sh" ;;
   audit) source "$DEVKIT_ROOT/tools/lib/audit.sh" ;;
   schema) source "$DEVKIT_ROOT/tools/lib/schema.sh" ;;
+  grants) source "$DEVKIT_ROOT/tools/lib/grants.sh" ;;
   compat) source "$DEVKIT_ROOT/tools/lib/compat.sh" ;;
   logs) source "$DEVKIT_ROOT/tools/lib/logs.sh" ;;
   verify) source "$DEVKIT_ROOT/tools/lib/verify.sh" ;;

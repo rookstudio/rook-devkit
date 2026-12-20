@@ -95,12 +95,16 @@ rm -rf "$tmp_skills"
 # 5b. Agent wrappers: help stays local, map reads the real file, capabilities parses the envelope.
 tmp_wrappers="$(mktemp -d)"
 wrappers_ok=1
-for wrapper in watch bench capabilities map; do
+for wrapper in watch bench capabilities map grants; do
   if ! ./tools/rook "$wrapper" --help >/dev/null 2>&1; then
     bad "tools/rook $wrapper --help"
     wrappers_ok=0
   fi
 done
+if ! ./tools/rook schema --grants --help >/dev/null 2>&1; then
+  bad "tools/rook schema --grants --help"
+  wrappers_ok=0
+fi
 if ./tools/rook map >"$tmp_wrappers/map.out" 2>/dev/null \
   && grep -q 'docs/CAPABILITY-MAP.md' "$tmp_wrappers/map.out"; then
   :
@@ -143,6 +147,97 @@ PY
   fi
 else
   printf 'skip capabilities --json (no module-contract rl)\n'
+fi
+
+# 5c. Mock rl proves the grants wrapper and schema delegation without a real launcher.
+mock_dir="$tmp_wrappers/mock-module"
+mkdir -p "$mock_dir"
+mock_schema="$tmp_wrappers/grants.schema.json"
+printf '%s' '{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"mock grants","schemaVersion":1}' >"$mock_schema"
+mock_envelope="$tmp_wrappers/grants-envelope.json"
+cat >"$mock_envelope" <<'JSON'
+{"data":{"payload":{"path":"/tmp/mock-module","moduleId":"mock","schemaVersion":1,"grantCount":2,"summary":["state settings (1048576 bytes)","origin api -> https://example.com:443/v1"],"valid":true}}}
+JSON
+mock_rl="$tmp_wrappers/mock-rl"
+mock_log="$tmp_wrappers/mock-rl.log"
+cat >"$mock_rl" <<'SH'
+#!/usr/bin/env bash
+seen_module=0; seen_grants=0; schema=0; json=0; module=""; output=""; raw_args="$*"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --no-color) shift ;;
+    --json) json=1; shift ;;
+    --schema) schema=1; shift ;;
+    --output) output="${2:-}"; shift 2 ;;
+    module) seen_module=1; shift ;;
+    grants) seen_grants=1; shift ;;
+    *) [[ -n "$module" ]] || module="$1"; shift ;;
+  esac
+done
+printf '%s\n' "$raw_args" >> "$MOCK_LOG"
+if (( seen_module && seen_grants && schema )); then
+  if [[ -n "$output" ]]; then
+    cat "$MOCK_SCHEMA" >"$output"
+  else
+    cat "$MOCK_SCHEMA"
+  fi
+  exit 0
+fi
+if (( seen_module && seen_grants && json )) && [[ -d "$module" ]]; then
+  cat "$MOCK_ENVELOPE"
+  exit 0
+fi
+echo "mock rl: unexpected args: $*" >&2
+exit 64
+SH
+chmod +x "$mock_rl"
+if MOCK_LOG="$mock_log" MOCK_SCHEMA="$mock_schema" MOCK_ENVELOPE="$mock_envelope" \
+     ./tools/rook grants "$mock_dir" --rl "$mock_rl" \
+     >"$tmp_wrappers/grants.out" 2>"$tmp_wrappers/grants.err" \
+  && grep -q '^Module: mock$' "$tmp_wrappers/grants.out" \
+  && grep -q '^Grants: 2 ' "$tmp_wrappers/grants.out" \
+  && grep -q '^Summary:$' "$tmp_wrappers/grants.out" \
+  && grep -q '^  state settings (1048576 bytes)$' "$tmp_wrappers/grants.out" \
+  && grep -q -- '--json module grants' "$mock_log"; then
+  if MOCK_LOG="$mock_log" MOCK_SCHEMA="$mock_schema" MOCK_ENVELOPE="$mock_envelope" \
+       ./tools/rook grants "$mock_dir" --json --rl "$mock_rl" \
+       >"$tmp_wrappers/grants.json" 2>"$tmp_wrappers/grants-json.err" \
+    && python3 - "$tmp_wrappers/grants.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    document = json.load(handle)
+payload = ((document.get("data") or {}).get("payload")) or {}
+if payload.get("moduleId") != "mock" or payload.get("grantCount") != 2:
+    raise SystemExit("grants --json payload is inconsistent")
+PY
+  then
+    okay "grants wrapper mock"
+  else
+    bad "grants --json wrapper mock"
+    cat "$tmp_wrappers/grants-json.err" >&2 || true
+  fi
+else
+  bad "grants wrapper mock"
+  cat "$tmp_wrappers/grants.err" >&2 || true
+fi
+
+if MOCK_LOG="$mock_log" MOCK_SCHEMA="$mock_schema" MOCK_ENVELOPE="$mock_envelope" \
+     ./tools/rook grants --schema --rl "$mock_rl" >"$tmp_wrappers/grants-schema.out" 2>"$tmp_wrappers/grants-schema.err" \
+  && cmp -s "$tmp_wrappers/grants-schema.out" "$mock_schema" \
+  && MOCK_LOG="$mock_log" MOCK_SCHEMA="$mock_schema" MOCK_ENVELOPE="$mock_envelope" \
+     ./tools/rook schema --grants --rl "$mock_rl" >"$tmp_wrappers/schema-grants.out" 2>"$tmp_wrappers/schema-grants.err" \
+  && cmp -s "$tmp_wrappers/schema-grants.out" "$mock_schema" \
+  && MOCK_LOG="$mock_log" MOCK_SCHEMA="$mock_schema" MOCK_ENVELOPE="$mock_envelope" \
+     ./tools/rook schema --grants --output "$tmp_wrappers/schema-grants-file.json" --rl "$mock_rl" \
+     >"$tmp_wrappers/schema-grants-output.out" 2>"$tmp_wrappers/schema-grants-output.err" \
+  && cmp -s "$tmp_wrappers/schema-grants-file.json" "$mock_schema"; then
+  okay "schema --grants exact bytes"
+else
+  bad "schema --grants exact bytes"
+  cat "$tmp_wrappers/grants-schema.err" "$tmp_wrappers/schema-grants.err" \
+    "$tmp_wrappers/schema-grants-output.err" 2>/dev/null >&2 || true
 fi
 rm -rf "$tmp_wrappers"
 

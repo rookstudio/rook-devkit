@@ -2,7 +2,7 @@
 # tools/rook schema
 set -euo pipefail
 
-output=""; explicit_rl=""; source_root=""; json=0
+output=""; explicit_rl=""; source_root=""; json=0; grants=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -10,26 +10,31 @@ while [[ $# -gt 0 ]]; do
     --source|--root) source_root="${2:-}"; shift 2 ;;
     --output) output="${2:-}"; shift 2 ;;
     --json) json=1; shift ;;
+    --grants) grants=1; shift ;;
     -h|--help)
       cat <<'USAGE'
-Usage: tools/rook schema [--output FILE] [--json] [--rl PATH]
+Usage: tools/rook schema [--output FILE] [--json] [--grants] [--rl PATH]
 
 Delegate to the native module command:
   rl module schema [--output FILE]
+  rl module grants --schema
 
 Print the embedded module.json JSON Schema (draft 2020-12) covering manifest
-schema versions 1 through 3. The wrapper emits the exact document bytes on
-stdout, so redirection and pipes are safe; --output writes the same bytes to a
-file. --json returns the typed payload with the schema text, dialect, supported
+schema versions 1 through 3. With --grants, print the protocol/module-grants.schema.json
+document bytes instead. The wrapper emits the exact document bytes on stdout, so
+redirection and pipes are safe; --output writes the same bytes to a file. --json
+returns the typed manifest payload with the schema text, dialect, supported
 versions and absolute path when written.
 
   --output FILE  Write the schema document to FILE
-  --json         Machine-readable launcher envelope
+  --json         Machine-readable launcher envelope (manifest schema only)
+  --grants       Print the sandbox grants schema instead of the manifest schema
   --rl PATH      Contract-3 launcher (default: built source, then installed rl)
   --source ROOT  Optional Rook checkout used to find a built launcher
 
 Examples:
   tools/rook schema --output module.schema.json
+  tools/rook schema --grants --output module-grants.schema.json
   tools/rook schema --json
 USAGE
       exit 0 ;;
@@ -41,6 +46,19 @@ done
 [[ -n "$source_root" ]] || source_root="$(find_rook_root "" 2>/dev/null || true)"
 rl="$(resolve_rl "$source_root" "$explicit_rl" || true)"
 [[ -n "$rl" ]] || die "No module-contract rl found. Install the launcher release, build a checkout, or pass --rl."
+
+if (( grants )); then
+  (( ! json )) || die "--json cannot be combined with --grants; use --output FILE or redirect stdout."
+  if [[ -n "$output" ]]; then
+    "$rl" --no-color module grants --schema --output "$(to_native_path "$output")" >/dev/null
+  else
+    work="$(mktemp -d "${TMPDIR:-/tmp}/rook-schema-grants.XXXXXX")"
+    trap 'rm -rf "$work"' EXIT
+    "$rl" --no-color module grants --schema --output "$(to_native_path "$work/grants.schema.json")" >/dev/null
+    cat "$work/grants.schema.json"
+  fi
+  exit 0
+fi
 
 global=()
 (( json )) && global+=(--json)

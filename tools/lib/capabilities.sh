@@ -92,10 +92,11 @@ def unwrap(document):
 
 def read_commands(document):
     data = unwrap(document)
-    payload = data.get("payload")
-    if isinstance(payload, dict) and isinstance(payload.get("commands"), list):
+    payload = data.get("payload") if isinstance(data, dict) else None
+    source = payload if isinstance(payload, dict) else data
+    if isinstance(source, dict) and isinstance(source.get("commands"), list):
         commands = []
-        for entry in payload["commands"]:
+        for entry in source["commands"]:
             if not isinstance(entry, dict):
                 continue
             path = entry.get("path") or []
@@ -111,7 +112,7 @@ def read_commands(document):
                 "summary": str(entry.get("summary") or ""),
             })
         return commands
-    fields = data.get("fields")
+    fields = source.get("fields") if isinstance(source, dict) else None
     if isinstance(fields, list):
         commands = []
         for field in fields:
