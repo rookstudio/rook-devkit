@@ -16,7 +16,7 @@ for the devkit helpers.
 ### 1. Install the launcher and the devkit
 
 ```bash
-rl --version                 # module contract 4
+rl --version                 # module contract 5
 git clone https://github.com/rookstudio/rook-devkit.git
 cd rook-devkit
 ./tools/rook doctor
@@ -48,7 +48,7 @@ rl module new Acme.Game --output ~/src
 rl module new Acme.Plugin --output ~/src --template extension
 ```
 
-The launcher writes a project from the SDK shape, a schema-4 manifest, generated conformance tests
+The launcher writes a project from the SDK shape, a schema-5 manifest, generated conformance tests
 and a README. `--template game` owns one catalog card; `--template extension` contributes commands
 or shared providers without a game card. The launcher release carries `sdk-feed/`, so the generated
 project restores the SDK packages without a source checkout or a global NuGet change.
@@ -67,15 +67,15 @@ rl module check ~/src/Acme.Game --tests
 ```
 
 This reads the manifest with the host reader, builds or tests, checks the entry and dependency ABI,
-and reports the next action. Add `--load` when you want the production loader to construct the entry
-and run `Register` in a temporary root:
+and reports the next action. Add `--load` to run the structural entry metadata check without
+loading the assembly or executing module code:
 
 ```bash
 rl module check ~/src/Acme.Game --tests --load
 ```
 
-`--load` executes module code; a test project still proves behavior. Conformance proves shape, not
-a live install or launch.
+`--load` is structural; a test project or host fixture still proves behavior. Conformance proves
+shape, not a live install or launch.
 
 ### 4. Read in this order
 
@@ -101,10 +101,12 @@ rl module verify ~/src/Acme.Game/artifacts/modules/acme-game-1.0.0.tar.gz \
 tools/rook audit ~/src/Acme.Game
 ```
 
-`pack` publishes, strips host-owned assemblies, writes `provenance.json`, signs version 5 when a key
-is supplied, and writes an archive with stable ordering and timestamps. `verify` is trust-only by default; `--load` adds
-entry/registration proof. A registry install is the consumer path. `tools/rook verify` delegates to
-`rl dev verify`, or to `rl module verify` when `--tests`/`--trust-mode` is used.
+`pack` publishes, strips host-owned assemblies, writes `provenance.json`, signs the canonical
+version-6 descriptor when a key is supplied, and writes an archive with stable ordering and
+timestamps. `verify` is trust-only by default; `--load` adds the structural entry metadata check
+without loading the assembly or executing module code. A registry install is the consumer path.
+`tools/rook verify` delegates to `rl dev verify`, or to `rl module verify` when
+`--tests`/`--trust-mode` is used.
 
 ### Windows
 

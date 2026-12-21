@@ -58,7 +58,7 @@ rl module new Acme.Game --output ~/src
 rl module new Acme.Plugin --output ~/src --template extension
 ```
 
-The launcher writes the project, schema-4 manifest, generated tests and README from the public SDK
+The launcher writes the project, schema-5 manifest, generated tests and README from the public SDK
 shape. `--template game` adds a catalog card; `--template extension` contributes commands or shared
 providers without one. The optional devkit wrapper adds a filled brief and friction log:
 
@@ -76,8 +76,9 @@ providers without one. The optional devkit wrapper adds a filled brief and frict
 Order:
 
 1. Identity and manifest: module id, group, assembly, entry, catalog id, ordering.
-2. `ILauncherModule.Register`: resolve only used services; add plugins, game, probes, daemon
-   handlers, account/share/netplay/browser contributions.
+2. `ILauncherModule.Configure(IModuleConfiguration)`: resolve only used services through
+   `builder.Services`; add plugins, game, probes, daemon handlers, account/share/netplay/browser
+   contributions.
 3. `IGameStatus.InspectAsync`: local, read-only state with ordered steps, install evidence,
    capabilities, targets, selected identity and a typed next command.
 4. Domain/ecosystem: subject kinds, storage boundary, plan, launch description and start.
@@ -88,8 +89,10 @@ Order:
 8. Sandbox grants: declare `sandbox.grants.json` beside `module.json` with nouns only (`state`,
    `cache`, `roots`, `origins`, `credentials`, `launchables`, `endpoints`, `exports`), no wildcards,
    and credentials that reference only origins declared in the same file. Run
-   `tools/rook grants <dir>`. The host resolves actual paths/targets and asks consent; a declaration
-   is never authority.
+   `tools/rook grants <dir>`. The host resolves actual paths/targets and asks consent; the
+   declaration is not self-granted authority. Registry packages carrying it run in the Linux
+   x86-64 guest runtime when available; unqualified platforms refuse guest placement instead of
+   loading them in-process.
 
 **Exit evidence:** the module builds with warnings as errors; conformance and the first host test
 pass; every refusal returns a typed code and a `Next` command.
@@ -99,7 +102,7 @@ pass; every refusal returns a typed code and a `Next` command.
 | Rung | Command | Proves |
 |---|---|---|
 | Source gate | `rl module check <dir> --tests` | Manifest, build, tests, entry/dependency ABI |
-| Load probe | `rl module check <dir> --tests --load` | Production loader constructs the entry and runs `Register` |
+| Load probe | `rl module check <dir> --tests --load` | Structural entry metadata check; no assembly is loaded or module code executed |
 | Acceptance | module-owned tests with temp root, kernel workspace, fake HTTP/process | Install, launch, content, save, refusal and recovery |
 | Package gate | `rl dev audit <dir>` or `tools/rook audit <dir>` | Source policy, check, pack, verify and a native registry gate in one scorecard |
 | Repository | owning repo gate (`rook/gate.sh`, `rook-games/gate.sh`, ...) | The whole repository's contract |
@@ -126,10 +129,10 @@ JSON scorecard. Both commands need the optional native `dev` module (`rl module 
 or build and install the package from a `rook-modules` checkout). Without it they fail with that
 install path instead of falling back to a second policy.
 
-The launcher builds, publishes, strips host-owned assemblies, writes `provenance.json`, signs
-version 5 when a key is supplied, and writes an archive with stable ordering and timestamps. The
-registry check reads the exact archive bytes, manifest, ABI, provenance and signature before a
-builder signs the child document. Hosting and registry publication follow
+The launcher builds, publishes, strips host-owned assemblies, writes `provenance.json`, signs the
+canonical descriptor (signature version 6) when a key is supplied, and writes an archive with stable
+ordering and timestamps. The registry check reads the exact archive bytes, manifest, ABI, provenance
+and signature before a builder signs the child document. Hosting and registry publication follow
 `rook-packaging-registry`; the official registry builder remains in `rook-registry`.
 
 **Exit evidence:** pinned verification passes; a clean `RL_MODULES` root installs and lists the
@@ -153,7 +156,7 @@ the evidence and the workaround with a removal condition.
 
 `tests/external.sh` exercises the whole loop without a Rook source checkout: it scaffolds a module
 from the packaged SDK feed, asserts package-only references, restores and tests it with an isolated
-cache, then runs `rl module check --tests` and `rl module pack`. It needs only a contract-4 `rl` and
+cache, then runs `rl module check --tests` and `rl module pack`. It needs only a contract-5 `rl` and
 its `sdk-feed/`:
 
 ```bash
@@ -173,7 +176,7 @@ in [`EXTERNAL.md`](EXTERNAL.md). The source-checkout path remains `tests/platfor
 ./tools/rook logs --profile /tmp/rook-dev
 ```
 
-`schema` emits the exact manifest JSON Schema from the launcher (`--grants` emits the sandbox grants schema). `grants` delegates to `rl module grants` and displays the declared noun grants; it does not validate a second policy, and a declaration is not authority. `compat` checks a source tree or
+`schema` emits the exact manifest JSON Schema from the launcher (`--grants` emits the sandbox grants schema). `grants` delegates to `rl module grants` and displays the declared noun grants; it does not validate a second policy, and the declaration is not self-granted authority. `compat` checks a source tree or
 archive against the running host's contract, schema, `minHostApi`, execution mode and platform
 without loading it. `logs` reads the profile daemon log or lists child process logs; a missing log is
 a normal result, not an error.

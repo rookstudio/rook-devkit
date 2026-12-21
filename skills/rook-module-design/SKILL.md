@@ -95,7 +95,7 @@ Fill this before scaffolding:
 | Command route | `re.product/<root>.<path>` | `re.product/acme.status` |
 | Ecosystem id | `eco:<module-id>` for a game | `eco:acme` |
 | Plugin ids | `eco.<id>` and `re.product.<id>` | `eco.acme` |
-| Game catalog | schema 4 `contributes.games` matching `AddGame` exactly | `{"id":"eco:acme","name":"Acme"}` |
+| Game catalog | schema 5 `contributes.games` matching `AddGame` exactly | `{"id":"eco:acme","name":"Acme"}` |
 | Ordering | `after` only for a hard dependency; `afterOptional` for ordering without a dependency | `afterOptional: ["accounts"]` |
 | Settings | exact environment names the module reads | `RELIB_ACME_ROOT` |
 | Capabilities | descriptive only; lowercase `domain:name` | `acme:instances` |
@@ -145,7 +145,10 @@ not implement `IContentGame`. A store-owned game does not fake `ManagesInstall` 
   prints the v1 schema and `tools/rook grants <dir>` inspects the declaration. Use nouns only:
   `state`, `cache`, `roots`, `origins`, `credentials`, `launchables`, `endpoints`, `exports`. No
   wildcards; `credentials` may reference only origins declared in the same file. The host resolves
-  actual paths/targets and asks consent. Never claim or rely on grants as authority.
+  actual paths/targets and asks consent; the declaration is not self-granted authority. Registry
+  packages carrying it run in the Linux x86-64 guest runtime when available; unqualified platforms
+  refuse guest placement instead of loading them in-process. Never claim or rely on grants as
+  authority on a platform without a qualified guest runtime.
 - **Refusals.** Every failure is `ProductError(Code, Message, Next, Details)` or a typed
   capability exception. No bare prose and no exit-code-only failure.
 - **Progress.** Use the shared stage tokens (`resolve`, `download`, `write`, `verify`, `complete`)
@@ -171,7 +174,7 @@ If a requirement cannot be observed in one of these, the design is not testable 
 - [ ] Every mechanism was found in the platform or a shared module first; no per-game copy.
 - [ ] Missing seams are recorded in `ROOK-FRICTION.md` with the generalized fix.
 - [ ] No game name enters shared code.
-- [ ] Exactly one `AddGame`; catalog ids match; manifest schema 4.
+- [ ] Exactly one `AddGame`; catalog ids match; manifest schema 5.
 - [ ] Command ids share the declared group root; every command declares a summary and examples.
 - [ ] Status inspection is local, read-only and does not throw for a missing install.
 - [ ] Install/launch route through the kernel or explicitly hand off to a store.
@@ -180,9 +183,10 @@ If a requirement cannot be observed in one of these, the design is not testable 
 - [ ] Secrets stay out of facts, JSON, argv, environment literals and logs.
 - [ ] `sandbox.grants.json` declares only nouns, with no wildcards and credential origins declared in the same file.
 - [ ] Capabilities reflect reality; no fake empty instance list or account chooser.
-- [ ] Registration is idempotent and tolerates an empty service bag: conformance re-runs
-      `Register` without activation services. Use `Find<T>()` for optional services and defer
-      `Require<T>()` work to activation.
+- [ ] Configuration is idempotent and side-effect free: conformance re-runs `Configure`
+      without activation services. Use `Find<T>()` for optional services; a module that uses
+      `Require<T>()` supplies seeded `ModuleServices` to conformance and mounts the required work
+      after the host has seeded those services.
 - [ ] Command option names avoid launcher globals (`--profile`, `--root`, `--json`, `--no-color`,
       `--help`); nested `rl dev` commands inject profile/JSON flags and a collision exits 2.
 - [ ] Tests cover the shape, the journey, consent refusal and one recovery path.
@@ -196,9 +200,9 @@ If a requirement cannot be observed in one of these, the design is not testable 
 - A module-owned SQLite database for content that the platform already models.
 - A custom renderer or ANSI logo inside a product plugin.
 - `AddGame` returning a fake instance for a game with no instance model.
-- Writing directories in `Register` so conformance has side effects.
+- Writing directories in `Configure` so conformance has side effects.
 - A manifest that declares capabilities the code never implements.
-- Treating `sandbox.grants.json` as authority, or using wildcards or undeclared credential origins.
+- Treating `sandbox.grants.json` as self-granted authority, or using wildcards or undeclared credential origins.
 - A second registration for a capability instead of implementing it on the game status.
 
 ## Next

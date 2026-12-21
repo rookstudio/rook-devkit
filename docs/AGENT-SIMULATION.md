@@ -29,7 +29,7 @@ Record these before the run; a score without them is not comparable.
 | Input | Example |
 |---|---|
 | Devkit revision | commit SHA and `VERSION` |
-| Launcher | `rl --version` (must say module contract 4) and `RL_BINARY` if not on `PATH` |
+| Launcher | `rl --version` (must say module contract 5) and `RL_BINARY` if not on `PATH` |
 | Optional modules | `rl module list --json`, especially `dev` |
 | Fixture | `prompts/agentic.md` or another named target |
 | Brief | `tools/rook brief agent --name <task> --role <Role>` |

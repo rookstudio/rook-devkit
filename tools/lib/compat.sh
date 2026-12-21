@@ -24,7 +24,7 @@ an unsupported host API, schema, execution mode or platform exits non-zero.
 
   --profile DIR  Profile whose launcher/dev module should run the check
   --json         Machine-readable launcher envelope
-  --rl PATH      Contract-3 launcher (default: built source, then installed rl)
+  --rl PATH      Contract-5 launcher (default: built source, then installed rl)
   --source ROOT  Optional Rook checkout used to find a built launcher
 
 Install the optional `dev` module once:

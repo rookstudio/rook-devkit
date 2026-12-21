@@ -21,12 +21,12 @@ Usage: tools/rook package <module-dir> [options]
 Delegates to the module-contract launcher:
   rl module pack <project> [--output DIR] [--rid RID] [--portable] [--key PEM]
 
-  --sign KEY        Sign the package with an ECDSA P-256 private key (signature version 5)
+  --sign KEY        Sign the package with an ECDSA P-256 private key (signature version 6)
   --rid RID         Runtime identifier (default: host runtime)
   --portable        Publish without a runtime identifier
   --output DIR      Archive directory (default: <module>/artifacts/modules)
   --project FILE    Module csproj (default: the module directory)
-  --rl PATH         Contract-3 launcher (default: installed rl, then a source build)
+  --rl PATH         Contract-5 launcher (default: installed rl, then a source build)
   --json            Machine output
 
 The launcher owns publish, host-assembly stripping, provenance.json, signing and

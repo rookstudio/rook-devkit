@@ -23,7 +23,7 @@ requires Git for Windows.
 
 | Workflow | Trigger | Proves |
 |---|---|---|
-| `ci.yml` | PR, push, merge queue | Linux checks and a Windows PowerShell/Git Bash smoke: frontmatter, links, shell syntax, doctor JSON, installer, friction, and a scaffolded module when a contract-4 `rl` is available |
+| `ci.yml` | PR, push, merge queue | Linux checks and a Windows PowerShell/Git Bash smoke: frontmatter, links, shell syntax, doctor JSON, installer, friction, and a scaffolded module when a contract-5 `rl` is available |
 | `platform.yml` | nightly, push to `main`, manual | Builds `rook`, `rook-core` and `rook-registry`; scaffolds, tests, loads, packs, signs and verifies a module, then installs and runs it |
 | `release.yml` | `v*` tag | Tag/VERSION agreement, lint, deterministic archive and GitHub release |
 
@@ -46,8 +46,9 @@ current Rook line still accepts the scaffold.
 
 - The launcher release is the module author's runtime and SDK source. The devkit does not bundle
   either.
-- `rl module verify` is trust-only by default. `--load` executes module code deliberately; tests and
-  `rl module install` remain the behavior proof.
+- `rl module verify` is trust-only by default; `--load` adds only the structural entry metadata check
+  and never loads the assembly or executes module code. Tests and `ModuleTestHost` remain the
+  behavior proof.
 - A community registry hosted by a publisher is technically supported; it is not an official
   compatibility guarantee or a submission path into the official index.
 

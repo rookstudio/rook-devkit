@@ -27,12 +27,12 @@ those fall back to the native consumer gate:
   rl module verify <path> [--tests] [--load] [--trust-key PEM] [--trust-mode MODE]
 
   --tests          Run the module test project before trust/load checks
-  --load           Load the package in a temporary module root (executes module code)
+  --load           Perform the structural entry metadata check; no assembly is loaded
   --trust-key PEM  Verify a signed package with this publisher key
   --trust-mode M   permissive (default) or pinned (native module verify only)
   --keep           Keep the temporary verification root (rl dev verify only)
   --json           Machine-readable launcher envelope
-  --rl PATH        Contract-3 launcher (default: built source, then installed rl)
+  --rl PATH        Contract-5 launcher (default: built source, then installed rl)
 
 The launcher's manifest reader, trust audit and loader are the authority. The
 `rl dev verify` path owns its temporary root; the `rl module verify` fallback

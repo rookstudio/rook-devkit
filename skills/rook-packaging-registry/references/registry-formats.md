@@ -100,7 +100,8 @@ the child signature, so a compromised host cannot swap a pinned child.
    every range wins.
 4. Download the archive over HTTPS (or a local path for a local source), verify the archive SHA-256
    (256 MiB cap), extract, and check the manifest id/version against the offer.
-5. Run the production loader and trust admission.
+5. Inspect the package data-only (manifest, trust, ABI, entry metadata, dependencies and sealed file
+   tree) before committing admission; no package code executes during the mutation.
 
 Cache is per document (5 minutes); a last-known-good copy is used during an outage inside the
 offline grace. `--refresh` bypasses the cache. A broken child is skipped with a warning; a duplicate
@@ -186,5 +187,8 @@ RL_MODULE_TRUST_KEY=$PWD/publisher-public.pem \
 rl module install ./acme-0.1.0.tar.gz --replace
 ```
 
-A user who installs a third-party module is executing trusted code with their privileges. Say so in
-the README; never call it sandboxed.
+A user who installs a third-party module must know its placement. Bundled release members and
+approved official add-ons run as trusted in-process code; registry packages carrying
+`sandbox.grants.json` use the Linux x86-64 guest runtime when available and refuse guest placement
+on unqualified platforms. Say which boundary applies in the README; never call an in-process
+module sandboxed or claim guest isolation on an unqualified platform.

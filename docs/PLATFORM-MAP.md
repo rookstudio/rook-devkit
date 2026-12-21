@@ -36,21 +36,21 @@ rl process
   modules/<id>        trusted startup code
 ```
 
-A module's `Register` runs before the plugin host is built. It resolves seeded services, adds
-plugins, one `IGameStatus` (for a game), account/share contributions, doctor probes and daemon
-handlers. Account/share/game contributions are applied to live registries only after the whole load
-is admitted.
+A module's `Configure(IModuleConfiguration)` runs before the plugin host is built. It resolves seeded
+services through `builder.Services`, adds plugins, one `IGameStatus` (for a game), account/share
+contributions, doctor probes and daemon handlers. Account/share/game contributions are applied to
+live registries only after the whole load is admitted.
 
 ## The contracts that matter
 
 | Contract | Assembly / package | What it means |
 |---|---|---|
-| `ILauncherModule`, `IModuleBuilder`, `ModuleCommandGroup`, `ModuleServices`, `ModuleOptions` | `Re.Module.Contracts` (`0.1.0-pre`, assembly `4.0.0.0`) | The module entry and registration seam. `ModuleContract.Version == 4`. |
+| `ILauncherModule`, `IModuleConfiguration`, `ModuleCommandGroup`, `ModuleServices`, `ModuleOptions` | `Re.Module.Contracts` (`0.1.0-pre`, assembly `5.0.0.0`) | The module entry and configuration seam. `ModuleContract.Version == 5`. |
 | `IGameStatus` + capability interfaces | `Re.Module.Contracts` | One game card; content, saves, backup, diagnostics, captures, update, verify, versions, share, netplay, targets are optional interfaces on the same object. |
 | Product command ergonomics | `Re.Module.Contracts` (`Re.Abi`, `Re.Contracts.Commands`) | `[Command]`, `ProductCommand<,>`, typed results, `FetchView`, consent metadata. |
 | `Re.Module.Sdk` | `Re.Module.Sdk` package | Contracts plus host/kernel/application/platform/UI/GameKit/Steam for a game that opens kernel sessions or renders terminal output. A compile surface, not a sandbox. |
-| `Re.Module.Testing` | Project reference only | Real `PluginHost` and CLI dispatcher over an in-memory platform. |
-| Manifest | `module.json` | Identity, kind, distribution, execution, ordering, typed `requires`, settings, capabilities, catalog and signature fields. Schema 4 is current; schema 3 introduced `contributes`. |
+| `Re.Module.Testing` | Project reference or package | Real `PluginHost` and CLI dispatcher over an in-memory platform. |
+| Manifest | `module.json` | Identity, kind, distribution, execution, ordering, typed `requires`, settings, capabilities, platforms, catalog and signature fields. Schema 5 is exact and current; package format 2 and signature version 6 are exact. |
 
 ## Where behavior belongs
 
@@ -75,13 +75,19 @@ is admitted.
 
 1. Discovery reads `modules/*/module.json` from bundled and user roots. `RL_MODULES` replaces the
    user root; when set, the bundled root is not added.
-2. Admission checks the manifest schema, host API, `kind`, identity, dependencies, contributions,
-   then the PE reference to `Re.Module.Contracts` major 3, then the assembly stamp
-   `[LauncherModuleContract(3)]`, then digest/signature/revocation under the trust policy.
-3. Ordering uses `after` (required) and `afterOptional` (hint). A missing required dependency skips
-   the module and its dependents; a cycle is a diagnostic, not a crash.
-4. `Register` runs in-process. The loader stages contributions and forks services per module; only a
-   fully admitted module's contributions are absorbed.
+2. Admission checks manifest schema 5, package format 2, host API, `kind`, identity,
+   dependencies, contributions and declaration signature version 6, then the PE reference to
+   `Re.Module.Contracts` major 5, then the assembly stamp
+   `[assembly: LauncherModuleContract(ModuleContract.Version)]` (5), then digest/signature/revocation
+   under the trust policy, then placement.
+3. Ordering uses `after` (required) and `afterOptional` (hint), normalized with typed `requires`. A
+   missing required dependency skips the module and its dependents; a cycle is a diagnostic, not a
+   crash.
+4. `Configure` runs during load: in-process for bundled release members and approved official
+   add-ons, or through the guest shim for registry packages carrying `sandbox.grants.json` when the
+   Linux x86-64 guest runtime is available. Unqualified platforms refuse guest placement instead of
+   loading those packages in-process. The loader stages contributions and forks services per module;
+   only a fully admitted module's contributions are absorbed.
 5. Plugins are configured, activated and added to the host. Static game statuses seed the registry;
    account/share contributions apply after the whole load.
 6. A daemon reload drains sessions, loads a fresh generation into a collectible load context,

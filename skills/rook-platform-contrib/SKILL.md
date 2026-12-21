@@ -92,8 +92,9 @@ requires the ADR, a version bump, and `ROOK_CONTRACT_CHANGE=1` when updating the
 
 ### C. Change the loader or manifest schema
 
-1. Add a new schema version rather than silently reusing one.
-2. Keep schema 1-4 loading.
+1. Cut to a new exact schema version rather than silently reusing one; the current host accepts
+   schema 5 only and refuses earlier schemas without a migration shim.
+2. Keep the refusal path for schema 1-4 explicit and named; do not add legacy loading back.
 3. Add tests for every rejection path: escape, mismatch, duplicate, cycle, unknown field, signature
    version, revocation.
 4. Update `docs/module-sdk.md`, the devkit's manifest reference and any scaffold.

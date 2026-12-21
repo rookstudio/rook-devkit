@@ -9,21 +9,24 @@ A module is not shipped until its manifest, files, signature and registry entry 
 turns a built module into a package a user can install under the trust mode you claim.
 
 `rl module pack` is the authoring pipeline: publish, strip host-owned assemblies, write
-`provenance.json`, sign version 5, verify the staged package and write an archive with stable
-ordering and timestamps. The
-official repository scripts remain for CI, but an external author uses the launcher command.
+`provenance.json`, sign the canonical descriptor (signature version 6), verify the staged package
+and write an archive with stable ordering and timestamps. The official repository scripts remain for
+CI, but an external author uses the launcher command.
 
 ## 1. Manifest review
 
 Before packaging:
 
 - [ ] `id` equals `ILauncherModule.Id`, the directory and the command root.
-- [ ] `kind` is `game` or `extension`; a game declares schema 3-or-later `contributes.games`
-      matching `AddGame` exactly.
+- [ ] `kind` is `game` or `extension`; a game declares schema 5 `contributes.games` matching
+      `AddGame` exactly.
+- [ ] `schemaVersion` is `5` and `packageFormat` is `2`; schema 1-4 and other package formats are
+      refused. `execution` accepts only `in-process`.
 - [ ] `version` drives the assembly version and the archive name. No separate `Version` property.
-- [ ] `minHostApi` is 4, the supported source host contract.
+- [ ] `minHostApi` is 5, the current host contract.
 - [ ] `assembly` and `entry` name the real file/type.
-- [ ] `after` only for hard dependencies; `afterOptional` for ordering.
+- [ ] `requires` carries typed dependencies; `after` only for hard dependencies and `afterOptional`
+      for ordering (both normalize into the same dependency graph).
 - [ ] `settings` lists exactly the names read through `ModuleOptions.Setting`.
 - [ ] `capabilities` are descriptive, lowercase `domain:name`, and actually implemented.
 - [ ] Unknown fields are absent (the reader rejects them).
@@ -81,27 +84,23 @@ tools/rook verify artifacts/modules/<id>-<version>.tar.gz \
 
 Trust modes:
 
-| Mode | Source contract-4 line requires |
+| Mode | Contract-5 line requires |
 |---|---|
 | `permissive` (default) | Nothing; a present digest/signature is still verified and fails closed on tamper |
-| `pinned` | `sha256`, `files[]`, `signatureVersion` 4 (or 5 when `platforms` are declared), a signature from an anchored key |
+| `pinned` | `sha256`, `files[]`, `signatureVersion: 6` and a canonical descriptor signature from an anchored key |
 
-The pinned requirements above are the only supported release contract. An older contract manifest is
-not a target; rebuild against the current SDK package.
+The pinned requirements above are the only supported release contract. Schema 1-4 manifests,
+package formats other than 2 and signature versions 1-5 are refused; rebuild against the current
+SDK package.
 
-Signature versions:
-
-- v1 covers the entry assembly only; accepted outside pinned trust, evidence `signed-entry-only`.
-- v2 covers every listed file, not manifest declarations; accepted under permissive, refused under
-  pinned.
-- v3 covers the manifest declarations the loader acts on (schema, kind, distribution, assembly,
-  entry, execution, contract version, `after`, `afterOptional`, settings, capabilities, games,
-  command roots) and every listed file.
-- v4 adds the normalized `requires` dependency graph; required for pinned trust.
-- v5 adds the declared operating-system platforms; required whenever `platforms` is declared.
-
-The canonical text is exact UTF-8 with `\n`, permissions sorted. A single changed declaration or
-file requires a re-sign. The full payload is in [`references/signing.md`](references/signing.md).
+Signature version 6 is the only accepted signature. It signs the domain-separated canonical JSON
+descriptor (`rook.module.descriptor.v6\n`): publisher, identity, entry digest, `minHostApi`, package
+format 2, schema 5 declarations, normalized dependencies, platforms, targets, schema references,
+routes, exports/imports/scopes/limits and every listed file path, byte size and SHA-256. Every
+regular file except `module.json` must be listed; the manifest `sha256` must equal the entry file's
+digest. Versions 1-5 used removed line-oriented text payloads and are refused. A single changed
+declaration or file requires a re-sign. The full payload is in
+[`references/signing.md`](references/signing.md).
 
 Use your own P-256 key for a community module:
 
@@ -118,8 +117,11 @@ RL_MODULE_TRUST_MODE=pinned RL_MODULE_TRUST_KEY=$PWD/publisher-public.pem \
   rl module verify <package-dir-or-archive>
 ```
 
-`verify` is non-executing. `install` executes the package's registration code. A package that
-passes `verify` can still fail `install` on a wrong entry type.
+`verify` is non-executing and never loads the assembly. `install`/`update` also stage and inspect
+packages data-only; no package code executes during the mutation. The next launcher startup places
+the admitted module: registry packages carrying `sandbox.grants.json` run in the Linux x86-64 guest
+runtime when available, unqualified platforms refuse guest placement, and bundled release members
+plus approved official add-ons run in-process.
 
 ## 4. Local install and update
 
@@ -132,10 +134,11 @@ rl module rollback acme
 rl module remove acme --yes
 ```
 
-- `install` stages the package, loads it through the production loader, then moves it to the user
-  module root. Bundled modules cannot be replaced.
+- `install` stages the package, validates it data-only (manifest, trust, ABI, entry metadata,
+  dependencies and file tree), then commits it to the user module root. Bundled modules cannot be
+  replaced.
 - `update` retains the previous directory under `.backups/<id>/<timestamp>` (newest 3).
-- `remove` refuses if another installed module declares a required `after` dependency on it.
+- `remove` refuses if another installed module declares a required dependency on it.
 - `modules.lock.json` and receipts record the installed transaction; `rl module restore` can
   reinstall exact registry archives. A local-directory install cannot be restored this way.
 
@@ -170,7 +173,7 @@ registries/acme/
   "license": "MPL-2.0",
   "homepage": "https://example.invalid/acme",
   "source": "https://example.invalid/acme-src",
-  "minHostApi": 4
+  "minHostApi": 5
 }
 ```
 
@@ -182,10 +185,10 @@ rl module registry check registries/acme \
 ```
 
 It reads every entry, hashes the exact archive, extracts it with the launcher limits, matches the
-manifest id/version/kind/host API and `after` edges, inspects every managed DLL for the contract
-major, rejects host-owned assemblies, PDB/XML files and unreferenced archives, verifies
-`provenance.json`, and requires a version-4 or version-5 signature under the supplied key. It never loads
-module code. `--allow-unsigned` is only for a local draft.
+manifest id/version/kind/host API and dependency edges, inspects every managed DLL for the contract
+major (5), rejects host-owned assemblies, PDB/XML files and unreferenced archives, verifies
+`provenance.json`, and requires a version-6 signature under the supplied key. It never loads module
+code. `--allow-unsigned` is only for a local draft.
 
 Then build:
 

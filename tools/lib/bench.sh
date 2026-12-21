@@ -25,7 +25,7 @@ status; it does not implement a second benchmark loop.
   --runs N       Number of runs
   --json         Machine-readable launcher envelope
   --profile DIR  Profile whose launcher/dev module should run the benchmark
-  --rl PATH      Contract-3 launcher (default: built source, then installed rl)
+  --rl PATH      Contract-5 launcher (default: built source, then installed rl)
   --source ROOT  Optional Rook checkout used to find a built launcher
 
 Install the optional `dev` module once:

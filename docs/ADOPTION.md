@@ -52,7 +52,7 @@ minutes, the first package is an hour, and a platform change is a deliberate dec
 A community module can be built, signed, self-hosted and installed today:
 
 1. Create and check with the current launcher.
-2. Sign with the publisher's own P-256 key (signature version 4 for pinned trust, or version 5 when the manifest declares `platforms`) through `rl module pack`.
+2. Sign with the publisher's own P-256 key (signature version 6 canonical descriptor) through `rl module pack`.
 3. Host a child registry and packages over HTTPS.
 4. Publish a root index (or point users at the child) and tell users the trust anchor.
 5. Optionally publish a signed revocation document.

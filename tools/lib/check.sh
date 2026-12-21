@@ -19,9 +19,9 @@ Delegates to the module-contract launcher:
   rl module check <module-dir> [--tests] [--load]
 
   --tests       Build and run the module tests
-  --load        Also run the production loader in a temporary root
+  --load        Perform the structural entry metadata check; no assembly is loaded
   --json        Machine output
-  --rl PATH     Contract-3 launcher (default: built source, then installed rl)
+  --rl PATH     Contract-5 launcher (default: built source, then installed rl)
 
 This is the source gate. `tools/rook verify` is the package gate and
 `tools/rook package` writes the signed archive.

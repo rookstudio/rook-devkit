@@ -35,7 +35,7 @@ exits non-zero.
 
   --tests           Run the module tests (default)
   --no-tests        Skip the test suite (draft tier only)
-  --load            Also run the production loader in a temporary root
+  --load            Perform the structural entry metadata check; no assembly is loaded
   --tier TIER       draft, preview or publish
   --publish         Alias for --tier publish; requires --sign and --trust-key
   --sign KEY        Publisher ECDSA P-256 private key for a signed package

@@ -3,7 +3,7 @@
 Status: current · Owner: rook-devkit · Read next: [PLATFORM-MAP.md](PLATFORM-MAP.md), [WORKFLOW.md](WORKFLOW.md)
 
 A task-oriented index from a capability to its seam, command surface and proof. Seams live in the
-platform checkouts (`rook`, `rook-core`, `rook-modules`); commands are the installed contract-4 `rl`
+platform checkouts (`rook`, `rook-core`, `rook-modules`); commands are the installed contract-5 `rl`
 surface. Use [`../tools/rook capabilities`](../tools/rook) to confirm what this host actually
 declares, and [`PLATFORM-MAP.md`](PLATFORM-MAP.md) for the repository model. The proof ladder is in
 [`WORKFLOW.md`](WORKFLOW.md) Phase 5; this page only names the narrow command per capability.
@@ -141,12 +141,12 @@ the owning gate remain authoritative.
 | Rung | Command | Proves |
 |---|---|---|
 | Conformance | `rl module check <dir> --tests` | Manifest, build, tests, entry/dependency ABI |
-| Load | `rl module check <dir> --tests --load` | The production loader constructs the entry and runs `Register` |
+| Load | `rl module check <dir> --tests --load` | The structural entry metadata check passes; no assembly is loaded or module code executed |
 | Host journey | `tools/rook dev <dir> -- --json commands`, then the module route with `--json` | The module loads in an isolated root and its commands/status respond |
 | Package | `rl module pack <dir>` | Publish, strip, provenance and archive layout |
 | Compat | `tools/rook compat <dir>` | Manifest against the running host's contract, schema and platform |
 | Audit | `tools/rook audit <dir>` | Source policy, check, pack, verify and registry check in one scorecard |
-| External | `tests/external.sh` | The package-only author path with only a contract-4 `rl` and its SDK feed |
+| External | `tests/external.sh` | The package-only author path with only a contract-5 `rl` and its SDK feed |
 | Repository | owning repo gate | The whole repository contract, once after the last edit |
 
 A skipped rung names why. A green unit test is not a live install or launch claim. Contract details

@@ -22,7 +22,7 @@ Usage: tools/rook new-game <Name> [options]
   --id ID        Module id (default: derived by rl)
   --group GROUP  Command root (default: module id)
   --template T   game (default) or extension
-  --rl PATH      Contract-3 launcher (default: installed rl on PATH, then a source build)
+  --rl PATH      Contract-5 launcher (default: installed rl on PATH, then a source build)
   --source ROOT  Optional Rook checkout for platform contributors (project references)
   --no-test      Do not run the generated test project
 

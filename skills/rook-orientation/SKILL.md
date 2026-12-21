@@ -15,7 +15,7 @@ of them.
 ```bash
 ./tools/rook doctor
 rl --version
-# rl <version> (module contract 4; contracts 4.0.0)
+# rl <version> (module contract 5; contracts 5.0.0)
 ```
 
 Module work uses the installed launcher release; a source checkout is only for platform work. A
@@ -86,8 +86,12 @@ the answer is a recipe data pack, not a compiled module. Read `rook-module-desig
 7. **Secrets stay at the process boundary.** Account tokens and credentials go through the scoped
    vault, `AccountSessionLease` or `LaunchDescription.Secrets`. Never in argv, environment
    literals, facts, JSON, logs or the journal.
-8. **Trusted code, not sandbox.** Signatures and manifests are admission control. Modules run
-   in-process with the user's privileges. Do not describe a module as sandboxed.
+8. **Placement follows admission.** Signatures and manifests are admission control. Bundled release
+   members and approved official add-ons run as trusted in-process code. Registry packages carrying
+   `sandbox.grants.json` run in the Linux x86-64 guest runtime when available; unqualified
+   platforms refuse guest placement (`sandbox.unavailable`) instead of loading them in-process. Do
+   not describe an in-process module as sandboxed or claim guest isolation on an unqualified
+   platform.
 9. **The gate is the authority.** A green build is not a green platform claim. Run the narrow
    tests first, then the owning repository gate once, after the last edit.
 10. **English only.** Docs, comments, test names and commit messages.
@@ -105,13 +109,15 @@ personal paths before sharing it; a repeated workaround is platform evidence, no
 
 ## 5. Current contract facts
 
-- `ModuleContract.Version` is `4`.
-- `Re.Module.Contracts` / `Re.Module.Sdk`: the launcher's published package line, assembly `4.0.0.0`.
-- Manifest schema 4 is current; schema 1-3 still load. Unknown fields are rejected. Schema 4 adds typed `requires` dependencies.
-- A game manifest declares `kind: "game"` and schema 4 (or schema 3+) `contributes.games`; the loader compares
+- `ModuleContract.Version` is `5`.
+- `Re.Module.Contracts` / `Re.Module.Sdk`: the launcher's published package line (`0.1.0-pre`), assembly `5.0.0.0`.
+- Manifest schema 5 is exact and current; schema 1-4 are refused. Unknown fields are rejected. Schema 5 carries typed `requires` dependencies, package format 2 and signature version 6.
+- A game manifest declares `kind: "game"` and schema 5 `contributes.games`; the loader compares
   declared ids with `AddGame` exactly.
+- A module implements `ILauncherModule.Configure(IModuleConfiguration)`; commands use `[Command]` with typed payloads.
 - `rl module new --template game|extension` writes both shapes; a game owns one catalog card, an
-  extension contributes commands or shared providers without one.
+  extension contributes commands or shared providers without one. The scaffold writes schema 5,
+  package format 2, `minHostApi` 5 and `sandbox.grants.json`.
 - Command ids are `re.product/<root>.<path>`; the root must equal a `ModuleCommandGroup.Name`.
 - Account/share/game contributions apply only after the whole module load succeeds.
 - `Re.Module.Testing` is the optional host-test package for module authors; it is not a sandbox.

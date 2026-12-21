@@ -29,7 +29,7 @@ it carries no watch loop of its own.
   --interval N      Poll interval in seconds, 1..60
   --max-runs N      Stop after N runs, 0 = unlimited
   --profile DIR     Profile whose launcher/dev module should run the watch
-  --rl PATH         Contract-3 launcher (default: built source, then installed rl)
+  --rl PATH         Contract-5 launcher (default: built source, then installed rl)
   --source ROOT     Optional Rook checkout used to find a built launcher
 
 Install the optional `dev` module once:

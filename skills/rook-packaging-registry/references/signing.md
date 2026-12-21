@@ -1,92 +1,40 @@
 # Signing and trust
 
-This reference describes the contract-4 signature model. Source of truth:
-`rook/src/Re.Modules/ModuleTrust.cs`, `rook/docs/module-sdk.md`. `rl module pack` applies the same
-canonical payload natively.
+This reference describes the contract-5 signature model. Source of truth:
+`rook/src/Re.Modules/ModuleTrust.cs`, `rook/src/Re.Modules/CanonicalModuleDescriptor.cs`,
+`rook/docs/module-sdk.md`. `rl module pack` applies the same canonical payload natively.
 
 ## What a signature covers
 
-The payload is exact UTF-8 text with `\n` line endings, no BOM. Permissions are sorted ordinally and
-comma-joined; an empty list is an empty line. The entry digest is SHA-256 of the `assembly` file.
+Signature version **6** is the only accepted signature. It signs the domain-separated canonical
+JSON descriptor (`rook.module.descriptor.v6\n`) emitted by `ModuleDescriptorCanonical`. It binds the
+publisher, module identity and version, entry assembly digest, `minHostApi`, package format 2, the
+schema 5 declarations (kind, distribution, assembly, entry, execution, contract version, ordering,
+normalized dependencies, settings, capabilities, platforms, games and command roots), targets,
+schema references/digests, routes, exports/imports/scopes/limits, descriptor limits and every
+covered file path, byte size and SHA-256.
 
-### Version 1 (or absent `signatureVersion`)
+Versions 1-5 used line-oriented text payloads and are refused. Schema 1-4 manifests and package
+formats other than 2 are also refused. Every listed file path must be relative and safe, resolve
+inside the package directory to a regular file, and match its declared size and digest. Every
+regular file except `module.json` must be listed. The manifest `sha256` must equal the entry file's
+digest.
 
-```text
-<id>\n<version>\n<sha256>\n<minHostApi>\n<permissions>\n
-```
-
-Covers the entry assembly only. Accepted outside pinned trust as `signed-entry-only`.
-
-### Version 2
-
-```text
-<id>\n<version>\n<sha256>\n<minHostApi>\n<permissions>\n2\n
-<path>\t<sha256>\n...
-```
-
-Every file listed in `files`, sorted by ordinal path. Does not cover manifest declarations.
-Accepted under permissive trust as whole-file integrity; refused under pinned.
-
-### Version 3
-
-```text
-<id>\n<version>\n<sha256>\n<minHostApi>\n<permissions>\n3\n
-<schemaVersion>\n
-<normalized kind>\n
-<normalized distribution>\n
-<assembly>\n
-<entry>\n
-<normalized execution ("in-process" when absent)>\n
-<contractVersion or empty>\n
-<after joined by ",">\n
-<afterOptional joined by ",">\n
-<settings sorted, comma-joined>\n
-<capabilities sorted, comma-joined>\n
-game\t<id>\t<name>\t<store key=value sorted, comma-joined>\t<executable>\t<roots comma-joined>\t<tools comma-joined>\n   (one per game, sorted by id)
-commandRoot\t<root>\n   (one per contributed command root, sorted ordinally)
-<path>\t<sha256>\n...
-```
-
-### Version 4
-
-The version-3 payload, with the signature version line `4`, plus one dependency line per
-normalized requirement (from `requires`, `after` and `afterOptional`) before the file lines:
-
-```text
-requires\t<id>\t<range or *>\t<optional 0|1>\n   (one per dependency, sorted by id)
-```
-
-### Version 5
-
-The version-4 payload, with the signature version line `5`, plus the declared platforms line before
-the file lines:
-
-```text
-platforms\t<sorted declared operating systems, comma-joined>\n
-```
-
-Normalization is trim + lowercase; whitespace-only becomes empty. `sign-module.sh` reproduces this
-with `jq`/`printf`. Changing any declaration, the entry assembly or any listed file requires a new
-signature.
-
-`signatureVersion` 2/3/4/5 require a non-empty `files` array including the entry assembly. Every listed
-path must be relative, contain no `..`, absolute root, backslash, drive/stream separator or NUL,
-resolve inside the module directory to a regular file, and match its SHA-256. The manifest `sha256`
-must equal the entry's `files` entry. Every regular file under the directory except `module.json`
-must be listed; symlinks/reparse points are skipped and refused when listed.
-
-Version 1 must not declare `files` and is accepted only outside pinned trust.
+Verification records `unsigned`, `digest-only`, `signed` or `revoked`. A valid version-6 signature
+over the complete file list and declarations records `signed`. `rl module list` and `module audit`
+report verified evidence without loading module code; a manifest that merely declares a signature
+is not labelled signed until its digest and signature verify.
 
 ## Trust modes
 
 | Mode | Behavior |
 |---|---|
-| `permissive` (default) | Unsigned modules load. A declared digest/signature is still verified and fails closed. v1 -> `signed-entry-only`; v2-v5 -> `signed`. |
-| `pinned` | Every module requires `sha256` + signature version 4 (version 5 when `platforms` are declared). v1/v2/v3 are refused with a diagnostic explaining what they do not bind. A missing key refuses. |
+| `permissive` (default) | Unsigned modules load. A declared digest/signature is still verified and fails closed. A verified v6 signature records `signed`. |
+| `pinned` | Every module requires `sha256` plus signature version 6 from an anchored key. Versions 1-5 are refused. A missing key refuses. |
 
-Evidence recorded per module: `unsigned`, `digest-only`, `signed-entry-only`, `signed`, `revoked`.
-The record is derived from verification, not from manifest claims; a manifest that merely contains
-a signature string is not `signed`.
+Evidence recorded per module: `unsigned`, `digest-only`, `signed`, `revoked`. The record is derived
+from verification, not from manifest claims; a manifest that merely contains a signature string is
+not `signed`.
 
 ## Keys and environment
 
@@ -108,18 +56,12 @@ enter a checkout.
 
 ## Revocation
 
-Document kind `re.module-revocations`, schema 1, `issuedAt`/`expiresAt`, entries
-`{id, version?, sha256?, reason}` and a signature. Canonical text:
-
-```text
-re.module-revocations\n1\n<issuedAt O-form>\n<expiresAt O-form>\n
-<id>\t<version>\t<sha256>\t<reason>\n   (sorted by id, version, sha256, reason)
-```
-
-An id-only entry revokes every version; id+version that version; id+sha256 that assembly digest.
-The loader matches before `LoadFromAssemblyPath`. A missing, unreadable, badly signed or
-expired-beyond-grace list refuses pinned startup instead of silently skipping. Startup and module
-load never fetch the feed; only audit/verify/registry install do, and they cache it.
+Revocation uses a signed, schema-2 per-domain document configured by path or fetched from the
+official feed with a 15-minute cache. The loader matches id, version and assembly digest before
+assembly admission; a missing, unreadable, badly signed or expired-beyond-grace document refuses
+pinned startup. Schema-1 line-oriented documents are refused. Startup and module load never fetch
+the feed; only audit, verify and registry install do. See `rook/docs/module-sdk.md` and
+`rook/docs/security.md` for the canonical encoding, watermark rules and rotation anchors.
 
 ## Signing a package
 
@@ -127,15 +69,15 @@ load never fetch the feed; only audit/verify/registry install do, and they cache
 openssl ecparam -name prime256v1 -genkey -noout -out publisher-private.pem
 openssl ec -in publisher-private.pem -pubout -out publisher-public.pem
 
-<rook>/scripts/sign-module.sh <package-dir> publisher-private.pem        # v5 default
-<rook>/scripts/sign-module.sh <package-dir> publisher-private.pem --v4  # no platforms line
-<rook>/scripts/sign-module.sh <package-dir> publisher-private.pem --v2  # files only
-<rook>/scripts/sign-module.sh <package-dir> publisher-private.pem --v1  # entry only
+rl module pack <module-dir> --key publisher-private.pem
+# or re-sign an existing package directory with the launcher script:
+<rook>/scripts/sign-module.sh <package-dir> publisher-private.pem
 ```
 
-The script computes the entry digest, lists every regular file except `module.json`, writes
-`sha256`, `signature`, `signatureAlgorithm`, `signatureVersion` and `files`. Re-run it after any
-change.
+`scripts/sign-module.sh` accepts only `--v6`; `--v1` through `--v5` are refused. The script computes
+the entry digest, lists every regular file except `module.json` with its byte size and SHA-256, and
+writes `sha256`, `signature`, `signatureAlgorithm`, `signatureVersion: 6` and `files`. Re-run it
+after any change.
 
 Verify:
 
@@ -144,8 +86,12 @@ RL_MODULE_TRUST_MODE=pinned RL_MODULE_TRUST_KEY=$PWD/publisher-public.pem \
   rl module verify ./package-dir-or.tar.gz
 ```
 
-`verify` does not load the assembly. `install` executes it. Signing is admission control, not a
-sandbox.
+`verify` does not load the assembly or execute module code. `install`/`update` also inspect packages
+data-only before committing; no package code executes during the mutation. The next launcher
+startup places an admitted module: registry packages carrying `sandbox.grants.json` run in the
+Linux x86-64 guest runtime when available, unqualified platforms refuse guest placement, and
+bundled release members plus approved official add-ons run as trusted in-process code. Signing is
+admission control, not a sandbox.
 
 ## Rotation
 

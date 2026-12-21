@@ -93,9 +93,9 @@ if installed_command="$(find_installed_rl)"; then
   installed_rl="$installed_command"
   installed_line="$(run_soft 15 "$installed_command" --version | head -1)"
   installed_contract="$(sed -n 's/.*module contract \([0-9][0-9]*\).*/\1/p' <<<"$installed_line" | head -1)"
-  if [[ "$installed_contract" == "2" ]]; then
-    add_check WARN "installed rl" "$installed_rl -> ${installed_line:-no version}; unsupported contract 2" \
-      "Install the current Rook release; a contract-2 launcher is not a module target."
+  if [[ "$installed_contract" != "5" ]]; then
+    add_check WARN "installed rl" "$installed_rl -> ${installed_line:-no version}; module contract ${installed_contract:-unknown} is not the current contract 5" \
+      "Install the current Rook launcher release; contract 5 is the module target."
   else
     add_check PASS "installed rl" "$installed_rl -> ${installed_line:-no version}" ""
   fi
@@ -113,14 +113,14 @@ if [[ -n "$built_rl" ]]; then
 elif [[ -n "$rook_root" ]]; then
   add_check WARN "built rl" "no artifacts/rl-publish/rl or rl.exe"     "Build the launcher, e.g. ./gate.sh --app-only."
 fi
-if [[ -z "$built_rl" && "$installed_contract" != "4" ]]; then
-  add_check FAIL "contract-4 launcher" "no built source launcher and no installed contract-4 rl" \
+if [[ -z "$built_rl" && "$installed_contract" != "5" ]]; then
+  add_check FAIL "contract-5 launcher" "no built source launcher and no installed contract-5 rl" \
     "Install the current Rook launcher release, or build the checkout's artifacts/rl-publish/rl."
 fi
 
 # Contract line comparison.
 built_contract="$(sed -n 's/.*module contract \([0-9][0-9]*\).*/\1/p' <<<"$built_line" | head -1)"
-if [[ -n "$source_contract" && -n "$installed_contract" && "$source_contract" != "$installed_contract" && "$installed_contract" != "2" ]]; then
+if [[ -n "$source_contract" && -n "$installed_contract" && "$source_contract" != "$installed_contract" ]]; then
   add_check WARN "contract lines" "installed=$installed_contract source=$source_contract" \
     "The installed line is not the source line; use the built source binary."
 fi

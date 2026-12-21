@@ -29,7 +29,7 @@ profile runtime root are never read.
   --daemon       Select the daemon log
   --sessions     List process session logs (id, size, last write)
   --json         Machine-readable launcher envelope
-  --rl PATH      Contract-3 launcher (default: built source, then installed rl)
+  --rl PATH      Contract-5 launcher (default: built source, then installed rl)
   --source ROOT  Optional Rook checkout used to find a built launcher
 
 Install the optional `dev` module once:

@@ -46,12 +46,13 @@ attribute/empty id/duplicate id/invalid payload type/undeclared root.
 It does **not** prove manifest identity, ABI, signature, dependencies, activation, consent, handler
 behavior or isolation. Those are loader/trust/acceptance concerns.
 
-`Inspect` re-runs `Register`. Make registration idempotent: conformance followed by a real host
-start will register the same module twice. Do not write files in `Register`.
+`Inspect` re-runs `Configure`. Make configuration idempotent and side-effect free: conformance
+followed by a real host start will configure the same module twice. Do not write files in
+`Configure`.
 
-If `Register` uses `services.Require<T>`, pass a seeded `ModuleServices`; the capture builder returns
-a missing import for `IModuleBuilder` services. Seed at least `IStore` and a scoped `ModuleOptions`
-for a module that reads them.
+If `Configure` resolves services with `services.Require<T>`, pass a seeded `ModuleServices`; the
+capture builder uses the supplied bag. Seed at least `IStore` and a scoped `ModuleOptions` for a
+module that reads them.
 
 ## 2. Host journey
 
@@ -176,11 +177,10 @@ module; without it the wrapper exits with the install path instead of running a 
 
 `rl module check <source> --tests` builds the project, runs its tests and checks the entry and
 dependency ABI. `rl module verify <package>` is trust-only; it proves the manifest, digest,
-signature, files and declared `after` dependencies. Add `--load` to either command to stage the
-package in a temporary root and run the production loader; that proves entry and `Register` without
-installing, but executes module code. Without `--load`, a wrong `entry` passes `verify` and fails
-`install`. That is why host conformance comes first. Use `tools/rook check`/`verify` only as thin
-wrappers; they add no validator.
+signature, files and declared dependencies. Add `--load` to either command to add the structural
+entry metadata check; no assembly is loaded or module code executed. A wrong `entry` is refused by
+the structural check and by `install`. Use `ModuleTestHost` for host behavior proof. Use
+`tools/rook check`/`verify` only as thin wrappers; they add no validator.
 
 For trust modes:
 

@@ -26,7 +26,7 @@ which grants, if any, apply.
 
   --json         Print the launcher's normalized machine-readable envelope
   --schema       Print the exact protocol/module-grants.schema.json document bytes
-  --rl PATH      Contract-3 launcher (default: built source, then installed rl)
+  --rl PATH      Contract-5 launcher (default: built source, then installed rl)
   --source ROOT  Optional Rook checkout used to find a built launcher
 
 Examples:

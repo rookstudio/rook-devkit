@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Source-platform smoke: build a real source checkout, scaffold with and without flags, test,
-# verify with the production loader, sign, verify under pinned trust, install and execute.
+# run the structural entry check, sign, verify under pinned trust, install and execute.
 #
 # Needs ROOK_ROOT (a rook checkout with artifacts/rl-publish/rl) and a sibling rook-core.
 # CI supplies both; locally pass ROOK_ROOT=../rook. The child-registry steps need the optional
@@ -63,8 +63,10 @@ auto_dir="$tmp/auto/Auto.Platform"
 python3 - "$auto_dir/module.json" <<'PY'
 import json,sys
 data=json.load(open(sys.argv[1],encoding="utf-8"))
-assert data["schemaVersion"]==4, data
-assert data["minHostApi"]==4, data
+assert data["schemaVersion"]==5, data
+assert data["packageFormat"]==2, data
+assert data["minHostApi"]==5, data
+assert data["execution"]=="in-process", data
 assert data["contributes"]["games"][0]["id"]=="eco:auto-platform", data
 PY
 dotnet test "$(to_native_path "$auto_dir/tests/Auto.Platform.Tests/Auto.Platform.Tests.csproj")" --nologo -v:minimal

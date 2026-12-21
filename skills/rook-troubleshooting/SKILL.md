@@ -59,11 +59,11 @@ RL_MODULES="$clean" rl status
 
 - `rl module list --health` names the plugin/activation failure.
 - `rl module audit` checks manifest/digest/signature/revocation without executing code.
-- `Register` threw: the diagnostic names the module; a malformed contribution degrades that module,
-  not the CLI.
-- A dynamic command source root not declared in `Groups` throws during registration.
+- `Configure` threw: the diagnostic names the module (code `module.register-failed`); a malformed
+  contribution degrades that module, not the CLI.
+- A dynamic command source root not declared in `Groups` throws during configuration.
 - `ModuleOptions.Setting("X")` throws if `X` is not in the manifest `settings` array.
-- A file write in `Register` can fail on a read-only root; move it to activation/command.
+- A file write in `Configure` can fail on a read-only root; move it to activation/command.
 
 ### The command is missing from help
 

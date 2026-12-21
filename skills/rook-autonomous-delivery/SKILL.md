@@ -27,7 +27,7 @@ Entry: a task statement and a writable workspace.
 
 ```bash
 ./tools/rook doctor
-rl --version                       # must say module contract 4
+rl --version                       # must say module contract 5
 ./tools/rook capabilities          # roots and routes this host declares
 ./tools/rook capabilities --installed
 ```
@@ -87,7 +87,8 @@ Load the implementation skill named by the chosen row (`rook-game-integration`,
 `rook-content-mods`, `rook-accounts-identity`, `rook-packaging-registry`). Keep the order:
 
 1. Manifest identity, kind, group and declared settings.
-2. `ILauncherModule.Register`: only used services, one `AddGame` for a game, contributions.
+2. `ILauncherModule.Configure(IModuleConfiguration)`: only used services through `builder.Services`,
+   one `AddGame` for a game, contributions.
 3. `IGameStatus.InspectAsync`: local, read-only, ordered steps and a typed next command.
 4. Domain/ecosystem: plan, `LaunchDescription`, start through the kernel or store handoff.
 5. Product commands: `[Command]`, `ProductCommand`, typed result, consent effect.
@@ -99,7 +100,7 @@ Exit: `rl module check <dir> --tests` passes with warnings as errors. Recovery:
 
 | Failure | Read | Action |
 |---|---|---|
-| `MODULE_ABI_MISMATCH` | `../../docs/COMPATIBILITY.md` | Rebuild against `Re.Module.Contracts` 3; never patch the host to accept it |
+| `MODULE_ABI_MISMATCH` | `../../docs/COMPATIBILITY.md` | Rebuild against `Re.Module.Contracts` 5; never patch the host to accept it |
 | Missing dependency | `rl module show <id>`, manifest `after` | Install the dependency or fix ordering; a cycle is a diagnostic, not a retry |
 | Command absent | `rl commands`, `rl <root> --help` | Fix the group root / `[Command]` id; do not add a core command |
 | Capability never active | `IGameStatus` implementation, `rl kinds` | Implement the interface on the game object; no second registration |
@@ -112,7 +113,7 @@ Run the narrow rung first. Stop at the first red and fix its cause; do not stack
 | Rung | Command | Pass means | On failure |
 |---|---|---|---|
 | Conformance | `rl module check <dir> --tests` | manifest, build, tests, ABI | read the first failing check, not the summary |
-| Load | `rl module check <dir> --tests --load` | the production loader runs `Register` | a load-time exception is a real bug; fix it, do not skip `--load` |
+| Load | `rl module check <dir> --tests --load` | the structural entry metadata check succeeds; no assembly is loaded or module code executed | a metadata mismatch is a real bug; fix the manifest/entry, do not skip `--load` |
 | Host journey | `./tools/rook dev <dir> -- --json commands` then `./tools/rook dev <dir> -- --json status` and `./tools/rook dev <dir> -- --json <root> --help` | the module loads in an isolated root, one route answers, status lists the card | if dev is absent, use `rl module check --load` and record the skip |
 | Package | `rl module pack <dir>` | archive, provenance and layout written | fix the manifest/packaging policy; do not hand-edit the archive |
 | Compat | `./tools/rook compat <dir>` | compatible or warning with a named fact | a hard incompatibility is a host/manifest fix |

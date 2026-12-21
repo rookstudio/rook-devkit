@@ -8,10 +8,13 @@ action; a code without one is a platform or module gap.
 | Code / text | Meaning | Fix |
 |---|---|---|
 | `MODULE_ABI_MISMATCH` / `module.abi-mismatch` | The assembly references another `Re.Module.Contracts` major | Rebuild against the host's contract; no negotiation |
-| `Module '<id>' speaks contract N; this host speaks 4` | The assembly stamp differs | Rebuild |
+| `Module '<id>' speaks contract N; this host speaks 5` | The assembly stamp differs | Rebuild |
 | unknown field | Manifest has a field the host does not know | Remove it; check the schema version |
-| unknown kind/distribution/execution | Invalid token | Use `game`/`extension`, `bundled`/`registry`, `in-process`/`isolated` |
-| missing dependency | A required `after` id is absent | Install it or make the edge optional |
+| unknown kind/distribution/execution | Invalid token | Use `game`/`extension`, `bundled`/`registry`, `in-process` |
+| manifest schema N | Schema is not exactly 5 | Rebuild/update the manifest; schema 1-4 are refused |
+| package format N | Package format is not exactly 2 | Re-pack with the current launcher |
+| signature version N | Signature version is not exactly 6 | Re-sign with the current launcher (`--v6`) and reinstall |
+| missing dependency | A required `after`/`requires` id is absent | Install it or make the edge optional |
 | dependency cycle | Ordering graph | Break the cycle |
 | duplicate module id | Two manifests claim the id | Remove one; first stays |
 | invalid capability | Grammar/duplicate | Lowercase `domain:name`, no duplicates |
@@ -22,7 +25,7 @@ action; a code without one is a platform or module gap.
 
 | Code | Meaning |
 |---|---|
-| `module.register-failed` | `Register` threw |
+| `module.register-failed` | `Configure` threw (diagnostic code name retained) |
 | `plugin.configure-failed` | A plugin's `Configure` threw |
 | `module.group-empty` | A group name is blank |
 | `module.group-duplicate` | Group name repeated |

@@ -21,7 +21,7 @@ only; the optional native `dev` module is not required.
   --json         Print one normalized JSON document (roots, routes, summaries)
   --installed    Also list installed modules (`rl --json module list`)
   --profile DIR  Profile whose launcher and modules should be read
-  --rl PATH      Contract-3 launcher (default: built source, then installed rl)
+  --rl PATH      Contract-5 launcher (default: built source, then installed rl)
   --source ROOT  Optional Rook checkout used to find a built launcher
 
 Missing tools are reported, not emulated: this command uses Python 3 because the

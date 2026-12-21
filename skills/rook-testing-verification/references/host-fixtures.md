@@ -14,9 +14,9 @@ host.ListGamesAsync(ct)   // registry snapshot, re-queries providers
 host.GameStatuses         // live IGameStatusRegistry
 host.DoctorProbes         // AddDoctorProbe contributions
 host.DaemonKinds          // AddDaemonHandler kinds (handlers recorded, not wired)
-host.AccountProviders     // after registration
-host.ShareGames           // after registration
-host.Services             // the bag passed to Register
+host.AccountProviders     // after configuration
+host.ShareGames           // after configuration
+host.Services             // the bag passed to Configure
 host.Store                // raw in-memory store
 host.ModuleStore          // versioned store modules see; seed durable state here
 host.Events, host.Jobs, host.Secrets, host.Prompt, host.Progress
@@ -30,7 +30,7 @@ ModuleRun host.RunAsync(params string[] args)
 ```
 
 `StartAsync` performs the real sequence: seed services, create `PluginHost`, register
-`PlatformVocabularyPlugin` at `Trusted`, call `module.Register`, admit dynamic command sources, apply
+`PlatformVocabularyPlugin` at `Trusted`, call `module.Configure`, admit dynamic command sources, apply
 account/share/game contributions, add plugins at `options.TrustLevel`, build, capture declarations,
 build the real `ReCliApplication` (`Name = "rl"`, `Terminal = Plain`). Dispose deactivates and
 deletes the temp root.
@@ -151,7 +151,7 @@ public static string? Field(ModuleRun run, string label) =>
   test classes unless you own the console.
 - `host.Commands` is the registered set. A `[Command]` class never passed to `AddCommand(s)` is
   invisible (and conformance can catch a missing root, not a missing registration).
-- A dynamic source added during `Register` may only use a root the module's `Groups` declares.
+- A dynamic source added during `Configure` may only use a root the module's `Groups` declares.
 - `ModuleOptions.Setting` throws for an undeclared name. Use `ManifestPath` or the exact list.
 - `Host.Secrets` is not in `Services`; a plugin reaches only its scoped view.
 - A real `HttpClient` is seeded; a module that fetches will hit the network unless you inject

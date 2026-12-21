@@ -47,8 +47,9 @@ replace the pack deliberately; do not ship both. See the hybrid note in `referen
 rl module new Acme.Game --output ~/src
 ```
 
-The launcher writes the project from the published SDK shape: schema 4 with `contributes.games`,
-a command root derived from the module id, generated conformance tests and a README. The optional
+The launcher writes the project from the published SDK shape: schema 5 (package format 2,
+`in-process`, `minHostApi` 5) with `contributes.games`, a command root derived from the module id,
+`sandbox.grants.json`, generated conformance tests and a README. The optional
 devkit wrapper adds `GAME-BRIEF.md` and `ROOK-FRICTION.md`:
 
 ```bash
@@ -82,14 +83,17 @@ extension. See `rook-packaging-registry`.
 
 ```json
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
+  "packageFormat": 2,
   "kind": "game",
+  "distribution": "registry",
+  "execution": "in-process",
   "id": "acme",
   "version": "0.1.0",
-  "distribution": "registry",
   "assembly": "Re.Module.Acme.dll",
   "entry": "Re.Module.Acme.AcmeModule",
-  "minHostApi": 4,
+  "minHostApi": 5,
+  "permissions": [],
   "afterOptional": ["accounts"],
   "settings": ["RELIB_ACME_ROOT"],
   "capabilities": ["acme:instances", "acme:mods", "acme:launch"],
@@ -102,14 +106,20 @@ extension. See `rook-packaging-registry`.
 Rules:
 
 - `id` equals `ILauncherModule.Id`, the group root and the directory.
-- `assembly` and `entry` must name the real type; `verify` does not load it, install does.
-- Schema 3 and later require `contributes.games` for a game; schema 4 is current and adds typed
-  `requires` dependencies. The loader compares the exact id set with `AddGame`.
+- `assembly` and `entry` must name the real type; `verify` checks the manifest and structural entry
+  metadata without loading the assembly.
+- Schema 5 is exact and current; schema 1-4 are refused. Package format 2 and signature version 6
+  are exact; `execution` accepts only `in-process`. A game declares `contributes.games`, and the
+  loader compares the exact id set with `AddGame`. Typed `requires` dependencies are normalized with
+  legacy `after`/`afterOptional`.
 - `after` is for a hard dependency (a game that cannot even register without accounts). An
   offline-capable game uses `afterOptional: ["accounts"]`.
 - `settings` is an allowlist. `ModuleOptions.Setting("X")` throws if `X` is not declared; passing a
   bare environment variable is not the contract.
 - `version` drives the assembly version and archive name. Do not set a separate `Version` property.
+- The scaffold writes `sandbox.grants.json`. Registry packages carrying it run in the Linux x86-64
+  guest runtime when available; unqualified platforms refuse guest placement instead of loading
+  them in-process. Bundled release members and approved official add-ons run in-process.
 
 ## 4. Module entry
 
@@ -131,7 +141,7 @@ public sealed class AcmeModule : ILauncherModule
         new("acme", "Set up, install and play Acme", 40),
     ];
 
-    public void Register(IModuleBuilder builder)
+    public void Configure(IModuleConfiguration builder)
     {
         var services = builder.Services;
         var paths = services.Require<ProductPaths>();
@@ -165,9 +175,9 @@ public sealed class AcmeModule : ILauncherModule
 Rules:
 
 - Resolve only the services you use with `Require<T>`; use `Find<T>` for optional services.
-- `Register` runs before the plugin host; account/share/game contributions are staged and applied
+- `Configure` runs before the plugin host; account/share/game contributions are staged and applied
   only after a successful load.
-- Do not write to disk in `Register`. Conformance re-runs it, and a failed load must not leave
+- Do not write to disk in `Configure`. Conformance re-runs it, and a failed load must not leave
   state.
 - Required shared services are seeded by `Re.Cli.App`: `IStore`, `IJobs`, `KernelWorkspace`,
   `ReconciliationWorkflow`, `LaunchWorkflow`, `DaemonGateway`, `HttpClient`, `ModuleOptions`,
@@ -467,7 +477,7 @@ Third-party: `rl module pack` is the same packer without the game-repository wra
 - [ ] Every refusal is typed with a `Next` command.
 - [ ] A crash or cancel leaves a recoverable state, or the module documents that it owns none.
 - [ ] Removing the module removes its commands and ecosystem and leaves `rl status` usable.
-- [ ] The manifest is schema 4 with a catalog matching `AddGame`, and the package verifies.
+- [ ] The manifest is schema 5 with a catalog matching `AddGame`, and the package verifies.
 - [ ] Missing shared seams are recorded in `ROOK-FRICTION.md`, not hidden in a per-game copy.
 - [ ] The full gate for the owning repository passes after the last edit.
 

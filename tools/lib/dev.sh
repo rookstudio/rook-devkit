@@ -36,7 +36,7 @@ to the nested launcher (default: commands).
   --ephemeral    Use a temporary profile instead of the active product data
   --no-fixtures  Do not copy the installed dev fixture module
   --profile DIR  Isolated profile for the run (default: RL_PROFILE, or a temporary profile)
-  --rl PATH      Contract-3 launcher (default: built source, then installed rl)
+  --rl PATH      Contract-5 launcher (default: built source, then installed rl)
   --source ROOT  Optional Rook checkout used to find a built launcher
   --json         Pass --json to the nested launcher
   --keep         Keep the temporary root and print its path

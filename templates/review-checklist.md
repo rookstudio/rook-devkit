@@ -6,7 +6,7 @@ Use before merging or publishing. Answer with a path, a test or a command.
 
 - [ ] Module id equals the manifest, directory and command root.
 - [ ] One `IGameStatus` for `kind: "game"`; `contributes.games` matches `AddGame` exactly.
-- [ ] `Register` is idempotent and writes nothing to disk.
+- [ ] `Configure` is idempotent and writes nothing to disk.
 - [ ] No duplicate command/plugin/provider/share/game id.
 - [ ] No game name in `rook/`, `rook-core/` or `Re.Module.Sdk`.
 

@@ -26,7 +26,7 @@ the shared seams instead.
 Install the current Rook launcher release, then the devkit:
 
 ```bash
-rl --version                 # must speak module contract 4
+rl --version                 # must speak module contract 5
 git clone https://github.com/rookstudio/rook-devkit.git
 cd rook-devkit
 ./tools/rook doctor
@@ -80,11 +80,12 @@ rl module verify ~/src/Acme.Game/artifacts/modules/acme-game-1.0.0.tar.gz \
 ```
 
 `rl module check` is the authoring gate: manifest, build/test, entry and dependency ABI, and with
-`--load` the production loader. `rl module verify` is the consumer gate: manifest, digest, signature,
-trust policy, dependencies, and optionally the load probe. `rl module pack` is static: it publishes,
-strips host-owned binaries, writes `provenance.json`, signs version 5 when a key is supplied, and
-writes an archive with stable ordering and timestamps. An unsigned archive is byte-reproducible; a
-signed archive differs only in the randomized ECDSA signature bytes.
+`--load` the structural entry metadata check. `rl module verify` is the consumer gate: manifest,
+digest, signature, trust policy, dependencies and the same optional structural entry check; neither
+command loads the assembly or executes module code. `rl module pack` is static: it publishes,
+strips host-owned binaries, writes `provenance.json`, signs the canonical version-6 descriptor when
+a key is supplied, and writes an archive with stable ordering and timestamps. An unsigned archive
+is byte-reproducible; a signed archive differs only in the randomized ECDSA signature bytes.
 
 The devkit wrappers add only the agent-facing pieces:
 
@@ -113,7 +114,7 @@ registry or built from the separate `rook-modules` checkout.
 
 ## Prerequisites
 
-- The current Rook launcher release with module contract 4, or a contract-4 source build for
+- The current Rook launcher release with module contract 5, or a contract-5 source build for
   platform work.
 - The .NET 10 SDK for building module projects (`rl module check` and `pack` invoke it).
 - Python 3 for the devkit helpers (`brief`, `friction` redaction, skill installation) and for
@@ -136,7 +137,7 @@ registry or built from the separate `rook-modules` checkout.
 | `docs/` | Capability map, platform map, workflow, compatibility, onboarding, friction, release process, [agent simulation protocol](docs/AGENT-SIMULATION.md) and the [external author and dev loop proofs](docs/EXTERNAL.md). |
 | `tests/check.sh` | Devkit gate: skills, links, shell syntax, doctor, installer, friction, no-second-policy checks, and a scaffolded module with a native audit drift check. |
 | `tests/platform.sh` | Full source-path smoke: scaffold, tests, load, package, signed registry, install and run. Skips native-dev steps with a named reason when the optional module is absent. |
-| `tests/external.sh` | External-author proof: with only a contract-4 `rl` and its packaged SDK feed, scaffold a package-only module, restore/test it, then `rl module check` and `pack`. Opt-in; see [`docs/EXTERNAL.md`](docs/EXTERNAL.md). |
+| `tests/external.sh` | External-author proof: with only a contract-5 `rl` and its packaged SDK feed, scaffold a package-only module, restore/test it, then `rl module check` and `pack`. Opt-in; see [`docs/EXTERNAL.md`](docs/EXTERNAL.md). |
 | `tests/dev-loop.sh` | Optional dev-module inner loop: install a real `dev` package into a temporary profile, scaffold a package-only module, then prove `rl dev test --install` and `rl dev scenario --install` while the active/default user-modules tree stays untouched. Opt-in; see [`docs/EXTERNAL.md`](docs/EXTERNAL.md#dev-loop-proof). |
 
 ## The ten skills

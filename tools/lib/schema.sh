@@ -20,16 +20,16 @@ Delegate to the native module command:
   rl module grants --schema
 
 Print the embedded module.json JSON Schema (draft 2020-12) covering manifest
-schema versions 1 through 3. With --grants, print the protocol/module-grants.schema.json
+schema 5 exactly. With --grants, print the protocol/module-grants.schema.json
 document bytes instead. The wrapper emits the exact document bytes on stdout, so
 redirection and pipes are safe; --output writes the same bytes to a file. --json
 returns the typed manifest payload with the schema text, dialect, supported
-versions and absolute path when written.
+schema version and absolute path when written.
 
   --output FILE  Write the schema document to FILE
   --json         Machine-readable launcher envelope (manifest schema only)
   --grants       Print the sandbox grants schema instead of the manifest schema
-  --rl PATH      Contract-3 launcher (default: built source, then installed rl)
+  --rl PATH      Contract-5 launcher (default: built source, then installed rl)
   --source ROOT  Optional Rook checkout used to find a built launcher
 
 Examples:

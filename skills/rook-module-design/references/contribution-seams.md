@@ -1,6 +1,6 @@
-# Contribution seams (contract 4)
+# Contribution seams (contract 5)
 
-Exact registration surfaces and capability interfaces. Paths are in `rook/src/Re.Module.Contracts`
+Exact configuration surfaces and capability interfaces. Paths are in `rook/src/Re.Module.Contracts`
 unless marked otherwise. A game implements optional capabilities on the same object registered with
 `builder.AddGame(...)`; the platform discovers them by type.
 
@@ -11,15 +11,20 @@ public interface ILauncherModule
 {
     string Id { get; }
     IReadOnlyList<ModuleCommandGroup> Groups { get; }
-    void Register(IModuleBuilder builder);
+    void Configure(IModuleConfiguration builder);
 }
 
-public interface IModuleBuilder
+public interface IModuleConfiguration
 {
     ModuleServices Services { get; }
     void AddGame(IGameStatus game);
+    void AddGame(IGameStatus game, PluginId owner);
+    void Attach(PluginId plugin, IPluginAttachment attachment);
     void AddAccountProvider(IAccountProvider provider);
     void AddShareGame(IShareGame game);
+    void AddContentSortProvider(IContentSortProvider provider);
+    void AddLaunchExtension(ILaunchExtension extension);
+    void AddStoreIntegration(IStoreIntegration integration);
     void AddPlugin(PluginId id, IPlugin plugin);
     void AddDoctorProbe(IDoctorProbe probe);
     void AddDaemonHandler(string kind,
@@ -36,7 +41,7 @@ builder.Services.Require<IGameStatusRegistry>().AddProvider(provider);
 ```
 
 `AddGame` is for static game cards. A dynamic source (Steam library, recipe packs) registers an
-`IGameStatusProvider`; direct `IGameStatusRegistry.Add` during registration is refused.
+`IGameStatusProvider`; direct `IGameStatusRegistry.Add` during configuration is refused.
 
 ## Game card
 
@@ -182,4 +187,4 @@ with `Error`, `Refusal(code, message)`, `Failed(ProductError)`; `RichProductResu
 | `PartyInviteRegistry` | composition | provider/joiner contributions |
 
 A duplicate id is a diagnostic, not a crash; the first card wins for `IGameStatus`. A module's
-`Register` may run twice (conformance re-runs it), so registration must be idempotent.
+`Configure` may run twice (conformance re-runs it), so configuration must be idempotent and side-effect free.
