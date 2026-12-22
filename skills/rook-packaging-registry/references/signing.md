@@ -92,8 +92,7 @@ binds every listed file, including `sandbox.grants.json` when present. `sandbox.
 signed capability declaration for guest execution, not a module-selected mode; host consent,
 admission and placement decide use. The next launcher startup places an admitted module by host
 policy (`modules.placement` / `RL_MODULE_PLACEMENT`): publisher/third-party registry modules are
-guest-only by default, with an explicit per-module unsandboxed grant (CLI/API/backend; desktop UI
-pending) as the sole exception outside `force-guest`, which ignores every grant and fails closed.
+guest-only by default, with an explicit per-module unsandboxed grant (CLI/API/backend/desktop UI) as the sole exception outside `force-guest`, which ignores every grant and fails closed.
 Official modules follow `official-guest` (default: official with grants -> guest, official without
 grants -> in-process; a valid unsandboxed grant overrides guest placement for that exact identity),
 `official-in-process` (official trusted fast path even with grants; a valid unsandboxed grant also

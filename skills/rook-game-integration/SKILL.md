@@ -144,7 +144,7 @@ Rules:
   signed capability declaration for guest execution, not a module-selected mode or authority grant;
   official packages are accepted with or without it, and host consent, admission and placement
   decide use. Publisher/third-party registry modules are guest-only by default, with an explicit
-  per-module unsandboxed grant (CLI/API/backend; desktop UI pending) as the sole exception outside
+  per-module unsandboxed grant (CLI/API/backend/desktop UI) as the sole exception outside
   `force-guest`, which ignores every grant and fails closed; official placement follows host policy
   `modules.placement` (`RL_MODULE_PLACEMENT`): `official-guest` default (official with grants ->
   guest, without grants -> in-process; a valid unsandboxed grant overrides guest placement for that
@@ -258,12 +258,15 @@ Use the host-owned generic seams; do not branch on sandbox placement or read amb
 - Supported guest contributions: game/status, doctor probes, content-sort, share, netplay,
   server-browser (including join), launch extensions, plugin attachments, vocabulary and fixed
   plugin exports. Unsupported families remain `accountProvider`, `storeIntegration` and
-  `daemonHandler`. Large share payloads over the 64 KiB worker envelope fail closed, and host share
-  apply that needs process consent (for example Workshop downloads) has a dispatch-consent gap.
+  `daemonHandler`. Large share payloads and documents use host-owned chunked blob staging under the
+  unchanged 48 KiB inner request and 64 KiB host-call envelopes; guest share apply receives
+  host-derived one-shot dispatch consent only for declared source prefixes and launchables needed by
+  the approved apply, and preview never receives process consent.
 - Module-defined contract extension points use `DefineExtensionPoint(ExtensionPointContractDeclaration,
   policy)` + `Contribute(..., ExtensionContractContribution, ...)` and `IExtensionContractRuntime`;
-  there is no fixed point/operation allowlist and payloads are bounded opaque strict JSON (no
-  ContractGen v2 schema validation yet). Legacy CLR generic extension points
+  there is no fixed point/operation allowlist and the generic lane carries bounded opaque strict
+  JSON; ContractGen schema v2 accepts optional `extensionPoints` declarations and generates typed
+  provider/client adapters with payload validation for their named operations. Legacy CLR generic extension points
   (`DefineExtensionPoint<T>`/`Contribute<T>`) are in-process only and guest registration rejects them
   with `guest.legacy-extension-point`.
 - Persistent setup roots for RimWorld/Terraria require explicit settings (`RL_RIMWORLD_DIR`,

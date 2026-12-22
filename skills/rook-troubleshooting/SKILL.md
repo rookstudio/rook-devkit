@@ -79,7 +79,7 @@ RL_MODULES="$clean" rl status
   publisher/third-party registry module) or `force-guest` (all official and publisher-registry
   modules guest; missing grants refused with no in-process fallback; unsandboxed grants ignored).
   Publisher/third-party registry modules are guest-only by default, with an explicit per-module
-  unsandboxed grant (CLI/API/backend; desktop UI pending) as the sole exception outside
+  unsandboxed grant (CLI/API/backend/desktop UI) as the sole exception outside
   `force-guest`; protected release members stay in-process and are not grant-eligible.
 - `sandbox.grants.json` is a signed capability declaration for guest execution, not a module-selected
   mode or authority grant; official packages are accepted with or without it, and host consent,
@@ -102,7 +102,7 @@ RL_MODULES="$clean" rl status
   declared mod.io origins and explicit roots; local sources outside granted roots and arbitrary
   third-party URLs fail closed.
 - Dangerous opt-in: `rl module unsandboxed plan|grant|revoke` (`IModulesApi.*ModuleUnsandboxed*`)
-  exists backend/CLI/API-only (desktop UI pending). It requires a reviewed plan hash + explicit
+  exists in backend/CLI/API/desktop UI. It requires a reviewed plan hash + explicit
   confirmation (API `ConsentGrant` with `Write` + `Execute`), is profile-scoped and bound to exact
   module identity, is invalidated by any update/identity change, leaves an audited tombstone, fails
   closed on malformed store, has no guest-failure fallback, and is ignored by `force-guest`. A
@@ -113,11 +113,14 @@ RL_MODULES="$clean" rl status
 - Guest contributions: supported are game/status, doctor probes, content-sort, share, netplay,
   server-browser (including join), launch extensions, plugin attachments, vocabulary and fixed
   plugin exports; unsupported families are `accountProvider`, `storeIntegration` and
-  `daemonHandler`. Large share payloads over the 64 KiB worker envelope fail closed, host share
-  apply requiring process consent has a dispatch-consent gap, and selected-file CLI paths must be
-  fully qualified. Legacy CLR extension points are in-process only and guest registration rejects
-  them with `guest.legacy-extension-point`; contract extension-point payloads are bounded opaque
-  strict JSON with no ContractGen v2 generated schema validation yet.
+  `daemonHandler`. Large share payloads and documents use host-owned chunked blob staging under the
+  unchanged 48 KiB inner request and 64 KiB host-call envelopes; guest share apply receives
+  host-derived one-shot dispatch consent only for declared source prefixes and launchables needed by
+  the approved apply. Selected-file CLI paths must be fully qualified. Legacy CLR extension points
+  are in-process only and guest registration rejects them with `guest.legacy-extension-point`;
+  ContractGen schema v2 accepts optional `extensionPoints` declarations and generates typed
+  provider/client adapters with payload validation for their named operations, while the generic
+  lane still carries bounded opaque strict JSON.
 - HTTP credential grants: `usage: http` requires a `header` and a secret-looking host `setting`
   declared in manifest `settings` (optional printable-ASCII `prefix`). Missing required values,
   non-secret-looking/undeclared settings, invalid headers/prefixes, unknown origins or overlapping

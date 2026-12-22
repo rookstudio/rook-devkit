@@ -133,8 +133,10 @@ direct process starts or host-only CLR hooks:
   stable `<pluginId>/<key>` contribution ids, no fixed point/operation allowlist. Guest provider
   operations run in a fresh confined worker with the current outer dispatch consent forwarded (never
   minted). Legacy CLR generic extension points (`DefineExtensionPoint<T>`/`Contribute<T>`) remain
-  in-process only and guest registration rejects them with `guest.legacy-extension-point`. No
-  ContractGen v2 generated schema validation yet; `sandbox.grants.json` `exports` is not generic
+  in-process only and guest registration rejects them with `guest.legacy-extension-point`.
+  ContractGen schema v2 accepts optional `extensionPoints` declarations and generates typed
+  provider/client adapters with payload validation for their named operations; the generic lane
+  still carries bounded opaque strict JSON, and `sandbox.grants.json` `exports` is not generic
   contract enforcement.
 - Account launch materials — `IAccountLaunchWorkflow.LaunchAsync(ApplicationLaunchRequest,
   AccountLaunchMaterialRequest, ct)` in `Re.Application.Launching`; bounded account id/capability/
@@ -153,8 +155,10 @@ direct process starts or host-only CLR hooks:
 Guest contribution support: supported are commands, game/status providers, doctor probes,
 content-sort, share, netplay, server-browser (including join), launch extensions, plugin
 attachments, vocabulary and fixed plugin exports; unsupported are `accountProvider`,
-`storeIntegration` and `daemonHandler`. Large share payloads over the 64 KiB worker envelope fail closed (blob staging
-pending), and host share apply requiring process consent has a dispatch-consent gap.
+`storeIntegration` and `daemonHandler`. Large share payloads and documents use host-owned chunked
+blob staging under the unchanged 48 KiB inner request and 64 KiB host-call envelopes; guest share
+apply receives host-derived one-shot dispatch consent only for declared source prefixes and
+launchables needed by the approved apply, and preview never receives process consent.
 
 ## Capability interfaces
 

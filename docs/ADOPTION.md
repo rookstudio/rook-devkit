@@ -62,7 +62,7 @@ community module is not second-class technically: every game module — official
 uses one authoring and integration model, and the same code must pass guest-runtime acceptance.
 Official status changes admission, trust and placement only, never the module API surface.
 Publisher/third-party registry modules are guest-only by default; an explicit per-module
-unsandboxed grant (CLI/API/backend; desktop UI pending) is the sole exception outside `force-guest`,
+unsandboxed grant (CLI/API/backend/desktop UI) is the sole exception outside `force-guest`,
 which ignores every grant and fails closed. Guest placement is Linux x86-64 only and fails closed
 elsewhere. It is still not an official compatibility promise; say that plainly and do not imply a
 support level the project does not offer. Placement policy is in

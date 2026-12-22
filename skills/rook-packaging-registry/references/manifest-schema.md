@@ -66,7 +66,7 @@ SHA-256.
    in-process fallback. The unsandboxed opt-in is dangerous
    (full launcher-user rights; signature is admission control, not a sandbox), requires reviewed
    plan hash + explicit confirmation, is bound to exact module identity/profile, leaves an audited
-   revocation tombstone and has no automatic fallback; desktop UI wiring is pending.
+   revocation tombstone and has no automatic fallback; desktop UI implements reviewed plan, grant and revoke flows.
 
 `sandbox.grants.json` is a separate signed capability declaration for guest execution, not a
 manifest field and not a module-selected mode; host consent, admission and placement decide use.

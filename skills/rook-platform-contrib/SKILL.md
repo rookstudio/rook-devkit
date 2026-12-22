@@ -67,8 +67,7 @@ paths/targets and asks consent; host consent, admission and placement decide use
 without grants -> in-process), `official-in-process` (official trusted fast path even with grants)
 or `force-guest` (all official and publisher-registry modules guest; packages without grants are
 refused with no in-process fallback; unsandboxed grants ignored). Publisher/third-party registry
-modules are guest-only by default, with an explicit per-module unsandboxed grant (backend/CLI/API;
-desktop UI pending) as the sole exception outside `force-guest`, which ignores every grant and fails
+modules are guest-only by default, with an explicit per-module unsandboxed grant (backend/CLI/API/desktop UI) as the sole exception outside `force-guest`, which ignores every grant and fails
 closed; protected release members stay in-process and are not grant-eligible; guest placement is
 Linux x86-64 only. On platforms without a guest runtime, official add-ons resolve in-process under
 `official-guest` while publisher/third-party modules require a valid unsandboxed grant or refuse
@@ -87,11 +86,13 @@ map, process-boundary placeholder injection, only explicitly non-secret visible 
 disposed; direct guest broker material/token calls refused), forwarded share/server-browser
 (+join)/netplay/attachments, and the bounded-JSON contract extension-point lane (no fixed point
 allowlist; legacy CLR extension points are in-process only and reject in guests with
-`guest.legacy-extension-point`; no ContractGen v2 generated schema validation yet). Unsupported
-guest families remain `accountProvider`, `storeIntegration`, `daemonHandler`; launch extensions are
-forwarded in guests;
-large share payloads over the 64 KiB worker envelope fail closed and host share apply needing
-process consent has a dispatch-consent gap. The per-module unsandboxed opt-in is dangerous (full
+`guest.legacy-extension-point`; ContractGen schema v2 accepts optional `extensionPoints`
+declarations and generates typed provider/client adapters with payload validation for their named
+operations). Unsupported guest families remain `accountProvider`, `storeIntegration`,
+`daemonHandler`; launch extensions are forwarded in guests. Large share payloads and documents use
+host-owned chunked blob staging under the unchanged 48 KiB inner request and 64 KiB host-call
+envelopes; guest share apply receives host-derived one-shot dispatch consent only for declared
+source prefixes and launchables needed by the approved apply. The per-module unsandboxed opt-in is dangerous (full
 launcher-user rights; signature is admission control, not a sandbox), profile-scoped, bound to
 exact module identity, requires reviewed plan hash + explicit confirmation (`ConsentGrant` with
 `Write` + `Execute`), is invalidated by update/identity change, fails closed on malformed store,

@@ -30,7 +30,7 @@ Before packaging:
 - [ ] Game packages carry `sandbox.grants.json`, a signed capability declaration for guest
       execution (not a module-selected mode or authority grant; official packages are accepted with
       or without it). Publisher/third-party registry modules are guest-only by default, with an
-      explicit per-module unsandboxed grant (backend/CLI/API; desktop UI pending) as the dangerous
+      explicit per-module unsandboxed grant (backend/CLI/API/desktop UI) as the dangerous
       exception outside `force-guest`; otherwise they require accepted guest placement.
 - [ ] Any `credentials[]` grant with `usage: "http"` names a `header` and a secret-looking host
       `setting` declared in manifest `settings` (optional printable-ASCII `prefix`), never a literal
@@ -136,7 +136,7 @@ packages data-only; no package code executes during the mutation. The next launc
 the admitted module by host policy (`modules.placement` / `RL_MODULE_PLACEMENT`):
 publisher/third-party registry modules are guest-only by default (missing grants are refused with
 no in-process fallback), with an explicit per-module unsandboxed grant
-(`rl module unsandboxed plan|grant|revoke`, typed API; desktop UI pending) as the sole exception
+(`rl module unsandboxed plan|grant|revoke`, typed API and desktop UI) as the sole exception
 outside `force-guest`, which ignores every grant and fails closed. Official modules follow
 `official-guest` (default: official with grants -> guest, without grants -> in-process; a valid
 unsandboxed grant overrides guest placement for that exact identity), `official-in-process`
@@ -150,8 +150,7 @@ while publisher/third-party modules require a valid unsandboxed grant or refuse 
 grants; official packages without grants are transitional in-process only (not `force-guest`
 eligible); new/migrated official games must ship signed grants and pass guest acceptance, and CI
 covers both placements. The unsandboxed grant is dangerous (full launcher-user rights; signature is
-admission control, not a sandbox), profile-scoped and bound to exact module identity; desktop UI
-wiring is pending.
+admission control, not a sandbox), profile-scoped and bound to exact module identity; desktop UI implements reviewed plan, grant and revoke flows.
 
 ## 4. Local install and update
 

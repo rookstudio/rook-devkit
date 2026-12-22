@@ -166,7 +166,7 @@ unsandboxed grant overrides guest placement for that exact identity), `official-
 publisher/third-party registry module) or `force-guest` (all official and publisher-registry
 modules guest; missing grants refused with no in-process fallback; unsandboxed grants ignored).
 Publisher/third-party registry modules are guest-only by default, with an explicit per-module
-unsandboxed grant (CLI/API/backend; desktop UI pending) as the sole exception outside `force-guest`;
+unsandboxed grant (CLI/API/backend/desktop UI) as the sole exception outside `force-guest`;
 protected release members stay in-process and are not grant-eligible. `sandbox.grants.json` is a
 signed capability declaration for guest execution, not a module-selected mode or authority grant;
 official packages are accepted with or without it, and host consent, admission and placement decide
@@ -199,11 +199,11 @@ failure does not leak secret/message), contract extension-point resolve/invoke (
 guest provider operation; legacy CLR extension points rejected with
 `guest.legacy-extension-point`), supported contribution forwarding, and refusal of unsupported
 guest families (`accountProvider`, `storeIntegration`, `daemonHandler`); launch extensions are
-forwarded in guests. Large
-share payloads over the 64 KiB worker envelope fail closed, host share apply requiring process
-consent has a dispatch-consent gap, `usage: launch`/`tool` credential grants remain unsupported,
-there is no ContractGen v2 generated schema validation for the extension-point lane, and
-RimWorld/Terraria persistent setup roots need explicit module settings. Never treat
+forwarded in guests, including host-owned chunked blob staging for large share payloads and
+documents and host-derived one-shot dispatch consent for share apply. `usage: launch`/`tool`
+credential grants remain unsupported, ContractGen schema v2 extension-point declarations generate
+typed provider/client adapters with payload validation, and RimWorld/Terraria persistent setup roots
+need explicit module settings. Never treat
 `rl module unsandboxed` grants as ordinary test setup: they are a dangerous per-profile opt-in with
 exact identity binding, reviewed plan hash + explicit confirmation, no automatic fallback, and are
 ignored by `force-guest`.

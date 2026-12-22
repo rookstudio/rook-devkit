@@ -111,7 +111,7 @@ Sandbox grants and placement:
 - Host placement policy (`modules.placement` / `RL_MODULE_PLACEMENT`) is not a module choice: official
   modules follow `official-guest` (default), `official-in-process` or `force-guest`;
   publisher/third-party registry modules are guest-only by default, with an explicit per-module
-  unsandboxed grant (backend/CLI/API; desktop UI pending) as the dangerous exception outside
+  unsandboxed grant (backend/CLI/API/desktop UI) as the dangerous exception outside
   `force-guest` (full launcher-user rights; exact identity binding; reviewed plan hash +
   confirmation; no automatic fallback; ignored by `force-guest`). New/migrated official games ship
   signed grants and pass guest acceptance; CI covers both placements.
@@ -122,11 +122,12 @@ Sandbox grants and placement:
   `setting`, optional `prefix`; host-injected per origin/redirect hop; never guest-visible) /
   supported contributions (share, server-browser+join, netplay, attachments, vocabulary, fixed
   exports) / contract extension points (bounded strict JSON; legacy CLR extension points are
-  in-process only; no ContractGen v2 schema validation yet).
+  in-process only; ContractGen schema v2 accepts optional `extensionPoints` declarations and
+  generates typed provider/client adapters with payload validation for their named operations).
 - Persistent setup roots / explicit settings (for example `RL_RIMWORLD_DIR`, `RL_RIMWORLD_CONFIG`,
   `RL_TERRARIA_DATA`, `RELIB_STEAM_ROOT`): ...
-- Known gaps accepted (large share payload over 64 KiB envelope; host share apply dispatch-consent
-  gap; `usage: launch`/`tool` credential grants unsupported; unsupported families): ...
+- Known gaps accepted (`usage: launch`/`tool` credential grants unsupported; unsupported families):
+  ...
 
 ## 7. Secrets
 

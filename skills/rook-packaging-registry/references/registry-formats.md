@@ -191,8 +191,7 @@ Every game module — official and third-party — uses one authoring and integr
 pass guest-runtime registration and acceptance; official status changes admission, trust and
 placement only, never the module API surface. A user who installs a module must know its trust
 anchor and placement. Publisher/third-party registry modules are guest-only by default and require
-accepted guest placement; an explicit per-module unsandboxed grant (CLI/API/backend; desktop UI
-pending) is the sole exception outside `force-guest`, which ignores every grant and fails closed.
+accepted guest placement; an explicit per-module unsandboxed grant (CLI/API/backend/desktop UI) is the sole exception outside `force-guest`, which ignores every grant and fails closed.
 Official modules follow host placement policy (`modules.placement` / `RL_MODULE_PLACEMENT`):
 `official-guest` (default: official with grants -> guest, official without grants -> in-process; a
 valid unsandboxed grant overrides guest placement for that exact identity),

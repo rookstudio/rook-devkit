@@ -99,7 +99,7 @@ Load the implementation skill named by the chosen row (`rook-game-integration`,
    execution, not a module-selected mode or authority grant) and prove guest-runtime registration
    and acceptance with the same code. Official grants-bearing games must cover both guest and
    in-process placements in CI; publisher/third-party registry modules are guest-only by default,
-   with an explicit per-module unsandboxed grant (CLI/API/backend; desktop UI pending) as the sole
+   with an explicit per-module unsandboxed grant (CLI/API/backend/desktop UI) as the sole
    exception outside `force-guest`, which ignores every grant and fails closed. Use the generic
    guest seams (`IExternalHandoff`, `ISelectedFileAccess`, launch `Arguments`, supported
    contributions, contract extension points); legacy CLR extension points are in-process only

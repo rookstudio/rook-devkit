@@ -168,7 +168,7 @@ not implement `IContentGame`. A store-owned game does not fake `ManagesInstall` 
   with grants) or `force-guest` (all official and publisher-registry modules guest; missing grants
   refused with no in-process fallback; unsandboxed grants ignored). Publisher/third-party registry
   modules are guest-only by default; the sole exception is an explicit per-module unsandboxed grant
-  (`rl module unsandboxed plan|grant|revoke`, typed API; desktop UI pending) outside `force-guest`,
+  (`rl module unsandboxed plan|grant|revoke`, typed API and desktop UI) outside `force-guest`,
   requiring a reviewed plan hash + explicit confirmation (API `ConsentGrant` with `Write` +
   `Execute`), bound to exact module identity/profile, invalidated by any update/identity change,
   fail-closed on malformed store and no guest-failure fallback. It is dangerous: an in-process
@@ -183,8 +183,10 @@ not implement `IContentGame`. A store-owned game does not fake `ManagesInstall` 
   placements. Guest contribution support: game/status, doctor probes, content-sort, share, netplay,
   server-browser (including join), launch extensions, plugin attachments, vocabulary and fixed
   plugin exports; unsupported are `accountProvider`, `storeIntegration` and `daemonHandler`.
-  Large share payloads over the 64 KiB worker envelope fail closed and host share apply needing
-  process consent has a dispatch-consent gap. Never claim or rely on grants as authority or guest
+  Large share payloads and documents use host-owned chunked blob staging under the unchanged 48 KiB
+  inner request and 64 KiB host-call envelopes; guest share apply receives host-derived one-shot
+  dispatch consent only for declared source prefixes and launchables needed by the approved apply.
+  Never claim or rely on grants as authority or guest
   capability on a platform without a qualified guest runtime.
 - **Refusals.** Every failure is `ProductError(Code, Message, Next, Details)` or a typed
   capability exception. No bare prose and no exit-code-only failure.

@@ -62,8 +62,8 @@ decide use. `modules.placement` (`RL_MODULE_PLACEMENT`) selects `official-guest`
 with grants -> guest, official without grants -> in-process), `official-in-process` (official
 trusted fast path even with grants) or `force-guest` (all official and publisher-registry modules
 guest; missing grants refused with no in-process fallback). Publisher/third-party registry modules
-are guest-only by default, with an explicit per-module unsandboxed grant (CLI/API/backend; desktop
-UI pending) as the sole exception outside `force-guest`, which ignores every grant and fails closed.
+are guest-only by default, with an explicit per-module unsandboxed grant
+(CLI/API/backend/desktop UI) as the sole exception outside `force-guest`, which ignores every grant and fails closed.
 Protected release members stay in-process and are not grant-eligible; guest placement is Linux
 x86-64 only. On platforms without a guest runtime, `official-guest` resolves admitted official
 add-ons in-process while publisher/third-party modules require a valid unsandboxed grant or refuse

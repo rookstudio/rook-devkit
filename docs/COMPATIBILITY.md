@@ -28,7 +28,7 @@ negotiation.
 | `rl module check <project> --tests --load` | Reads the manifest, builds/tests, checks entry and dependency ABI, and with `--load` performs the structural entry metadata check without loading the assembly or executing module code. |
 | `rl module pack <project> [--key PEM]` | Publishes, strips host-owned binaries, writes `provenance.json`, signs the canonical version-6 descriptor when requested, and writes an archive with stable ordering and timestamps (the signature itself is randomized). |
 | `rl module verify <package> [--load]` | Manifest, digest, signature, trust policy, dependencies and entry metadata; `--load` adds only the structural entry metadata check. It never loads the assembly or executes package code. |
-| `rl module install <package>` | Admission into the user module root; it stages, validates data-only and commits. The next launcher startup places the admitted module by host policy (`modules.placement`, overridden by `RL_MODULE_PLACEMENT`): publisher/third-party registry modules are guest-only by default, with an explicit per-module unsandboxed grant (`rl module unsandboxed plan|grant|revoke`, typed API; desktop UI pending) as the sole exception outside `force-guest`; official modules follow `official-guest` (default: with grants -> guest when the guest runtime is available, otherwise in-process; without grants -> in-process), `official-in-process` or `force-guest` (grants ignored); protected release members stay in-process and are not grant-eligible. Guest placement is Linux x86-64 only; on platforms without a guest runtime, `official-guest` resolves official add-ons in-process while publisher/third-party modules require a valid unsandboxed grant or refuse with `module.placement.guest-unavailable`. |
+| `rl module install <package>` | Admission into the user module root; it stages, validates data-only and commits. The next launcher startup places the admitted module by host policy (`modules.placement`, overridden by `RL_MODULE_PLACEMENT`): publisher/third-party registry modules are guest-only by default, with an explicit per-module unsandboxed grant (`rl module unsandboxed plan|grant|revoke`, typed API and desktop UI) as the sole exception outside `force-guest`; official modules follow `official-guest` (default: with grants -> guest when the guest runtime is available, otherwise in-process; without grants -> in-process), `official-in-process` or `force-guest` (grants ignored); protected release members stay in-process and are not grant-eligible. Guest placement is Linux x86-64 only; on platforms without a guest runtime, `official-guest` resolves official add-ons in-process while publisher/third-party modules require a valid unsandboxed grant or refuse with `module.placement.guest-unavailable`. |
 | `tools/rook check` | Thin wrapper over `rl module check`; keeps the user module root empty. |
 | `tools/rook dev` | Thin wrapper over `rl dev run`; the native module packs, stages beside bundled modules in an isolated root and runs the nested `rl`. |
 | `tools/rook audit` | Thin wrapper over `rl dev audit`; prints the native checks/hard/warnings from the `--report` scorecard and preserves its exit status. |
@@ -122,8 +122,7 @@ store, bound to exact module id/version/canonical descriptor digest/tree/package
 signer/platform/profile, invalidated by any update/identity change, requires double confirmation
 (reviewed plan hash + explicit confirmation; API `ConsentGrant` with `Write` + `Execute`), leaves an
 audited revocation tombstone, fails closed on malformed store rows, has no guest-failure fallback,
-and is ignored by `force-guest`. `module list/show/audit` display grant state/warnings. Desktop UI
-wiring is NOT yet implemented. An unsandboxed in-process module has full launcher-user rights; a
+and is ignored by `force-guest`. `module list/show/audit` display grant state/warnings. Desktop UI implements reviewed plan, grant and revoke flows. An unsandboxed in-process module has full launcher-user rights; a
 signature is admission control, not a sandbox.
 
 One signed official package carrying grants can run in-process under normal policy or in the guest
@@ -151,12 +150,16 @@ components are skipped under `force-guest`. Supported guest
 contributions are game/status providers, doctor probes,
 content-sort, share, netplay, server-browser (including join), launch extensions, plugin
 attachments, vocabulary and fixed plugin exports; unsupported families remain `accountProvider`,
-`storeIntegration` and `daemonHandler`. Large share payloads over the 64 KiB worker envelope fail
-closed, host share apply requiring process consent has a dispatch-consent gap, and selected-file CLI
-paths must be fully qualified. Module-defined contract extension points use the generic bounded-JSON
-lane (`IExtensionContractRuntime`); legacy CLR extension points are in-process only and guest
-registration rejects them with `guest.legacy-extension-point`; there is no ContractGen v2 generated
-schema validation for this lane yet.
+`storeIntegration` and `daemonHandler`. Large share payloads and documents use host-owned chunked
+blob staging under the unchanged 48 KiB inner request and 64 KiB host-call envelopes; guest share
+apply receives host-derived one-shot dispatch consent only for declared source prefixes and
+launchables needed by the approved apply. Selected-file CLI paths must be fully qualified.
+Module-defined contract extension points use the generic bounded-JSON lane
+(`IExtensionContractRuntime`); legacy CLR extension points are in-process only and guest
+registration rejects them with `guest.legacy-extension-point`. ContractGen schema v2 accepts
+optional `extensionPoints` declarations and generates typed provider/client adapters with payload
+validation for their named operations, while the generic lane still carries bounded opaque strict
+JSON.
 
 `credentials[]` grants with `usage: "http"` require `header` and a secret-looking host `setting`
 declared in the manifest `settings` list (optional printable-ASCII `prefix`). The host resolves the

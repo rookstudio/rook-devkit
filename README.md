@@ -30,7 +30,7 @@ decide use. Host placement policy `modules.placement` (`RL_MODULE_PLACEMENT`) se
 `official-in-process` (official trusted fast path even with grants) or `force-guest` (all official
 and publisher registry modules guest; missing grants refused with no in-process fallback).
 Publisher/third-party registry modules are guest-only by default; an explicit per-module
-unsandboxed grant (backend/CLI/API; desktop UI pending) is the sole exception outside `force-guest`,
+unsandboxed grant (backend/CLI/API/desktop UI) is the sole exception outside `force-guest`,
 which ignores every grant and fails closed. Protected release members stay in-process and are not
 grant-eligible; guest placement is qualified on Linux x86-64 only. On platforms without a guest
 runtime, official add-ons resolve in-process under `official-guest`, publisher/third-party modules

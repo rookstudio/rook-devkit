@@ -60,7 +60,7 @@ placement only, never the API surface. `sandbox.grants.json` is a signed capabil
 guest execution, not a module-selected mode or authority grant; official packages are accepted with
 or without it, and host placement policy (`modules.placement` / `RL_MODULE_PLACEMENT`) and consent
 decide use. Publisher/third-party registry modules are guest-only by default; an explicit
-per-module unsandboxed grant (backend/CLI/API; desktop UI pending) is the dangerous exception
+per-module unsandboxed grant (backend/CLI/API/desktop UI) is the dangerous exception
 outside `force-guest`, which ignores every grant and fails closed. Guest placement is Linux x86-64
 only; on platforms without a guest runtime, official add-ons resolve in-process under
 `official-guest` while publisher/third-party modules require a valid unsandboxed grant or refuse

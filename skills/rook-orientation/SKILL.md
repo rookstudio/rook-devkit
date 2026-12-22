@@ -97,7 +97,7 @@ the answer is a recipe data pack, not a compiled module. Read `rook-module-desig
    (official trusted fast path even with grants) or `force-guest` (all official and
    publisher-registry modules guest; missing grants refused with no in-process fallback).
    Publisher/third-party registry modules are guest-only by default, with an explicit per-module
-   unsandboxed grant (CLI/API/backend; desktop UI pending) as the sole exception outside
+   unsandboxed grant (CLI/API/backend/desktop UI) as the sole exception outside
    `force-guest`, which ignores every grant and fails closed; protected release members stay
    in-process and are not grant-eligible; guest placement is Linux x86-64 only. On platforms
    without a guest runtime, official add-ons resolve in-process under `official-guest` while
@@ -139,7 +139,7 @@ personal paths before sharing it; a repeated workaround is platform evidence, no
 - Placement is host policy, not a manifest or grants choice: `modules.placement`
   (`RL_MODULE_PLACEMENT`) is `official-guest` (default), `official-in-process` or `force-guest`.
   Publisher/third-party registry modules are guest-only by default, with an explicit per-module
-  unsandboxed grant (`rl module unsandboxed plan|grant|revoke`, typed API; desktop UI pending) as
+  unsandboxed grant (`rl module unsandboxed plan|grant|revoke`, typed API and desktop UI) as
   the sole exception outside `force-guest`, which ignores every grant and fails closed; protected
   release members stay in-process and are not grant-eligible; guest placement is Linux x86-64 only.
   On platforms without a guest runtime, official add-ons resolve in-process under `official-guest`,
@@ -172,10 +172,13 @@ personal paths before sharing it; a repeated workaround is platform evidence, no
   extension-point lane (`IExtensionContractRuntime`; legacy CLR extension points are in-process
   only and guests reject them with `guest.legacy-extension-point`). Supported guest contributions
   include launch extensions; unsupported guest families:
-  `accountProvider`, `storeIntegration`, `daemonHandler`. Large share payloads
-  over the 64 KiB worker envelope fail closed; host share apply needing process consent has a
-  dispatch-consent gap; no ContractGen v2 generated schema validation for the extension-point lane
-  yet. Secret-looking module settings are withheld from guest bootstrap/config.
+  `accountProvider`, `storeIntegration`, `daemonHandler`. Large share payloads and documents use
+  host-owned chunked blob staging under the unchanged 48 KiB inner request and 64 KiB host-call
+  envelopes; guest share apply receives host-derived one-shot dispatch consent only for declared
+  source prefixes and launchables needed by the approved apply. ContractGen schema v2 accepts
+  optional `extensionPoints` declarations and generates typed provider/client adapters with payload
+  validation for their named operations, while the generic lane still carries bounded opaque strict
+  JSON. Secret-looking module settings are withheld from guest bootstrap/config.
 - Command ids are `re.product/<root>.<path>`; the root must equal a `ModuleCommandGroup.Name`.
 - Account/share/game contributions apply only after the whole module load succeeds.
 - `Re.Module.Testing` is the optional host-test package for module authors; it is not a sandbox.

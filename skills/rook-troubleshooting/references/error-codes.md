@@ -35,7 +35,7 @@ action; a code without one is a platform or module gap.
 | `module.unsandboxed.force-guest` | Placement policy is `force-guest`, which ignores every unsandboxed grant and fails closed | Change host policy deliberately; do not bypass guest placement |
 | `module.unsandboxed.store-invalid` / `package-invalid` / `refused` / `already-granted` / `no-grant` / `reload-failed` | Malformed grant store (fails closed, refuses overwrite), invalid package/identity/role, ineligible or already granted module, missing grant, or daemon reload failure (a new grant rolls back; revocation stays durable) | Re-plan and fix the named condition; never hand-edit the grant store |
 | `guest.legacy-extension-point` | Guest module declared a legacy CLR generic extension point | Use the generic contract extension-point lane (`ExtensionPointContractDeclaration` + `ExtensionContractContribution`) |
-| host share apply needing process consent | Host share apply dispatches without a dispatch consent; large share payloads over the 64 KiB envelope fail closed (blob staging pending) | Treat as a current gap; do not bypass consent |
+| Host share apply consent refusal | Share apply requested a process effect outside declared source prefixes or launchables | Fix the declaration/request; guest share apply derives one-shot host dispatch consent from declared sources only and preview never receives process consent |
 | HTTP credential grant refused | `usage: http` missing/ambiguous/overlapping binding, undeclared/non-secret-looking `setting`, invalid `header`/`prefix`, unknown origin, or guest-supplied header conflicting with a host binding (`host.grant-denied`/`host.invalid-request`) | Fix the grant/manifest setting and supply the `RL_*`/`RELIB_*` deployment value; inject only for granted origins; never pass the secret through guest code |
 | `usage: launch` / `usage: tool` credential grant refused | No guest credential injection path is implemented; required grants are refused in the sandbox plan, optional ones skipped | Use `usage: http` for HTTP origins or the host `IAccountLaunchWorkflow` seam for account-derived launch secrets; do not mark required launch/tool grants |
 | Account launch denied/failed (`host.grant-denied` / `host.invalid-request` / `host.operation-failed`) | Missing manifest `capabilities` declaration, unselected/unauthorized account, unsupported provider capability, invalid/duplicate placeholder, missing/unmapped material or provider failure | Declare the capability in `module.json`, select/authorize the account, map each secret material name to a distinct placeholder, and use `IAccountLaunchWorkflow`; direct guest broker material/token calls stay refused |
@@ -45,8 +45,7 @@ mode or authority grant; `modules.placement` (`RL_MODULE_PLACEMENT`) selects `of
 (default), `official-in-process` or `force-guest`. Manifest `execution: in-process` is never a
 placement bypass. Per-module unsandboxed grants are dangerous (full launcher-user rights; signature
 is admission control, not a sandbox), durable, profile-scoped, bound to exact module identity,
-invalidated by any update/identity change, and implemented in backend/CLI/API only (desktop UI
-pending). Supported guest contributions: game/status, doctor probes, content-sort, share, netplay,
+invalidated by any update/identity change, and implemented in backend/CLI/API/desktop UI. Supported guest contributions: game/status, doctor probes, content-sort, share, netplay,
 server-browser (including join), launch extensions, plugin attachments, vocabulary and fixed
 plugin exports; unsupported: `accountProvider`, `storeIntegration`, `daemonHandler`.
 

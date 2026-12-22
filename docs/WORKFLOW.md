@@ -102,7 +102,7 @@ Order:
    `force-guest` (all official and publisher-registry modules guest; missing grants refused with no
    in-process fallback; unsandboxed grants are ignored). Publisher/third-party registry modules are
    guest-only by default, with an explicit per-module unsandboxed grant (`rl module unsandboxed
-   plan|grant|revoke`, typed API; desktop UI pending) as the sole exception outside `force-guest`;
+   plan|grant|revoke`, typed API and desktop UI) as the sole exception outside `force-guest`;
    protected release members stay in-process and are not grant-eligible; guest placement is Linux
    x86-64 only. On platforms without a guest runtime, official add-ons resolve in-process under
    `official-guest` while publisher/third-party modules require a valid unsandboxed grant or refuse
@@ -112,10 +112,10 @@ Order:
    guest acceptance. Use the generic guest seams (`IExternalHandoff`, `ISelectedFileAccess`, launch
    `Arguments`, `IAccountLaunchWorkflow` with manifest-declared account capabilities, `usage: http`
    credential grants with secret-looking declared host settings, supported contributions, contract
-   extension points); legacy CLR extension points are in-process only
-   (`guest.legacy-extension-point`), and there is no ContractGen v2 generated schema validation for
-   the contract extension-point lane yet. `usage: launch`/`tool` credential grants and direct
-   guest broker material/token calls remain unsupported.
+   extension points, including ContractGen v2 `extensionPoints` declarations with generated typed
+   provider/client adapters); legacy CLR extension points are in-process only
+   (`guest.legacy-extension-point`). `usage: launch`/`tool` credential grants and direct guest
+   broker material/token calls remain unsupported.
 
 **Exit evidence:** the module builds with warnings as errors; conformance and the first host test
 pass; every refusal returns a typed code and a `Next` command.

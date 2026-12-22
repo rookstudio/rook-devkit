@@ -44,7 +44,7 @@ Use before merging or publishing. Answer with a path, a test or a command.
 - [ ] Game packages carry signed `sandbox.grants.json`, a least-privilege capability declaration
       for guest execution, not a placement selector or authority grant; official packages are
       accepted with or without it. Publisher/third-party registry modules are guest-only by default;
-      an explicit per-module unsandboxed grant (backend/CLI/API; desktop UI pending) is the
+      an explicit per-module unsandboxed grant (backend/CLI/API/desktop UI) is the
       dangerous exception outside `force-guest`, with full launcher-user rights, exact identity
       binding, reviewed plan hash + confirmation, no fallback and no revocation bypass.
 - [ ] Privileged effects stay host-owned in both placements; official status adds no second module
@@ -63,7 +63,8 @@ Use before merging or publishing. Answer with a path, a test or a command.
       credentials or missing/unmapped account material fail closed.
 - [ ] Contract extension points use the bounded-JSON lane with fresh worker provider dispatch and
       forwarded consent; legacy CLR generic extension points are not claimed guest-compatible;
-      no ContractGen v2 generated schema validation is claimed.
+      generated ContractGen v2 extension-point adapters match declared operations and payload
+      validation where claimed.
 
 ## Tests
 
