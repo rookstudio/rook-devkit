@@ -17,7 +17,7 @@ names.
 | `version` | string, default `1.0.0` | non-empty, <=64 chars; registry requires semver |
 | `kind` | `game`, `extension`, absent | absent reads as extension; unknown refused before load |
 | `distribution` | `bundled`, `registry`, absent | absent = bundled; only `registry` updates via registry |
-| `execution` | `in-process` or absent/empty | the only accepted value; `isolated` and other values are refused before load |
+| `execution` | `in-process` or absent/empty | the only accepted value; `isolated` and other values are refused before load. A declaration, never a placement selector |
 | `after` | string[] | legacy required dependency spelling; normalized into `requires`; <=64 entries total; no self/duplicates |
 | `afterOptional` | string[] | legacy ordering-hint spelling; normalized into optional `requires`; absent is ignored |
 | `requires` | object[] | `{id, range?, optional?}` typed dependencies; ids unique across `requires`, `after` and `afterOptional`; required deps must be installed inside their semantic range |
@@ -25,7 +25,7 @@ names.
 | `contractVersion` | int? | descriptive only; the PE reference to `Re.Module.Contracts` major 5 is authoritative |
 | `permissions` | string[] | advisory metadata; <=128 chars; no delimiter; no duplicates; not enforced |
 | `settings` | string[] | exact allowlist for `ModuleOptions.Setting`; <=128; no duplicates |
-| `capabilities` | string[] | <=32 lowercase `domain:name`; 3-96 chars; segments <=48/47; no duplicates; descriptive only |
+| `capabilities` | string[] | <=32 lowercase `domain:name`; 3-96 chars; segments <=48/47; no duplicates; descriptive metadata, except the guest `IAccountLaunchWorkflow` seam requires the requested account capability to be declared here |
 | `platforms` | string[] | `linux`, `windows`, `macos`, `freebsd`, `android`, `ios`; empty/absent means all; checked before load |
 | `contributes` | object | `games[]` catalog (`id`, `name`, optional `storeIds`, `executable`, `roots`, `tools`) and `commandRoots[]` for lazy CLI composition |
 | `sha256` | 64 hex | entry assembly digest; verified when present; pinned requires it |
@@ -50,8 +50,39 @@ SHA-256.
 5. identity token grammar, dependency/requirement graph (no self/duplicate/cycle), contribution rules.
 6. capabilities grammar.
 7. On load: PE `Re.Module.Contracts` major 5, assembly stamp 5, digest/signature/revocation.
-8. Placement: registry packages carrying `sandbox.grants.json` use the Linux x86-64 guest runtime
-   when available; unqualified platforms refuse guest placement instead of loading them in-process.
+8. Placement is host policy (`modules.placement` / `RL_MODULE_PLACEMENT`), not a manifest choice:
+   `official-guest` (default: official with grants -> guest, official without grants ->
+   in-process; an explicit per-module unsandboxed grant overrides guest placement for that exact
+   identity), `official-in-process` (official trusted fast path even with grants; a valid
+   unsandboxed grant also authorizes an eligible publisher/third-party registry module) or
+   `force-guest` (all official and publisher-registry modules guest; packages without grants are
+   refused with no in-process fallback; unsandboxed grants ignored). Publisher/third-party registry
+   modules are guest-only by default, with the explicit per-module unsandboxed grant as the sole
+   exception outside `force-guest`. Protected release members stay in-process and are not
+   grant-eligible. Guest placement is qualified on Linux x86-64 only. On platforms without a guest
+   runtime, `official-guest` resolves admitted official add-ons in-process while publisher/
+   third-party modules require a valid unsandboxed grant or refuse with
+   `module.placement.guest-unavailable`; `force-guest` refuses grants-bearing modules with no
+   in-process fallback. The unsandboxed opt-in is dangerous
+   (full launcher-user rights; signature is admission control, not a sandbox), requires reviewed
+   plan hash + explicit confirmation, is bound to exact module identity/profile, leaves an audited
+   revocation tombstone and has no automatic fallback; desktop UI wiring is pending.
+
+`sandbox.grants.json` is a separate signed capability declaration for guest execution, not a
+manifest field and not a module-selected mode; host consent, admission and placement decide use.
+For `credentials[]` grants with `usage: "http"`, the declaration requires `header` and a
+secret-looking `setting` named in the manifest `settings` list (optional printable-ASCII `prefix`);
+the host resolves the `RL_*`/`RELIB_*` deployment value and injects it per request/redirect hop
+only for the granted origin, never exposing it to the guest. `usage: "launch"`/`"tool"` credential
+grants remain unsupported (required refused, optional skipped). Secret-looking declared settings
+are withheld from the guest bootstrap configuration/environment. For guest account launches, the
+requested account capability must appear in manifest `capabilities`.
+Every game module — official and third-party — uses one authoring and integration model and must
+pass guest-runtime registration and acceptance. Official packages without grants are accepted in
+transition in-process only (not `force-guest` eligible), but all new or migrated official games
+must ship signed grants and pass guest acceptance; CI exercises both placements for grants-bearing
+official games. In-process official code remains trusted and can technically bypass API
+conventions; the guest placement is the enforced boundary.
 
 A failure names the module and field and does not take the platform down. A refused module's
 commands and ecosystem are absent; the rest of the surface remains usable.

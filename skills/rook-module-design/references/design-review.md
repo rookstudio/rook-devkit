@@ -44,6 +44,10 @@ interface name or a command. "It will work" is not an answer.
 - [ ] Offline identity is `IOfflineIdentities` (or a documented module-owned profile), never a UUID
       derived from a display name.
 - [ ] A failed apply leaves a recoverable state, and the design says who recovers it.
+- [ ] `sandbox.grants.json` is a signed least-privilege capability declaration for guest execution;
+      placement remains host policy, not a module choice.
+- [ ] Privileged effects stay host-owned in both placements; official status adds no second API
+      surface or official-only bypass.
 
 ## Surface
 
@@ -58,6 +62,8 @@ interface name or a command. "It will work" is not an answer.
 - [ ] Conformance test with the right `ModuleKind`.
 - [ ] `ModuleTestHost` load, command listing, game status and one command run.
 - [ ] Acceptance journey for install/launch/content/save as applicable.
+- [ ] Guest-runtime registration and acceptance with the same code; grants-bearing official games
+      cover both guest and in-process placements in CI.
 - [ ] Consent refusal test before any effect.
 - [ ] Recovery/crash test for every module-owned effect.
 - [ ] Package verification under the claimed trust mode.

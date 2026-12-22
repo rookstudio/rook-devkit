@@ -47,7 +47,7 @@ the owning gate remain authoritative.
 | Task | Seam (source) | Commands | Proof |
 |---|---|---|---|
 | Provide a login | `IAccountProvider` (`rook/src/Re.Module.Contracts/Accounts/ProviderContracts.cs:166`), `AddAccountProvider` (`ModuleContracts.cs:191`) | module-contributed account commands (`rl <root> --help`) | provider test with a fake challenge; `rl overview` lists the provider |
-| Consume account material | `IAccountDirectory`, `IAccountSessionBroker`, `AccountSessionLease` (`rook/src/Re.Accounts/Directory.cs:7,82`, `SessionMaterials.cs:46`) | `rl overview`; module-contributed account selection | lease test proves scope and disposal; no token in `--json` |
+| Consume account material | `IAccountDirectory`, `IAccountSessionBroker`, `AccountSessionLease` (`rook/src/Re.Accounts/Directory.cs:7,82`, `SessionMaterials.cs:46`), and the guest-safe `IAccountLaunchWorkflow` / `AccountLaunchMaterials` seam (`rook/src/Re.Application/Launching/AccountLaunchMaterials.cs`) | `rl overview`; module-contributed account selection and launches | lease test proves scope/disposal and placeholder mapping; only explicitly `Secret: false` visible facts reach a guest; no token in `--json` |
 | Use an offline identity | `IOfflineIdentities` (`rook/src/Re.Module.Contracts/Accounts/OfflineIdentityContracts.cs:16`) | module-contributed offline profile commands | identity test proves stable UUID on re-ensure |
 
 ## Content and mods

@@ -100,8 +100,15 @@ Fields:
 - `LaunchIdentity.Anonymous` - no identity, even when one is selected.
 
 `Offline` is a separate flag for an offline execution mode; a game with no offline mode ignores it.
-An account-aware game asks the broker only at the boundary and passes the session material through
-`LaunchWorkflow.LaunchAsync(request, materials, ct)`.
+An account-aware game asks only at the boundary. Use the shared
+`IAccountLaunchWorkflow.LaunchAsync(request, AccountLaunchMaterialRequest(accountId, capability,
+parameters?, placeholders?), ct)` seam so in-process and guest modules use the same placeholder
+mapping: the host acquires material, injects secret `LaunchSecretMaterial` placeholders at the
+process boundary, returns only explicitly non-secret visible facts, and disposes the lease. In a
+guest, declare the capability in manifest `capabilities`, ensure the account is selected/authorized
+and keep each secret material name mapped to a distinct placeholder; direct guest broker
+material/token calls remain refused. In-process modules may also call
+`LaunchWorkflow.LaunchAsync(request, materials, ct)` directly with leased handles.
 
 ## Detached launches and durable sessions
 

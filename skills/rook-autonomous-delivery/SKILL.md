@@ -95,6 +95,15 @@ Load the implementation skill named by the chosen row (`rook-game-integration`,
 6. Optional capabilities: content, saves, backup, diagnostics, captures, update, verify, versions,
    share, netplay, servers. Each refuses correctly when absent.
 7. Doctor probes and daemon handlers for work that must outlive one command.
+8. For game modules: ship signed `sandbox.grants.json` (a capability declaration for guest
+   execution, not a module-selected mode or authority grant) and prove guest-runtime registration
+   and acceptance with the same code. Official grants-bearing games must cover both guest and
+   in-process placements in CI; publisher/third-party registry modules are guest-only by default,
+   with an explicit per-module unsandboxed grant (CLI/API/backend; desktop UI pending) as the sole
+   exception outside `force-guest`, which ignores every grant and fails closed. Use the generic
+   guest seams (`IExternalHandoff`, `ISelectedFileAccess`, launch `Arguments`, supported
+   contributions, contract extension points); legacy CLR extension points are in-process only
+   (`guest.legacy-extension-point`).
 
 Exit: `rl module check <dir> --tests` passes with warnings as errors. Recovery:
 
@@ -115,6 +124,7 @@ Run the narrow rung first. Stop at the first red and fix its cause; do not stack
 | Conformance | `rl module check <dir> --tests` | manifest, build, tests, ABI | read the first failing check, not the summary |
 | Load | `rl module check <dir> --tests --load` | the structural entry metadata check succeeds; no assembly is loaded or module code executed | a metadata mismatch is a real bug; fix the manifest/entry, do not skip `--load` |
 | Host journey | `./tools/rook dev <dir> -- --json commands` then `./tools/rook dev <dir> -- --json status` and `./tools/rook dev <dir> -- --json <root> --help` | the module loads in an isolated root, one route answers, status lists the card | if dev is absent, use `rl module check --load` and record the skip |
+| Guest acceptance | module-owned guest-runtime registration/acceptance suite in CI on Linux x86-64 (both placements for grants-bearing official games) | same code registers and runs in the guest; host placement selects guest or in-process, never a module choice | fix guest incompatibility or platform controls; never bypass placement policy, and do not claim guest isolation on a platform without a guest runtime |
 | Package | `rl module pack <dir>` | archive, provenance and layout written | fix the manifest/packaging policy; do not hand-edit the archive |
 | Compat | `./tools/rook compat <dir>` | compatible or warning with a named fact | a hard incompatibility is a host/manifest fix |
 | Audit | `./tools/rook audit <dir>` | zero hard failures | read the native check that failed; never add a second policy |

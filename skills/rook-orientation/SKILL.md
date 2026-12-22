@@ -34,7 +34,8 @@ RL_MODULES="$clean" rl status
 | Change | Repository | Path |
 |---|---|---|
 | A compiled game's install, launch, mods, status, commands | `rook-games` | `games/<id>/` |
-| An account provider, store provider, library provider, family data pack | `rook-modules` | `modules/`, `src/`, `registries/` |
+| A shared/generic account provider, store provider, library provider, family data pack | `rook-modules` | `modules/`, `src/`, `registries/` |
+| A game-specific account provider, native codec or required privileged helper | The game package | `games/<game>/modules/...` + `components.json` |
 | Host, kernel, CLI, platform modules, module loader | `rook` | `src/`, `modules/` |
 | ABI, command/kernel/game contracts, vocabulary | `rook-core` | `src/` |
 | Signed index, child registries, revocation/feed | `rook-registry` | `registries/`, `index.json` |
@@ -86,12 +87,29 @@ the answer is a recipe data pack, not a compiled module. Read `rook-module-desig
 7. **Secrets stay at the process boundary.** Account tokens and credentials go through the scoped
    vault, `AccountSessionLease` or `LaunchDescription.Secrets`. Never in argv, environment
    literals, facts, JSON, logs or the journal.
-8. **Placement follows admission.** Signatures and manifests are admission control. Bundled release
-   members and approved official add-ons run as trusted in-process code. Registry packages carrying
-   `sandbox.grants.json` run in the Linux x86-64 guest runtime when available; unqualified
-   platforms refuse guest placement (`sandbox.unavailable`) instead of loading them in-process. Do
-   not describe an in-process module as sandboxed or claim guest isolation on an unqualified
-   platform.
+8. **Placement is host policy after admission.** Signatures and manifests are admission control.
+   Every game module — official and third-party — uses one authoring and integration model and must
+   pass guest-runtime registration and acceptance; official status changes admission, trust and
+   placement only, never the module API surface. `sandbox.grants.json` is a signed capability
+   declaration for guest execution, not a module-selected mode; host consent, admission and
+   placement decide use. `modules.placement` (`RL_MODULE_PLACEMENT`) selects `official-guest`
+   (default: official with grants -> guest, without grants -> in-process), `official-in-process`
+   (official trusted fast path even with grants) or `force-guest` (all official and
+   publisher-registry modules guest; missing grants refused with no in-process fallback).
+   Publisher/third-party registry modules are guest-only by default, with an explicit per-module
+   unsandboxed grant (CLI/API/backend; desktop UI pending) as the sole exception outside
+   `force-guest`, which ignores every grant and fails closed; protected release members stay
+   in-process and are not grant-eligible; guest placement is Linux x86-64 only. On platforms
+   without a guest runtime, official add-ons resolve in-process under `official-guest` while
+   publisher/third-party modules require a valid unsandboxed grant or refuse with
+   `module.placement.guest-unavailable`. Official packages are accepted with or without grants;
+   official packages without grants are transitional in-process only (not `force-guest` eligible);
+   new/migrated official games must ship signed grants and pass guest acceptance, and CI covers both
+   placements. Do not describe an in-process module as sandboxed or claim guest isolation on a
+   platform without a guest runtime. A dangerous unsandboxed opt-in has full launcher-user rights; signature is
+   admission control, not a sandbox. Use generic guest seams (`IExternalHandoff`,
+   `ISelectedFileAccess`, launch `Arguments`, supported contributions, contract extension points);
+   legacy CLR extension points are in-process only (`guest.legacy-extension-point`).
 9. **The gate is the authority.** A green build is not a green platform claim. Run the narrow
    tests first, then the owning repository gate once, after the last edit.
 10. **English only.** Docs, comments, test names and commit messages.
@@ -117,7 +135,47 @@ personal paths before sharing it; a repeated workaround is platform evidence, no
 - A module implements `ILauncherModule.Configure(IModuleConfiguration)`; commands use `[Command]` with typed payloads.
 - `rl module new --template game|extension` writes both shapes; a game owns one catalog card, an
   extension contributes commands or shared providers without one. The scaffold writes schema 5,
-  package format 2, `minHostApi` 5 and `sandbox.grants.json`.
+  package format 2, `minHostApi` 5 and a `sandbox.grants.json` capability declaration.
+- Placement is host policy, not a manifest or grants choice: `modules.placement`
+  (`RL_MODULE_PLACEMENT`) is `official-guest` (default), `official-in-process` or `force-guest`.
+  Publisher/third-party registry modules are guest-only by default, with an explicit per-module
+  unsandboxed grant (`rl module unsandboxed plan|grant|revoke`, typed API; desktop UI pending) as
+  the sole exception outside `force-guest`, which ignores every grant and fails closed; protected
+  release members stay in-process and are not grant-eligible; guest placement is Linux x86-64 only.
+  On platforms without a guest runtime, official add-ons resolve in-process under `official-guest`,
+  publisher/third-party modules require a valid unsandboxed grant or refuse with
+  `module.placement.guest-unavailable`, and `force-guest` refuses grants-bearing modules with no
+  in-process fallback. Official packages are accepted with or without grants; official
+  packages without grants are transitional in-process only and not `force-guest` eligible; new or
+  migrated official games must ship signed grants and pass guest acceptance, with CI covering both
+  placements.
+- Official migration status: Sunrise, SS14, the HoYo family (Genshin, Honkai, HSR, ZZZ), RimWorld,
+  Terraria, Minecraft, Hytale and DRG carry grants and guest tests. Hytale's `accounts.hytale`
+  and SS14's `accounts.ss14` account providers are host-trusted components inside the single
+  `hytale` and `ss14` game packages (`components.json`), not guest contributions; those
+  components are skipped under `force-guest`. DRG's required `drg-codec` pak codec is a host-trusted component inside the
+  single `drg` package (`components.json`) using `ExtensionOperationScope` for on-disk files;
+  `force-guest` refuses/skips it and DRG pak operations fail closed there while the main guest
+  module still loads. `drg-mint` is an independent optional package contributing through
+  `drg/integration@2` without modifying DRG source.
+- Guest seams: launch `Arguments`, generic `IExternalHandoff` (declared `store-app`/
+  `external-uri` launchables + one-shot dispatch consent), `ISelectedFileAccess` (exact selected
+  input/output paths; `ParamControl.File`/`Directory`, output needs `ParamEffect.Write`/`Delete`;
+  CLI paths fully qualified), `IAccountLaunchWorkflow` (bounded account id + manifest-declared
+  capability + parameters + distinct material-name→placeholder map; host injects
+  `LaunchSecretMaterial` placeholders at the process boundary and returns only explicitly `Secret:
+  false` visible facts; direct guest broker material/token calls refused), `sandbox.grants.json`
+  `usage: "http"` credentials (required `header` + secret-looking declared host `setting`, optional
+  `prefix`; host-injected per request/redirect hop only for granted origins, never guest-visible,
+  same-name guest header refused; `usage: launch`/`tool` unsupported), forwarded
+  share/server-browser(+join)/netplay/attachments, and the generic bounded-JSON contract
+  extension-point lane (`IExtensionContractRuntime`; legacy CLR extension points are in-process
+  only and guests reject them with `guest.legacy-extension-point`). Supported guest contributions
+  include launch extensions; unsupported guest families:
+  `accountProvider`, `storeIntegration`, `daemonHandler`. Large share payloads
+  over the 64 KiB worker envelope fail closed; host share apply needing process consent has a
+  dispatch-consent gap; no ContractGen v2 generated schema validation for the extension-point lane
+  yet. Secret-looking module settings are withheld from guest bootstrap/config.
 - Command ids are `re.product/<root>.<path>`; the root must equal a `ModuleCommandGroup.Name`.
 - Account/share/game contributions apply only after the whole module load succeeds.
 - `Re.Module.Testing` is the optional host-test package for module authors; it is not a sandbox.

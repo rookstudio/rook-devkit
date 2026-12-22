@@ -65,6 +65,78 @@ RL_MODULES="$clean" rl status
 - `ModuleOptions.Setting("X")` throws if `X` is not in the manifest `settings` array.
 - A file write in `Configure` can fail on a read-only root; move it to activation/command.
 
+### A module is refused by placement or guest execution fails
+
+- `sandbox.unavailable`: guest dispatch/placement on Linux needs a qualified host with the
+  helper/profile controls available; it never falls back in-process. On platforms without a guest
+  runtime, official add-ons resolve in-process under `official-guest` while publisher/third-party
+  modules require a valid unsandboxed grant or refuse with `module.placement.guest-unavailable`. Do
+  not describe an in-process module as sandboxed.
+- Placement is host policy `modules.placement` (`RL_MODULE_PLACEMENT`): `official-guest` (default:
+  official with grants -> guest, without grants -> in-process; an explicit per-module unsandboxed
+  grant overrides guest placement for that exact identity), `official-in-process` (official trusted
+  fast path even with grants; a valid unsandboxed grant also authorizes an eligible
+  publisher/third-party registry module) or `force-guest` (all official and publisher-registry
+  modules guest; missing grants refused with no in-process fallback; unsandboxed grants ignored).
+  Publisher/third-party registry modules are guest-only by default, with an explicit per-module
+  unsandboxed grant (CLI/API/backend; desktop UI pending) as the sole exception outside
+  `force-guest`; protected release members stay in-process and are not grant-eligible.
+- `sandbox.grants.json` is a signed capability declaration for guest execution, not a module-selected
+  mode or authority grant; official packages are accepted with or without it, and host consent,
+  admission and placement decide use. `sandbox.grant-consent-required` / `sandbox.grant-denied`
+  means per-profile approval is missing or declined; use the consent path, do not disable placement.
+- Official packages without grants are accepted in transition in-process only and are refused under
+  `force-guest`; new/migrated official games must ship signed grants and pass guest acceptance.
+  Sunrise, SS14, the HoYo family (Genshin, Honkai, HSR, ZZZ), RimWorld, Terraria, Minecraft,
+  Hytale and DRG are guest-migrated; do not treat a refusal as a bug to bypass. Persistent guest
+  setup roots need explicit module settings: RimWorld uses `RL_RIMWORLD_DIR`, `RL_RIMWORLD_CONFIG`;
+  Terraria uses `RL_TERRARIA_DATA`; Minecraft uses `RL_PRISM_INSTANCES`; Hytale uses
+  `RL_HYTALE_ROOT`, `RL_HYTALE_GAME_DIR`, `RL_HYTALE_USER_DATA`; HoYo family `RL_GENSHIN_DIR`,
+  `RL_HONKAI_DIR`, `RL_HSR_DIR`, `RL_ZZZ_DIR`, `RL_HOYOPLAY_DIR`; DRG uses `RL_DRG_DIR`; Steam
+  handoff uses `RELIB_STEAM_ROOT`/`RL_STEAM_ROOT`. Hytale's `accounts.hytale` and SS14's
+  `accounts.ss14` account providers and DRG's `drg-codec` pak codec are host-trusted components
+  inside their single `hytale`, `ss14` and `drg` game packages (`components.json`); they are
+  skipped under `force-guest`, and account providers/native codec components are not guest
+  contributions. `drg-mint` is an
+  independent optional package contributing through `drg/integration@2`. DRG guest mode only reaches its
+  declared mod.io origins and explicit roots; local sources outside granted roots and arbitrary
+  third-party URLs fail closed.
+- Dangerous opt-in: `rl module unsandboxed plan|grant|revoke` (`IModulesApi.*ModuleUnsandboxed*`)
+  exists backend/CLI/API-only (desktop UI pending). It requires a reviewed plan hash + explicit
+  confirmation (API `ConsentGrant` with `Write` + `Execute`), is profile-scoped and bound to exact
+  module identity, is invalidated by any update/identity change, leaves an audited tombstone, fails
+  closed on malformed store, has no guest-failure fallback, and is ignored by `force-guest`. A
+  stale plan is `module.unsandboxed.stale`; missing confirmation is
+  `module.unsandboxed.confirm-required`; `force-guest` refuses with `module.unsandboxed.force-guest`.
+  An unsandboxed in-process module has full launcher-user rights; signature is admission control,
+  not a sandbox. Never suggest an unsandboxed grant merely to bypass a guest failure.
+- Guest contributions: supported are game/status, doctor probes, content-sort, share, netplay,
+  server-browser (including join), launch extensions, plugin attachments, vocabulary and fixed
+  plugin exports; unsupported families are `accountProvider`, `storeIntegration` and
+  `daemonHandler`. Large share payloads over the 64 KiB worker envelope fail closed, host share
+  apply requiring process consent has a dispatch-consent gap, and selected-file CLI paths must be
+  fully qualified. Legacy CLR extension points are in-process only and guest registration rejects
+  them with `guest.legacy-extension-point`; contract extension-point payloads are bounded opaque
+  strict JSON with no ContractGen v2 generated schema validation yet.
+- HTTP credential grants: `usage: http` requires a `header` and a secret-looking host `setting`
+  declared in manifest `settings` (optional printable-ASCII `prefix`). Missing required values,
+  non-secret-looking/undeclared settings, invalid headers/prefixes, unknown origins or overlapping
+  same-header bindings fail closed at guest session creation; missing/ambiguous bindings at request
+  time fail with `host.grant-denied`. A guest-supplied header matching an active binding is refused
+  before the HTTP call. The secret is injected per request/redirect hop only for granted origins
+  and never appears in guest configuration/request/reply/logs. `usage: launch`/`usage: tool`
+  credential grants remain unsupported (required refused, optional skipped). Fix the declaration
+  or supply the `RL_*`/`RELIB_*` deployment setting; never expect guest code to read the token.
+- Account launch material: use `IAccountLaunchWorkflow` with a bounded
+  `AccountLaunchMaterialRequest` (account id, capability, parameters, distinct material-name to
+  placeholder map). Failure causes: capability not declared in manifest `capabilities` or
+  unsupported by the selected account provider (`host.grant-denied`), account not
+  selected/authorized for the guest (`host.grant-denied`), invalid request/duplicate placeholder
+  (`host.invalid-request`), missing/unmapped session material or provider failure
+  (`host.operation-failed`, provider message redacted), missing one-shot launch consent for
+  `AllowLaunch` (`host.grant-denied`). Direct guest `IAccountSessionBroker` material/token calls
+  still fail; use `IAccountLaunchWorkflow` (or the session-file projection for temp files).
+
 ### The command is missing from help
 
 - Compare the declared `[Command]` classes with `host.Commands` in a test. `ModuleConformance` checks
@@ -76,7 +148,7 @@ RL_MODULES="$clean" rl status
 ### The game is absent from `rl status`
 
 - `kind: "game"` must call `AddGame`; conformance reports `game.no-presence`.
-- Schema 3 `contributes.games` must match `AddGame` exactly.
+- Schema 5 `contributes.games` must match `AddGame` exactly.
 - A dynamic provider is only queried at read time; a throwing provider is skipped. Check its own
   logs/test.
 - `InspectAsync` that throws becomes an unavailable row, not a crash; read the summary.

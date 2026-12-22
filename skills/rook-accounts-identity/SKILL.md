@@ -78,6 +78,11 @@ A refresh must return the same provider profile; a changed UUID/profile id is re
 `identity-mismatch`. Provider HTTP failures keep their status and OAuth error description; a timeout
 is `account.timeout`, caller cancellation stays cancellation.
 
+`IAccountSessionProvider.CreateSessionAsync` returns `AccountSessionResult` values as
+`AccountSessionValue(name, value, Secret: true)` by default. Mark `Secret: false` only for safe
+public metadata a module may receive as a visible launch fact; every token, ticket and credential
+stays `Secret: true` and is only injected as a process-boundary placeholder.
+
 A provider is trusted startup code. It gets a scoped secret view; it must not publish the raw vault
 or another plugin's `SecretRef`.
 
@@ -98,35 +103,51 @@ or another plugin's `SecretRef`.
 
 ### Launch
 
-Ask only at the boundary:
+Ask only at the boundary. In-process modules and guests share the same game-neutral adapter
+(`IAccountLaunchWorkflow` / `AccountLaunchMaterials` in `Re.Application.Launching`):
 
 ```csharp
-var account = await directory.GetSelectedAsync("acme", ct);
-if (account is null)
-{
-    // Return a typed refusal from the command; do not invent an account exception.
-    return ProductCommandResult.Failed(new ProductError(
-        "account.required",
-        "Select an account first.",
-        Next: "rl account use <name> --for acme"));
-}
-
-await using var lease = await broker.AcquireMaterialAsync(account, "acme:session", ct: ct);
-var materials = lease.Materials
-    .Select(m => new LaunchSecretMaterial(m.Provider, m.Source, m.Reference, m.Name,
-        m.ExpiryUtc))
-    .ToArray();
-
-var result = await launchWorkflow.LaunchAsync(request, materials, ct);
+var launchRequest = new ApplicationLaunchRequest(new LaunchTarget("instance", "eco:acme"));
+var materials = new AccountLaunchMaterialRequest(
+    accountId: account.Id,
+    capability: "acme:session",
+    Placeholders: new Dictionary<string, string>
+    {
+        ["access-token"] = "${re_acme_token}",
+    });
+var result = await accountLaunchWorkflow.LaunchAsync(launchRequest, materials, ct);
 ```
 
-`AccountSessionLease` owns derived values and disposes them. `LaunchSecretMaterial.Name` is the
-placeholder the launch description's `Secrets`/`Environment` names. The token is resolved at the
-process boundary, never in the plan.
+The host resolves/authorizes the account, acquires the provider material, injects secret
+`LaunchSecretMaterial` placeholders at the process boundary, and returns
+`AccountLaunchResult(Launch, VisibleValues)`. Secret materials must each map to a distinct
+placeholder; provider material names default to `Secret: true`, and a provider must explicitly mark
+`Secret: false` only for safe public profile metadata (for example username/UUID) that may appear in
+`VisibleValues`. Missing requested material or an unmapped secret fails closed, and the lease is
+disposed after success, refusal, preview or exception.
+
+In a **guest module**, use `IAccountLaunchWorkflow` from `builder.Services`; direct
+`IAccountSessionBroker.AcquireAsync`/`AcquireMaterialAsync`/`ReadAccessTokenAsync` calls are refused
+and raw `LaunchSecretMaterial` arguments cannot cross the seam. The requested capability must be
+declared in `module.json` `capabilities`; the account must be selected/authorized for the guest;
+request bounds are account id <=256, capability <=128, up to 16 parameters <=1024 chars and up to
+32 distinct placeholders <=128 chars with no whitespace/control; `AllowLaunch` still requires host
+one-shot launch dispatch consent. In-process modules may also use the lower-level
+`broker.AcquireMaterialAsync` + `LaunchSecretMaterial` path directly, but the shared adapter is the
+one implementation to prefer.
 
 For a game that needs a temp session file (a client that cannot read env/secrets), write the file
 with `0600`, pass its path as a non-secret argument, and delete it on a post-exit hook or on the
 next launch. Never leave it behind and never put the token in the path.
+
+For HTTP authentication to a declared origin, do not put the token in module code or guest
+configuration: declare a `sandbox.grants.json` `credentials[]` entry with `usage: "http"`, required
+`header`, optional printable-ASCII `prefix` (for example `"Bearer "`), and a secret-looking host
+`setting` declared in `module.json` `settings` (for example `RL_ACME_TOKEN`, supplied as an
+`RL_*`/`RELIB_*` deployment environment value). The host resolves the value only host-side,
+injects it per request/redirect hop for matching granted origins, never exposes it to the guest,
+and refuses a guest-supplied same-name header. `usage: "launch"` and `usage: "tool"` credential
+grants remain unsupported.
 
 ### Selection
 
@@ -162,7 +183,14 @@ Do not re-derive the UUID from a display name, and do not refresh an offline ide
 - [ ] No token in `Facts`, product state, component JSON, argv, environment literals, logs, journal
       or `--json`.
 - [ ] The provider asks through `AccountLoginRequest`, never reads a secret itself.
-- [ ] The game uses `IAccountSessionBroker`, never casts to `AccountService` or a repository.
+- [ ] The game uses `IAccountSessionBroker`/`IAccountLaunchWorkflow`, never casts to
+      `AccountService` or a repository.
+- [ ] Guest launches use `IAccountLaunchWorkflow`, declare the capability in manifest
+      `capabilities`, map secret material names to distinct placeholders, and never receive secret
+      values in `VisibleValues`; direct guest broker material/token calls are not attempted.
+- [ ] HTTP credential grants use `usage: "http"` with `header` and a secret-looking declared host
+      `setting` (optional `prefix`), never a literal secret; `usage: launch`/`tool` are not assumed
+      supported.
 - [ ] The session is disposed; a temp file is `0600` and removed.
 - [ ] A headless/`--json` run refuses an interactive login with `account.interactive-required`
       before the first network request.
@@ -190,7 +218,13 @@ Cases:
 5. Capability mismatch: an Ely.by account is refused for a Microsoft-only consumer before launch.
 6. Launch: the approved description has a `SecretRef`/placeholder; the resolved process has the
    token; no token appears in the journal, JSON or captured output.
-7. Offline: ensure/select/rename keeps the same UUID; delete removes the binding.
+7. Guest launch: `IAccountLaunchWorkflow` requires manifest-declared capability, selected account
+   and placeholders; a missing secret mapping or provider failure fails closed; `VisibleValues`
+   contains only `Secret: false` facts; the material lease is disposed after success/refusal/failure.
+8. HTTP credential grant: a declared secret-looking host setting is injected only for its granted
+   origin/redirect hop, a guest-supplied same-name header is refused, and a missing required or
+   overlapping binding fails closed.
+9. Offline: ensure/select/rename keeps the same UUID; delete removes the binding.
 
 ## Anti-patterns
 
@@ -209,5 +243,7 @@ Cases:
 - `rook/src/Re.Module.Contracts/Accounts/` - records, provider contracts, offline identities.
 - `rook/src/Re.Accounts/` - directory, broker, service, session materials.
 - `rook/modules/Re.Module.Accounts/` - offline provider, store, `rl account`.
-- `rook-modules/modules/Re.Module.Accounts.Microsoft/`, `Re.Module.Accounts.ElyBy/` - provider
-  references.
+- `rook-modules/modules/Re.Module.Accounts.Microsoft/`, `Re.Module.Accounts.ElyBy/` - shared
+  provider references; game-specific Hytale/SS14 providers are host-trusted components under
+  `rook-games/games/hytale/modules/Re.Module.Hytale.Accounts/` and
+  `rook-games/games/ss14/modules/Re.Module.SS14.Accounts/`.

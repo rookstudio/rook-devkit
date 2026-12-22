@@ -41,12 +41,37 @@ Use before merging or publishing. Answer with a path, a test or a command.
 - [ ] Secrets never appear in facts, argv, environment literals, logs, JSON or journal.
 - [ ] Account use goes through the capability broker, not a provider reference.
 - [ ] A failed mutation leaves a recoverable state and names the recovery.
+- [ ] Game packages carry signed `sandbox.grants.json`, a least-privilege capability declaration
+      for guest execution, not a placement selector or authority grant; official packages are
+      accepted with or without it. Publisher/third-party registry modules are guest-only by default;
+      an explicit per-module unsandboxed grant (backend/CLI/API; desktop UI pending) is the
+      dangerous exception outside `force-guest`, with full launcher-user rights, exact identity
+      binding, reviewed plan hash + confirmation, no fallback and no revocation bypass.
+- [ ] Privileged effects stay host-owned in both placements; official status adds no second module
+      model or official-only API bypass.
+- [ ] Guest code uses the generic seams (`IExternalHandoff` with declared launchables + dispatch
+      consent, `ISelectedFileAccess` with exact selected paths and fully-qualified CLI paths,
+      `IAccountLaunchWorkflow` with manifest-declared capability, distinct placeholders and only
+      explicitly non-secret visible facts, `usage: "http"` credential grants with required `header`
+      and secret-looking declared host `setting` + optional `prefix` (host-injected per
+      origin/redirect hop, never guest-visible), launch `Arguments`, supported contributions);
+      `usage: launch`/`tool` credentials and unsupported families
+      (`accountProvider`/`storeIntegration`/`daemonHandler`) are not claimed as guest-working;
+      `launchExtension` is guest-supported.
+- [ ] Guest modules never expect secret-looking settings in their bootstrap/config and never
+      supply a header conflicting with a host HTTP credential binding; missing required HTTP
+      credentials or missing/unmapped account material fail closed.
+- [ ] Contract extension points use the bounded-JSON lane with fresh worker provider dispatch and
+      forwarded consent; legacy CLR generic extension points are not claimed guest-compatible;
+      no ContractGen v2 generated schema validation is claimed.
 
 ## Tests
 
 - [ ] Conformance passes with the right `ModuleKind`.
 - [ ] Host journey covers load, commands, status, one run and one refusal.
 - [ ] Acceptance covers the claimed journey with a temp root and fakes.
+- [ ] Guest-runtime registration and acceptance pass with the same code; grants-bearing official
+      games cover both guest and in-process placements in CI.
 - [ ] Crash/recovery is covered for module-owned effects.
 - [ ] Package verifies under the claimed trust mode.
 - [ ] Gate ran once, after the last edit; command and result recorded.
@@ -54,6 +79,8 @@ Use before merging or publishing. Answer with a path, a test or a command.
 ## Documentation
 
 - [ ] README names commands, consent, data layout, limits and verification.
-- [ ] The compatibility line (host contract/package) is stated.
+- [ ] The compatibility line (host contract/package, placement/trust boundary) is stated.
+- [ ] Placement matches host policy and the README does not claim guest capability for unmigrated
+      official games or guest isolation on a platform without a guest runtime.
 - [ ] Third-party notices exist when bundled assets require them.
 - [ ] No claim about a live store/client run that was not performed.

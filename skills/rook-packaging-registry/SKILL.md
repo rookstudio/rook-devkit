@@ -8,6 +8,11 @@ description: Package, sign, verify and publish a Rook module. Covers manifest ru
 A module is not shipped until its manifest, files, signature and registry entry agree. This skill
 turns a built module into a package a user can install under the trust mode you claim.
 
+Every game module — official and third-party — uses one authoring, packaging and guest-acceptance
+path; official status changes admission, trust and placement only, never the module API surface.
+`sandbox.grants.json` is a signed capability declaration for guest execution, not a module-selected
+mode; host consent, admission and placement decide use.
+
 `rl module pack` is the authoring pipeline: publish, strip host-owned assemblies, write
 `provenance.json`, sign the canonical descriptor (signature version 6), verify the staged package
 and write an archive with stable ordering and timestamps. The official repository scripts remain for
@@ -21,7 +26,16 @@ Before packaging:
 - [ ] `kind` is `game` or `extension`; a game declares schema 5 `contributes.games` matching
       `AddGame` exactly.
 - [ ] `schemaVersion` is `5` and `packageFormat` is `2`; schema 1-4 and other package formats are
-      refused. `execution` accepts only `in-process`.
+      refused. `execution` accepts only `in-process`; it is a declaration, not a placement selector.
+- [ ] Game packages carry `sandbox.grants.json`, a signed capability declaration for guest
+      execution (not a module-selected mode or authority grant; official packages are accepted with
+      or without it). Publisher/third-party registry modules are guest-only by default, with an
+      explicit per-module unsandboxed grant (backend/CLI/API; desktop UI pending) as the dangerous
+      exception outside `force-guest`; otherwise they require accepted guest placement.
+- [ ] Any `credentials[]` grant with `usage: "http"` names a `header` and a secret-looking host
+      `setting` declared in manifest `settings` (optional printable-ASCII `prefix`), never a literal
+      secret; `usage: "launch"`/`"tool"` credential grants are not marked required. Guest account
+      launches declare the requested capability in manifest `capabilities`.
 - [ ] `version` drives the assembly version and the archive name. No separate `Version` property.
 - [ ] `minHostApi` is 5, the current host contract.
 - [ ] `assembly` and `entry` name the real file/type.
@@ -119,9 +133,25 @@ RL_MODULE_TRUST_MODE=pinned RL_MODULE_TRUST_KEY=$PWD/publisher-public.pem \
 
 `verify` is non-executing and never loads the assembly. `install`/`update` also stage and inspect
 packages data-only; no package code executes during the mutation. The next launcher startup places
-the admitted module: registry packages carrying `sandbox.grants.json` run in the Linux x86-64 guest
-runtime when available, unqualified platforms refuse guest placement, and bundled release members
-plus approved official add-ons run in-process.
+the admitted module by host policy (`modules.placement` / `RL_MODULE_PLACEMENT`):
+publisher/third-party registry modules are guest-only by default (missing grants are refused with
+no in-process fallback), with an explicit per-module unsandboxed grant
+(`rl module unsandboxed plan|grant|revoke`, typed API; desktop UI pending) as the sole exception
+outside `force-guest`, which ignores every grant and fails closed. Official modules follow
+`official-guest` (default: official with grants -> guest, without grants -> in-process; a valid
+unsandboxed grant overrides guest placement for that exact identity), `official-in-process`
+(official trusted fast path even with grants; a valid unsandboxed grant also authorizes an eligible
+publisher/third-party registry module) or `force-guest` (all official and publisher-registry
+modules guest; missing grants refused with no in-process fallback; grants ignored). Protected
+release members stay in-process and are not grant-eligible; guest placement is Linux x86-64 only.
+On platforms without a guest runtime, official add-ons resolve in-process under `official-guest`
+while publisher/third-party modules require a valid unsandboxed grant or refuse with
+`module.placement.guest-unavailable`. Official packages are accepted with or without
+grants; official packages without grants are transitional in-process only (not `force-guest`
+eligible); new/migrated official games must ship signed grants and pass guest acceptance, and CI
+covers both placements. The unsandboxed grant is dangerous (full launcher-user rights; signature is
+admission control, not a sandbox), profile-scoped and bound to exact module identity; desktop UI
+wiring is pending.
 
 ## 4. Local install and update
 
@@ -246,10 +276,15 @@ a technical limit of the registry format.
 - [ ] A clean `RL_MODULES` root installs the package and `rl module list --health` is healthy.
 - [ ] The game/extension appears in `rl status`/`rl module show` and its commands route.
 - [ ] The archive contains no host-owned DLL, PDB, XML or private key.
+- [ ] Game packages (official and publisher/third-party) ship signed `sandbox.grants.json`;
+      publisher/third-party and new/migrated official games have guest acceptance evidence.
+- [ ] Official grants-bearing games were proved in both guest and in-process placements in CI;
+      official packages without grants are transitional in-process only and not `force-guest`
+      eligible.
 - [ ] The registry entry version, package URL and archive filename agree.
 - [ ] The child registry digest/signature verifies; the root index pin matches.
 - [ ] The revocation/expiry state is fresh enough for the deployment.
-- [ ] The README names the trust anchor and install command.
+- [ ] The README names the trust anchor, install command and placement/trust boundary accurately.
 
 ## References
 

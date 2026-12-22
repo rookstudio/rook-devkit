@@ -52,11 +52,52 @@ From `rook/docs/app-invariants.md`:
 Structural rules: game-free base, declarations not UI branches, durable effects, product store
 schema `user_version = 1` (no migration ladder), no secret in a plan.
 
-Sandbox grants: a module may ship a data-only `sandbox.grants.json` beside `module.json`; v1 is
-`protocol/module-grants.schema.json` and `rl module grants <dir>`. Nouns only: `state`, `cache`,
-`roots`, `origins`, `credentials`, `launchables`, `endpoints`, `exports`. No wildcards; credentials
-may reference only origins declared in the same file. The host resolves actual paths/targets and
-asks consent. Declarations never grant authority; never claim they are enforced authority.
+Sandbox grants and placement: `sandbox.grants.json` is a signed capability declaration for guest
+execution, not a module-selected mode; v1 is `protocol/module-grants.schema.json` and
+`rl module grants <dir>`. Nouns only: `state`, `cache`, `roots`, `origins`, `credentials`,
+`launchables`, `endpoints`, `exports`. No wildcards; credentials may reference only origins
+declared in the same file. A `usage: "http"` credential grant requires `header` and a
+secret-looking host `setting` declared in manifest `settings` (optional printable-ASCII `prefix`);
+the host resolves the `RL_*`/`RELIB_*` value and injects it per request/redirect hop only for
+granted origins, never exposing it to the guest, and refuses a guest-supplied same-name header;
+missing required/invalid/overlapping bindings fail closed. `usage: "launch"`/`"tool"` credential
+grants remain unsupported (required refused, optional skipped). The host resolves actual
+paths/targets and asks consent; host consent, admission and placement decide use. Host placement policy `modules.placement`
+(`RL_MODULE_PLACEMENT`) selects `official-guest` (default: official with grants -> guest, official
+without grants -> in-process), `official-in-process` (official trusted fast path even with grants)
+or `force-guest` (all official and publisher-registry modules guest; packages without grants are
+refused with no in-process fallback; unsandboxed grants ignored). Publisher/third-party registry
+modules are guest-only by default, with an explicit per-module unsandboxed grant (backend/CLI/API;
+desktop UI pending) as the sole exception outside `force-guest`, which ignores every grant and fails
+closed; protected release members stay in-process and are not grant-eligible; guest placement is
+Linux x86-64 only. On platforms without a guest runtime, official add-ons resolve in-process under
+`official-guest` while publisher/third-party modules require a valid unsandboxed grant or refuse
+with `module.placement.guest-unavailable`. Every game module — official and third-party — uses
+one authoring and integration model and must pass guest-runtime registration and acceptance;
+official status changes admission, trust and placement only, never the module API surface. Official
+packages are accepted with or without grants; official packages without grants are accepted in
+transition in-process only (not `force-guest` eligible); new/migrated official games must ship
+signed grants and pass guest acceptance, and CI covers both placements. Generic guest seams
+implemented: launch `Arguments`, `IExternalHandoff` for declared store-app/external-uri launchables
+with one-shot dispatch consent, `ISelectedFileAccess` for exact selected-file stage/export (output
+needs `ParamEffect.Write`/`Delete`; CLI paths fully qualified), host-held HTTP credential header
+injection (`usage: http`; never visible to the guest), the host-proxied `IAccountLaunchWorkflow`
+seam (selected/authorized account, manifest-declared capability, bounded request + placeholder
+map, process-boundary placeholder injection, only explicitly non-secret visible facts, lease
+disposed; direct guest broker material/token calls refused), forwarded share/server-browser
+(+join)/netplay/attachments, and the bounded-JSON contract extension-point lane (no fixed point
+allowlist; legacy CLR extension points are in-process only and reject in guests with
+`guest.legacy-extension-point`; no ContractGen v2 generated schema validation yet). Unsupported
+guest families remain `accountProvider`, `storeIntegration`, `daemonHandler`; launch extensions are
+forwarded in guests;
+large share payloads over the 64 KiB worker envelope fail closed and host share apply needing
+process consent has a dispatch-consent gap. The per-module unsandboxed opt-in is dangerous (full
+launcher-user rights; signature is admission control, not a sandbox), profile-scoped, bound to
+exact module identity, requires reviewed plan hash + explicit confirmation (`ConsentGrant` with
+`Write` + `Execute`), is invalidated by update/identity change, fails closed on malformed store,
+has no guest-failure fallback, and leaves an audited tombstone; `sandbox.grants.json` `exports` is
+not a generic contract-enforcement mechanism. Declarations never grant authority; never claim they
+are enforced authority or a placement selector.
 
 An invariant is never deleted to make a suite green. A deliberate gap goes in
 `rook/docs/known-gaps.md` in the same commit that creates it.
@@ -97,7 +138,8 @@ requires the ADR, a version bump, and `ROOK_CONTRACT_CHANGE=1` when updating the
 2. Keep the refusal path for schema 1-4 explicit and named; do not add legacy loading back.
 3. Add tests for every rejection path: escape, mismatch, duplicate, cycle, unknown field, signature
    version, revocation.
-4. Update `docs/module-sdk.md`, the devkit's manifest reference and any scaffold.
+4. Update `docs/module-sdk.md`, the devkit's manifest reference and any scaffold; keep placement
+   policy and guest-acceptance guidance aligned with the devkit.
 5. A refused module must degrade only itself; the CLI stays usable.
 
 ### D. Add a platform module

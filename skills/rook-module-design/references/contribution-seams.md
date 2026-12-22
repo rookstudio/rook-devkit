@@ -109,6 +109,53 @@ Rules that matter:
 - `IGameTargetSwitch.SelectTargetAsync` and `IGameTargetLifecycle.Create/DeleteTargetAsync` are the
   mutation seams. A target with `CanSelect: false` refuses `rl targets use` instead of pretending.
 
+## Guest-compatible seams
+
+These host-owned seams work through the guest boundary; use them instead of ambient host paths,
+direct process starts or host-only CLR hooks:
+
+- `ApplicationLaunchRequest.Arguments` — optional bounded launch argument overrides through
+  `LaunchWorkflow` (<=256 args, <=4096 chars each, no control chars).
+- `IExternalHandoff` — `HandoffAsync(ExternalHandoffRequest, ct)` for declared `store-app` and
+  `external-uri` `sandbox.grants.json` `launchables`; one-shot per-dispatch process consent;
+  URI handoffs refuse arguments and block local/file/network schemes; store-app executables must be
+  absolute or host-allowlisted, regular, outside guest-writable roots and inside a granted read root.
+- `ISelectedFileAccess` — `StageInputAsync(SelectedFileStageRequest, ct)` and
+  `ExportOutputAsync(SelectedFileExportRequest, ct)` for one exact user-selected regular file
+  (2 GiB bound, no links/special files); guest consent derives from `ParamControl.File`/`Directory`
+  (read exact path) and `ParamEffect.Write`/`Delete` (write exact path); CLI paths must be fully
+  qualified. Directory import staging remains `IImportStaging`.
+- Contract extension points — `IPluginBuilder.DefineExtensionPoint(ExtensionPointContractDeclaration,
+  ExtensionPointPolicy)` and `Contribute(ExtensionPointId, ExtensionContractContribution,
+  ContributionMeta)`; consumers use `IExtensionContractRuntime` (`Resolve`, `TryResolve`,
+  `InvokeAsync`). Bounded opaque strict JSON (descriptor <=16 KiB, request/reply <=48 KiB,
+  host-call envelope <=64 KiB), host-owned ordering/priority/conflict/trust/ownership/status,
+  stable `<pluginId>/<key>` contribution ids, no fixed point/operation allowlist. Guest provider
+  operations run in a fresh confined worker with the current outer dispatch consent forwarded (never
+  minted). Legacy CLR generic extension points (`DefineExtensionPoint<T>`/`Contribute<T>`) remain
+  in-process only and guest registration rejects them with `guest.legacy-extension-point`. No
+  ContractGen v2 generated schema validation yet; `sandbox.grants.json` `exports` is not generic
+  contract enforcement.
+- Account launch materials — `IAccountLaunchWorkflow.LaunchAsync(ApplicationLaunchRequest,
+  AccountLaunchMaterialRequest, ct)` in `Re.Application.Launching`; bounded account id/capability/
+  parameters and distinct material-name to placeholder map; host acquires material, injects
+  `LaunchSecretMaterial` placeholders at the process boundary, returns only explicitly `Secret:
+  false` visible facts, disposes the lease. Guest launch: requires selected/authorized account,
+  manifest `capabilities` declaration, launch dispatch consent for `AllowLaunch`; direct guest
+  `IAccountSessionBroker.AcquireAsync`/`AcquireMaterialAsync`/`ReadAccessTokenAsync` calls remain
+  refused.
+- HTTP credential grants — `sandbox.grants.json` `credentials[]` with `usage: "http"` requires
+  `header` and a secret-looking host `setting` declared in manifest `settings`, optional
+  printable-ASCII `prefix`; host resolves `RL_*`/`RELIB_*`, injects per request/redirect hop only
+  for matching granted origins, refuses guest same-name header, never exposes the value; missing
+  required/invalid/overlapping fail closed; `usage: launch`/`tool` unsupported.
+
+Guest contribution support: supported are commands, game/status providers, doctor probes,
+content-sort, share, netplay, server-browser (including join), launch extensions, plugin
+attachments, vocabulary and fixed plugin exports; unsupported are `accountProvider`,
+`storeIntegration` and `daemonHandler`. Large share payloads over the 64 KiB worker envelope fail closed (blob staging
+pending), and host share apply requiring process consent has a dispatch-consent gap.
+
 ## Capability interfaces
 
 All methods are async unless shown; every one carries `CancellationToken` last. Every `GameId`

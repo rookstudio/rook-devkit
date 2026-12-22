@@ -84,15 +84,38 @@ Order:
 4. Domain/ecosystem: subject kinds, storage boundary, plan, launch description and start.
 5. Product commands: `[Command]`, `ProductCommand`, typed results, fetch page, consent flags.
 6. Optional capabilities: content, saves, backup, diagnostics, captures, updates, verify, versions,
-   share, netplay, server browser. Each must refuse correctly when unsupported.
+   share, netplay, server browser. Each must refuse correctly when unsupported. Guest forwarding
+   covers share, server-browser (including join), netplay, attachments, launch extensions,
+   vocabulary and fixed plugin exports; `accountProvider`, `storeIntegration` and `daemonHandler`
+   remain unsupported guest families.
 7. Doctor probes and daemon operations for background work.
-8. Sandbox grants: declare `sandbox.grants.json` beside `module.json` with nouns only (`state`,
-   `cache`, `roots`, `origins`, `credentials`, `launchables`, `endpoints`, `exports`), no wildcards,
-   and credentials that reference only origins declared in the same file. Run
-   `tools/rook grants <dir>`. The host resolves actual paths/targets and asks consent; the
-   declaration is not self-granted authority. Registry packages carrying it run in the Linux
-   x86-64 guest runtime when available; unqualified platforms refuse guest placement instead of
-   loading them in-process.
+8. Sandbox grants and guest acceptance: every game module — official and third-party — uses one
+   authoring and integration model and must pass guest-runtime registration and acceptance.
+   Declare `sandbox.grants.json` beside `module.json` with nouns only (`state`, `cache`, `roots`,
+   `origins`, `credentials`, `launchables`, `endpoints`, `exports`), no wildcards, and credentials
+   that reference only origins declared in the same file. Run `tools/rook grants <dir>`. The
+   declaration is a signed capability declaration for guest execution, not a module-selected mode;
+   the host resolves actual paths/targets and asks consent, and host consent, admission and
+   placement decide use. Placement is host policy via `modules.placement`
+   (`RL_MODULE_PLACEMENT`): `official-guest` (default: official with grants -> guest, without ->
+   in-process), `official-in-process` (official trusted fast path even with grants) or
+   `force-guest` (all official and publisher-registry modules guest; missing grants refused with no
+   in-process fallback; unsandboxed grants are ignored). Publisher/third-party registry modules are
+   guest-only by default, with an explicit per-module unsandboxed grant (`rl module unsandboxed
+   plan|grant|revoke`, typed API; desktop UI pending) as the sole exception outside `force-guest`;
+   protected release members stay in-process and are not grant-eligible; guest placement is Linux
+   x86-64 only. On platforms without a guest runtime, official add-ons resolve in-process under
+   `official-guest` while publisher/third-party modules require a valid unsandboxed grant or refuse
+   with `module.placement.guest-unavailable`. Official packages are accepted
+   with or without grants; official packages without grants are transitional in-process only and
+   not `force-guest` eligible. New or migrated official games must ship signed grants and pass
+   guest acceptance. Use the generic guest seams (`IExternalHandoff`, `ISelectedFileAccess`, launch
+   `Arguments`, `IAccountLaunchWorkflow` with manifest-declared account capabilities, `usage: http`
+   credential grants with secret-looking declared host settings, supported contributions, contract
+   extension points); legacy CLR extension points are in-process only
+   (`guest.legacy-extension-point`), and there is no ContractGen v2 generated schema validation for
+   the contract extension-point lane yet. `usage: launch`/`tool` credential grants and direct
+   guest broker material/token calls remain unsupported.
 
 **Exit evidence:** the module builds with warnings as errors; conformance and the first host test
 pass; every refusal returns a typed code and a `Next` command.
@@ -104,6 +127,7 @@ pass; every refusal returns a typed code and a `Next` command.
 | Source gate | `rl module check <dir> --tests` | Manifest, build, tests, entry/dependency ABI |
 | Load probe | `rl module check <dir> --tests --load` | Structural entry metadata check; no assembly is loaded or module code executed |
 | Acceptance | module-owned tests with temp root, kernel workspace, fake HTTP/process | Install, launch, content, save, refusal and recovery |
+| Guest acceptance | module-owned guest-runtime registration and acceptance tests in CI (Linux x86-64) | Same code passes guest acceptance; CI covers both guest and in-process placements for grants-bearing official games |
 | Package gate | `rl dev audit <dir>` or `tools/rook audit <dir>` | Source policy, check, pack, verify and a native registry gate in one scorecard |
 | Repository | owning repo gate (`rook/gate.sh`, `rook-games/gate.sh`, ...) | The whole repository's contract |
 
@@ -176,7 +200,7 @@ in [`EXTERNAL.md`](EXTERNAL.md). The source-checkout path remains `tests/platfor
 ./tools/rook logs --profile /tmp/rook-dev
 ```
 
-`schema` emits the exact manifest JSON Schema from the launcher (`--grants` emits the sandbox grants schema). `grants` delegates to `rl module grants` and displays the declared noun grants; it does not validate a second policy, and the declaration is not self-granted authority. `compat` checks a source tree or
+`schema` emits the exact manifest JSON Schema from the launcher (`--grants` emits the sandbox grants schema). `grants` delegates to `rl module grants` and displays the declared noun grants; it does not validate a second policy, and the declaration is not self-granted authority or a placement selector. `compat` checks a source tree or
 archive against the running host's contract, schema, `minHostApi`, execution mode and platform
 without loading it. `logs` reads the profile daemon log or lists child process logs; a missing log is
 a normal result, not an error.

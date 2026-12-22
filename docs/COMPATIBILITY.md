@@ -28,7 +28,7 @@ negotiation.
 | `rl module check <project> --tests --load` | Reads the manifest, builds/tests, checks entry and dependency ABI, and with `--load` performs the structural entry metadata check without loading the assembly or executing module code. |
 | `rl module pack <project> [--key PEM]` | Publishes, strips host-owned binaries, writes `provenance.json`, signs the canonical version-6 descriptor when requested, and writes an archive with stable ordering and timestamps (the signature itself is randomized). |
 | `rl module verify <package> [--load]` | Manifest, digest, signature, trust policy, dependencies and entry metadata; `--load` adds only the structural entry metadata check. It never loads the assembly or executes package code. |
-| `rl module install <package>` | Admission into the user module root; it stages, validates data-only and commits. The next launcher startup places the admitted module: registry packages carrying `sandbox.grants.json` run in the Linux x86-64 guest runtime when available; bundled release members and approved official add-ons run in-process. |
+| `rl module install <package>` | Admission into the user module root; it stages, validates data-only and commits. The next launcher startup places the admitted module by host policy (`modules.placement`, overridden by `RL_MODULE_PLACEMENT`): publisher/third-party registry modules are guest-only by default, with an explicit per-module unsandboxed grant (`rl module unsandboxed plan|grant|revoke`, typed API; desktop UI pending) as the sole exception outside `force-guest`; official modules follow `official-guest` (default: with grants -> guest when the guest runtime is available, otherwise in-process; without grants -> in-process), `official-in-process` or `force-guest` (grants ignored); protected release members stay in-process and are not grant-eligible. Guest placement is Linux x86-64 only; on platforms without a guest runtime, `official-guest` resolves official add-ons in-process while publisher/third-party modules require a valid unsandboxed grant or refuse with `module.placement.guest-unavailable`. |
 | `tools/rook check` | Thin wrapper over `rl module check`; keeps the user module root empty. |
 | `tools/rook dev` | Thin wrapper over `rl dev run`; the native module packs, stages beside bundled modules in an isolated root and runs the nested `rl`. |
 | `tools/rook audit` | Thin wrapper over `rl dev audit`; prints the native checks/hard/warnings from the `--report` scorecard and preserves its exit status. |
@@ -86,10 +86,92 @@ must not be used for a green claim.
    `execution` accepts only `in-process` (or absent/empty); `isolated` is refused.
 
 Rebuild against the SDK package the launcher ships. Do not hand-edit `minHostApi`; the PE reference
-still refuses it. The manifest `execution` field is a declaration, not a placement selector:
-registry packages carrying `sandbox.grants.json` run in the Linux x86-64 guest runtime when
-available, unqualified platforms refuse guest placement (`sandbox.unavailable`) instead of loading
-them in-process, and bundled release members plus approved official add-ons run in-process.
+still refuses it. The manifest `execution` field is a declaration, not a placement selector, and
+`sandbox.grants.json` is a signed capability declaration for guest execution, not a module-selected
+mode. Host consent, admission and placement decide whether and how it is used.
+
+## One game-module model and host placement
+
+Every game module — official and third-party — uses one authoring and integration model:
+declarative commands and descriptors plus typed host-owned capabilities and operations. The same
+code must pass guest-runtime registration and acceptance. Official status changes admission, trust
+and placement only, never the module API surface; in-process official execution is a host placement
+adapter, not a second module model. Privileged effects — launch/process, content deploy,
+accounts/session material, HTTP and selected files — stay host-owned for both placements.
+
+Placement is host policy configured by `modules.placement` with the `RL_MODULE_PLACEMENT`
+environment override:
+
+| Value | Behavior |
+|---|---|
+| `official-guest` (default) | Official modules with grants are placed in the guest; official modules without grants run in-process; an explicit per-module unsandboxed grant overrides guest placement for that exact identity. |
+| `official-in-process` | Official modules run as trusted in-process code even when they carry grants, as the fast path; a valid unsandboxed grant also authorizes an eligible publisher/third-party registry module in-process. |
+| `force-guest` | Emergency/strict: all official and publisher-registry modules must run as guests; packages without grants are refused with no in-process fallback; every unsandboxed grant is ignored. |
+
+Publisher/third-party registry modules are guest-only by default, with an explicit per-module
+unsandboxed grant as the sole exception outside `force-guest`. Protected release members stay
+in-process and are not grant-eligible. Guest placement is qualified on Linux x86-64 only and fails
+closed elsewhere with `sandbox.unavailable`; there is no in-process fallback. Policy is host-owned;
+no module or guest can toggle placement, and changes apply on startup or the next generation, never
+per invocation.
+
+The dangerous per-module unsandboxed opt-in is implemented in the backend, CLI and typed API:
+`rl module unsandboxed plan <id>`, `grant <id> --plan-hash <hash> --yes`, `revoke <id> --yes`, and
+`IModulesApi.Plan/Grant/RevokeModuleUnsandboxed*`. A grant is durable in the profile's product
+store, bound to exact module id/version/canonical descriptor digest/tree/package digest/verifier/
+signer/platform/profile, invalidated by any update/identity change, requires double confirmation
+(reviewed plan hash + explicit confirmation; API `ConsentGrant` with `Write` + `Execute`), leaves an
+audited revocation tombstone, fails closed on malformed store rows, has no guest-failure fallback,
+and is ignored by `force-guest`. `module list/show/audit` display grant state/warnings. Desktop UI
+wiring is NOT yet implemented. An unsandboxed in-process module has full launcher-user rights; a
+signature is admission control, not a sandbox.
+
+One signed official package carrying grants can run in-process under normal policy or in the guest
+under policy/emergency without a different codebase. Official packages are accepted with or without
+`sandbox.grants.json` (a capability declaration, not a mode switch or authority grant). Official
+packages without grants remain accepted in transition (in-process only, not `force-guest`
+eligible), but all new or migrated official games must ship signed grants and pass guest acceptance;
+CI must exercise both placements for grants-bearing official games. In-process official code remains
+trusted and can technically bypass API conventions; the guest placement is the enforced boundary.
+
+Migration status: Sunrise, SS14, the HoYo family (Genshin, Honkai, HSR, ZZZ), RimWorld, Terraria,
+Minecraft, Hytale and DRG carry grants and guest tests. DRG's required `drg-codec` pak codec is a
+host-trusted component inside the single `drg` package (`components.json`) reached through the
+generic contract lane and `ExtensionOperationScope`; `force-guest` refuses/skips it, so DRG pak
+operations fail closed there while the main guest module still loads. `drg-mint` is an independent
+optional package contributing through `drg/integration@2` without modifying DRG source. Persistent setup roots require explicit
+module settings: RimWorld uses `RL_RIMWORLD_DIR`, `RL_RIMWORLD_CONFIG`; Terraria uses
+`RL_TERRARIA_DATA`; Minecraft uses `RL_PRISM_INSTANCES`; Hytale uses `RL_HYTALE_ROOT`,
+`RL_HYTALE_GAME_DIR`, `RL_HYTALE_USER_DATA`; HoYo family `RL_GENSHIN_DIR`, `RL_HONKAI_DIR`,
+`RL_HSR_DIR`, `RL_ZZZ_DIR`, `RL_HOYOPLAY_DIR`; DRG uses `RL_DRG_DIR`; Steam handoff roots use
+`RELIB_STEAM_ROOT`/`RL_STEAM_ROOT`, because a guest cannot use ambient home paths. The official
+`accounts.hytale` and `accounts.ss14` account providers are host-trusted components inside the
+single `hytale` and `ss14` game packages (`components.json`), not guest contributions; those
+components are skipped under `force-guest`. Supported guest
+contributions are game/status providers, doctor probes,
+content-sort, share, netplay, server-browser (including join), launch extensions, plugin
+attachments, vocabulary and fixed plugin exports; unsupported families remain `accountProvider`,
+`storeIntegration` and `daemonHandler`. Large share payloads over the 64 KiB worker envelope fail
+closed, host share apply requiring process consent has a dispatch-consent gap, and selected-file CLI
+paths must be fully qualified. Module-defined contract extension points use the generic bounded-JSON
+lane (`IExtensionContractRuntime`); legacy CLR extension points are in-process only and guest
+registration rejects them with `guest.legacy-extension-point`; there is no ContractGen v2 generated
+schema validation for this lane yet.
+
+`credentials[]` grants with `usage: "http"` require `header` and a secret-looking host `setting`
+declared in the manifest `settings` list (optional printable-ASCII `prefix`). The host resolves the
+`RL_*`/`RELIB_*` deployment value and injects it per request/redirect hop only for matching granted
+origins, never exposes it to the guest, and refuses a guest-supplied same-name header; missing
+required, non-secret-looking/undeclared, invalid or overlapping bindings fail closed, while
+`optional: true` skips a missing value. `usage: "launch"` and `usage: "tool"` credential grants
+remain unsupported (required ones refused, optional ones skipped). `IAccountLaunchWorkflow` is the
+host-owned account launch material seam: the guest supplies a bounded account id, a capability
+declared in manifest `capabilities`, bounded parameters and a distinct material-name to placeholder
+map; the host requires a selected/authorized account and launch dispatch consent for `AllowLaunch`,
+acquires material host-side, injects `LaunchSecretMaterial` placeholders at the process boundary,
+returns only values the provider explicitly marked `Secret: false` as visible facts, and disposes
+the lease after every outcome. Direct guest `IAccountSessionBroker` material/token calls remain
+refused.
 
 ## Manifest schema 5
 

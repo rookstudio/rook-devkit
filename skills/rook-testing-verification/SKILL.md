@@ -5,7 +5,7 @@ description: Prove a Rook module: conformance, ModuleTestHost journeys, acceptan
 
 # Testing and verification
 
-A Rook module has five proof rungs. Each proves something different; a green lower rung does not
+A Rook module has six proof rungs. Each proves something different; a green lower rung does not
 imply the next one. Report the exact command and result, not "tests pass".
 
 | Rung | Proves | Command |
@@ -13,6 +13,7 @@ imply the next one. Report the exact command and result, not "tests pass".
 | 1. Conformance | Shape: registration, ids, routes, game presence | `dotnet test` on the module test project |
 | 2. Host journey | Real host/parser/dispatcher over an in-memory platform | `dotnet test` with `ModuleTestHost` tests |
 | 3. Acceptance | Install/launch/content/save behavior on a temp root | module-owned test project |
+| 3b. Guest acceptance | Same code registers and runs in the Linux x86-64 guest runtime; both placements for grants-bearing official games in CI | module-owned guest-runtime acceptance suite / owning CI gate |
 | 4. Package | Manifest, project shape, tests, digest/signature/file list/dependencies, ABI, provenance, registry entry | `tools/rook audit <dir>` (native `rl dev audit`) then `rl module verify <archive-or-publish>` (trust) |
 | 5. Repository gate | The whole repository's contract, baselines, packaging | `<owning repo>/gate.sh` |
 
@@ -151,6 +152,62 @@ Prove the journey your module claims:
 Use canned bytes and a scripted process table. Do not hit a live store, catalog or game client in
 a gate. A live check is opt-in and separate.
 
+### Guest acceptance
+
+Every game module — official and third-party — uses one authoring and integration model and must
+pass guest-runtime registration and acceptance with the same code. An in-process host test is not
+guest acceptance. Official status changes admission, trust and placement only, never the module API
+surface or the acceptance path.
+
+Placement is host policy via `modules.placement` (`RL_MODULE_PLACEMENT`): `official-guest`
+(default: official with grants -> guest, without grants -> in-process; an explicit per-module
+unsandboxed grant overrides guest placement for that exact identity), `official-in-process`
+(official trusted fast path even with grants; a valid unsandboxed grant also authorizes an eligible
+publisher/third-party registry module) or `force-guest` (all official and publisher-registry
+modules guest; missing grants refused with no in-process fallback; unsandboxed grants ignored).
+Publisher/third-party registry modules are guest-only by default, with an explicit per-module
+unsandboxed grant (CLI/API/backend; desktop UI pending) as the sole exception outside `force-guest`;
+protected release members stay in-process and are not grant-eligible. `sandbox.grants.json` is a
+signed capability declaration for guest execution, not a module-selected mode or authority grant;
+official packages are accepted with or without it, and host consent, admission and placement decide
+use. Guest placement is Linux x86-64 only; on platforms without a guest runtime, `official-guest`
+resolves official add-ons in-process while publisher/third-party modules require a valid
+unsandboxed grant or refuse with `module.placement.guest-unavailable`.
+
+Official packages without grants are accepted in transition in-process only (not `force-guest`
+eligible), but all new or migrated official games must ship signed grants and pass guest acceptance;
+CI must exercise both placements for grants-bearing official games. Sunrise, SS14, the HoYo family
+(Genshin, Honkai, HSR, ZZZ), RimWorld, Terraria, Minecraft, Hytale and DRG are guest-migrated.
+The official `accounts.hytale` and `accounts.ss14` account providers are host-trusted components
+inside the single `hytale` and `ss14` game packages (`components.json`); account providers remain
+a non-guest contribution and those components are skipped under `force-guest`. DRG's required `drg-codec` pak codec is a host-trusted
+component inside the single `drg` package (`components.json`) using `ExtensionOperationScope` for
+on-disk files; `force-guest` refuses/skips it and DRG pak operations fail closed there while the
+main guest module still loads. `drg-mint` is an independent optional package contributing through
+`drg/integration@2` without modifying DRG source.
+
+Guest-acceptance tests must also prove the unsafe surfaces explicitly when used: `IExternalHandoff`
+declared launchables + one-shot dispatch consent, `ISelectedFileAccess` exact selected paths
+(`ParamControl.File`/`Directory`, output `ParamEffect.Write`/`Delete`; fully-qualified CLI paths),
+`usage: http` credential grants (declared secret-looking host setting; header injected only for
+the granted origin and each redirect hop; guest-supplied same-name header refused; missing
+required/invalid/overlapping binding fails closed; secret never in guest bootstrap/request/reply),
+`IAccountLaunchWorkflow` (selected/authorized account, manifest-declared capability, distinct
+placeholders, process-boundary injection, only explicitly `Secret: false` visible facts, lease
+disposed on success/refusal/failure; direct guest broker material/token calls refused; provider
+failure does not leak secret/message), contract extension-point resolve/invoke (fresh worker per
+guest provider operation; legacy CLR extension points rejected with
+`guest.legacy-extension-point`), supported contribution forwarding, and refusal of unsupported
+guest families (`accountProvider`, `storeIntegration`, `daemonHandler`); launch extensions are
+forwarded in guests. Large
+share payloads over the 64 KiB worker envelope fail closed, host share apply requiring process
+consent has a dispatch-consent gap, `usage: launch`/`tool` credential grants remain unsupported,
+there is no ContractGen v2 generated schema validation for the extension-point lane, and
+RimWorld/Terraria persistent setup roots need explicit module settings. Never treat
+`rl module unsandboxed` grants as ordinary test setup: they are a dangerous per-profile opt-in with
+exact identity binding, reviewed plan hash + explicit confirmation, no automatic fallback, and are
+ignored by `force-guest`.
+
 ## 4. Package
 
 Before packaging, validate the manifest contract and the host boundary:
@@ -189,6 +246,9 @@ RL_MODULE_TRUST_MODE=pinned RL_MODULE_TRUST_KEY=$PWD/publisher-public.pem \
   rl module verify ./Acme.Game-0.1.0.tar.gz
 ```
 
+For a game, package proof also includes signed `sandbox.grants.json` and guest acceptance; see
+[Guest acceptance](#guest-acceptance).
+
 ## 5. Repository gate
 
 | Repository | Command | Notes |
@@ -215,6 +275,9 @@ Rules:
 |---|---|
 | `NU1102`/`NU1603` for `0.1.0-pre` | Source mode uses project references or the local SDK feed; see `docs/COMPATIBILITY.md` |
 | `MODULE_ABI_MISMATCH` | Module built for another contract major; rebuild |
+| `sandbox.unavailable` | Guest dispatch/placement refused on Linux for missing guest controls; no in-process fallback. On platforms without a guest runtime, official add-ons resolve in-process under `official-guest` and publisher modules require an unsandboxed grant (`module.placement.guest-unavailable` otherwise) |
+| Official module refused under `force-guest` | Missing signed `sandbox.grants.json`; add signed grants and guest acceptance; do not bypass placement |
+| `sandbox.grant-consent-required` / `sandbox.grant-denied` | Per-profile grant approval missing or declined; approve the declaration through the consent path |
 | `game.no-presence` | `kind: "game"` without `AddGame`, or catalog ids mismatch |
 | `command.root-undeclared` | Command root not in `Groups` |
 | Command missing from help | It exists but was not registered; compare `host.Commands` with attributes |

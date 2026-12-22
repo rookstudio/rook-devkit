@@ -29,7 +29,9 @@ teach an agent to build against Rook's real contracts.
 - Reuse the platform seams. Do not add a second installer, launcher, account store, playtime
   counter, content database or UI renderer.
 - Verify in this order: `ModuleConformance`, `ModuleTestHost`, module-owned acceptance,
-  `rl module check --load`, then the owning repository gate. Report the exact command and result.
+  guest-runtime acceptance for game modules, `rl module check --load`, then the owning repository
+  gate. Report the exact command and result. Official and third-party game modules share this
+  path; official status changes admission, trust and placement only.
 - Never claim a live game, store or account path works because a unit test passed.
 
 ## Boundaries

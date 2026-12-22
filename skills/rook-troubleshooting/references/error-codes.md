@@ -21,6 +21,35 @@ action; a code without one is a platform or module gap.
 | signature/digest failure | Tampered or wrong files | Re-sign after the last change |
 | `revoked` | A signed revocation matches | Do not bypass; publish a new version |
 
+## Sandbox and placement
+
+| Code / text | Meaning | Fix |
+|---|---|---|
+| `sandbox.unavailable` | Guest dispatch/placement on Linux requires guest controls; missing control | Use a qualified Linux x86-64 host with guest controls; guest placement fails closed, no in-process fallback |
+| `module.placement.guest-unavailable` | Platform has no guest runtime and the module cannot be placed (for example a publisher module without an unsandboxed grant, or `force-guest`) | On platforms without a guest runtime, official add-ons resolve in-process under `official-guest`; publisher modules need a reviewed per-module unsandboxed grant outside `force-guest` |
+| `sandbox.grant-consent-required` / `sandbox.grant-denied` | A grants-bearing guest lacks per-profile approval or approval was declined | Approve the declaration through the consent path; do not bypass placement |
+| placement refusal under `force-guest` | An official or publisher-registry package lacks signed `sandbox.grants.json`; unsandboxed grants are ignored and there is no in-process fallback | Ship signed grants and guest acceptance; change host policy deliberately, not per module |
+| publisher/third-party registry package refused placement | Registry modules are guest-only by default and need accepted guest placement; an explicit per-module unsandboxed grant is the sole exception outside `force-guest` | Ship a signed grants declaration and prove guest acceptance, or use the dangerous explicit `rl module unsandboxed plan|grant|revoke` path with reviewed plan hash + confirmation |
+| `module.unsandboxed.confirm-required` | `rl module unsandboxed grant`/`revoke` lacked `--yes` or grant lacked `--plan-hash`; API `ConsentGrant` lacked required `Write`+`Execute` or plan match | Re-run `plan`, pass the exact `--plan-hash` and `--yes` (or matching API `ConsentGrant`) |
+| `module.unsandboxed.stale` | The supplied plan hash no longer matches module identity/policy/grant state | Re-run `rl module unsandboxed plan <id>` and re-confirm |
+| `module.unsandboxed.force-guest` | Placement policy is `force-guest`, which ignores every unsandboxed grant and fails closed | Change host policy deliberately; do not bypass guest placement |
+| `module.unsandboxed.store-invalid` / `package-invalid` / `refused` / `already-granted` / `no-grant` / `reload-failed` | Malformed grant store (fails closed, refuses overwrite), invalid package/identity/role, ineligible or already granted module, missing grant, or daemon reload failure (a new grant rolls back; revocation stays durable) | Re-plan and fix the named condition; never hand-edit the grant store |
+| `guest.legacy-extension-point` | Guest module declared a legacy CLR generic extension point | Use the generic contract extension-point lane (`ExtensionPointContractDeclaration` + `ExtensionContractContribution`) |
+| host share apply needing process consent | Host share apply dispatches without a dispatch consent; large share payloads over the 64 KiB envelope fail closed (blob staging pending) | Treat as a current gap; do not bypass consent |
+| HTTP credential grant refused | `usage: http` missing/ambiguous/overlapping binding, undeclared/non-secret-looking `setting`, invalid `header`/`prefix`, unknown origin, or guest-supplied header conflicting with a host binding (`host.grant-denied`/`host.invalid-request`) | Fix the grant/manifest setting and supply the `RL_*`/`RELIB_*` deployment value; inject only for granted origins; never pass the secret through guest code |
+| `usage: launch` / `usage: tool` credential grant refused | No guest credential injection path is implemented; required grants are refused in the sandbox plan, optional ones skipped | Use `usage: http` for HTTP origins or the host `IAccountLaunchWorkflow` seam for account-derived launch secrets; do not mark required launch/tool grants |
+| Account launch denied/failed (`host.grant-denied` / `host.invalid-request` / `host.operation-failed`) | Missing manifest `capabilities` declaration, unselected/unauthorized account, unsupported provider capability, invalid/duplicate placeholder, missing/unmapped material or provider failure | Declare the capability in `module.json`, select/authorize the account, map each secret material name to a distinct placeholder, and use `IAccountLaunchWorkflow`; direct guest broker material/token calls stay refused |
+
+`sandbox.grants.json` is a signed capability declaration for guest execution, not a module-selected
+mode or authority grant; `modules.placement` (`RL_MODULE_PLACEMENT`) selects `official-guest`
+(default), `official-in-process` or `force-guest`. Manifest `execution: in-process` is never a
+placement bypass. Per-module unsandboxed grants are dangerous (full launcher-user rights; signature
+is admission control, not a sandbox), durable, profile-scoped, bound to exact module identity,
+invalidated by any update/identity change, and implemented in backend/CLI/API only (desktop UI
+pending). Supported guest contributions: game/status, doctor probes, content-sort, share, netplay,
+server-browser (including join), launch extensions, plugin attachments, vocabulary and fixed
+plugin exports; unsupported: `accountProvider`, `storeIntegration`, `daemonHandler`.
+
 ## Conformance
 
 | Code | Meaning |

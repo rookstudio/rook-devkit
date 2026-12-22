@@ -104,6 +104,30 @@ For each checked item, name the implementation type and the refusal codes.
 | content apply | `--yes --allow-download` | | |
 | delete/restore | `--yes` | | |
 
+Sandbox grants and placement:
+
+- `sandbox.grants.json` nouns/limits: ... (signed capability declaration for guest execution, not a
+  module-selected mode or authority grant; official packages are accepted with or without it)
+- Host placement policy (`modules.placement` / `RL_MODULE_PLACEMENT`) is not a module choice: official
+  modules follow `official-guest` (default), `official-in-process` or `force-guest`;
+  publisher/third-party registry modules are guest-only by default, with an explicit per-module
+  unsandboxed grant (backend/CLI/API; desktop UI pending) as the dangerous exception outside
+  `force-guest` (full launcher-user rights; exact identity binding; reviewed plan hash +
+  confirmation; no automatic fallback; ignored by `force-guest`). New/migrated official games ship
+  signed grants and pass guest acceptance; CI covers both placements.
+- Guest seams used: launch `Arguments` / `IExternalHandoff` declared launchables / `ISelectedFileAccess`
+  stage+export (output `ParamEffect.Write`/`Delete`; CLI paths fully qualified) / `IImportStaging` /
+  `IAccountLaunchWorkflow` (manifest-declared capability, distinct placeholders, only explicitly
+  non-secret visible facts) / `usage: "http"` credential grants (`header` + secret-looking declared
+  `setting`, optional `prefix`; host-injected per origin/redirect hop; never guest-visible) /
+  supported contributions (share, server-browser+join, netplay, attachments, vocabulary, fixed
+  exports) / contract extension points (bounded strict JSON; legacy CLR extension points are
+  in-process only; no ContractGen v2 schema validation yet).
+- Persistent setup roots / explicit settings (for example `RL_RIMWORLD_DIR`, `RL_RIMWORLD_CONFIG`,
+  `RL_TERRARIA_DATA`, `RELIB_STEAM_ROOT`): ...
+- Known gaps accepted (large share payload over 64 KiB envelope; host share apply dispatch-consent
+  gap; `usage: launch`/`tool` credential grants unsupported; unsupported families): ...
+
 ## 7. Secrets
 
 - Token/session source: ...
@@ -115,6 +139,8 @@ For each checked item, name the implementation type and the refusal codes.
 - [ ] Conformance (`ModuleKind.Game`)
 - [ ] Host journey (`ModuleTestHost`): load, commands, status, one run, one refusal
 - [ ] Acceptance: install / launch / content / save (as applicable)
+- [ ] Guest-runtime registration and acceptance with the same code (both guest and in-process
+      placements in CI for grants-bearing official games)
 - [ ] Crash/recovery: ...
 - [ ] Package verification under trust mode: permissive / pinned
 
@@ -122,5 +148,6 @@ For each checked item, name the implementation type and the refusal codes.
 
 - [ ] `rl status` lists the game and the next command is pasteable.
 - [ ] `rl {{ID}} --help` lists the commands; `--json` returns the same facts.
-- [ ] The package verifies; removing the module leaves the platform usable.
+- [ ] The package carries signed `sandbox.grants.json` and passes guest acceptance; removing the
+      module leaves the platform usable.
 - [ ] The owning gate ran after the last edit (command/result recorded).

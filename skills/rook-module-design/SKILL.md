@@ -38,7 +38,8 @@ Answer in order. Stop at the first yes.
 |---|---|---|
 | Typical Steam + BepInEx 5/6 + Thunderstore, or recursive MelonLoader + Thunderstore, with a standard executable/data folder and a closed loader archive? | **Recipe data pack** | `rook-modules/modules/Re.Module.Recipes/packs/` (generated) or a curated entry |
 | Does it need a launcher-managed install, a native process, a custom protocol, a store handoff with Rook-owned files, or a loader the pack runtime cannot express? | **Compiled game** | `rook-games/games/<id>/` |
-| Is it an account provider, a store/library provider, a shared capability or a background service? | **Extension module** | `rook-modules/modules/` (or a third-party repo) |
+| Is it a game-agnostic/generic account provider, a store/library provider, a shared capability or a background service? | **Extension module** | `rook-modules/modules/` (or a third-party repo) |
+| Is it a game-specific privileged helper (account provider, native codec) required by one game? | **Host-trusted package component** | That game's `modules/<...>/components.json` inside the game package |
 | Is it a theme or locale with no code? | **Asset package** | `kind: "assets"` registry entry |
 | Does every game need the behavior? | **Platform change** | `rook` or `rook-core` |
 
@@ -80,6 +81,10 @@ Before designing anything, confirm the requirement is not already a service:
 | Background work, progress, cancel, recovery | `AddDaemonHandler` + `SubmitSpec`/`OperationProgress` | A fire-and-forget task |
 | Local recipes for native games | `library.local` + `ILibraryRecipeAuthority` | A private recipe store |
 | Steam discovery/manifests/launch requests | `Re.Steam` (`SteamEnvironment`, `SteamClient`) | A Steam library parser, or starting the game executable directly (bypasses Steam auth/updates/ownership) |
+| External store/URI handoff | `IExternalHandoff` + declared `sandbox.grants.json` `launchables` | A module-owned process start or arbitrary URI opener |
+| Selected input/output files | `ISelectedFileAccess` (one file, exact per-dispatch consent) / `IImportStaging` (directory import) | Ambient host paths or copying host files directly |
+| Launch argument overrides | `ApplicationLaunchRequest.Arguments` | Rebuilding a process invocation outside `LaunchWorkflow` |
+| Module-defined contract extension points | `DefineExtensionPoint(ExtensionPointContractDeclaration, …)` + `Contribute(…, ExtensionContractContribution, …)` + `IExtensionContractRuntime` (bounded opaque strict JSON) | A fixed host point allowlist or CLR callbacks (legacy CLR extension points are in-process only; guests reject them with `guest.legacy-extension-point`) |
 
 The full matrix is in `references/contribution-seams.md`.
 
@@ -98,7 +103,7 @@ Fill this before scaffolding:
 | Game catalog | schema 5 `contributes.games` matching `AddGame` exactly | `{"id":"eco:acme","name":"Acme"}` |
 | Ordering | `after` only for a hard dependency; `afterOptional` for ordering without a dependency | `afterOptional: ["accounts"]` |
 | Settings | exact environment names the module reads | `RELIB_ACME_ROOT` |
-| Capabilities | descriptive only; lowercase `domain:name` | `acme:instances` |
+| Capabilities | lowercase `domain:name`; descriptive metadata, except a guest account launch requires the requested capability to be declared here | `acme:instances` |
 
 Do not reuse another module's command root, game id or plugin id. The loader grants a root and
 refuses a duplicate contribution.
@@ -121,7 +126,8 @@ same object.
 | Can export/import profiles | `IShareGame` + `AddShareGame` |
 | Has co-op join | `INetplayGame` into `NetplayGameRegistry` |
 | Has a server list | `IServerBrowser` into `ServerBrowserRegistry` |
-| Needs a global account provider | `IAccountProvider` + `AddAccountProvider` |
+| Needs a global/shared account provider | `IAccountProvider` + `AddAccountProvider` |
+| A game-specific account provider required by that game | Host-trusted package component in the game package (`components.json`) |
 | Needs a long operation | `AddDaemonHandler` |
 | Needs health checks | `AddDoctorProbe` |
 | Cards come from an external library | `IGameStatusProvider` into `IGameStatusRegistry` |
@@ -139,16 +145,47 @@ not implement `IContentGame`. A store-owned game does not fake `ManagesInstall` 
   recovery.
 - **Network.** Declare every source prefix before consent. The planner must not reach a host it did
   not declare.
-- **Secrets.** `SecretRef` in the launch description or an `AccountSessionLease`; resolve only at
-  the process boundary. No secret in a plan.
-- **Sandbox grants.** Declare `sandbox.grants.json` beside `module.json`; `tools/rook schema --grants`
-  prints the v1 schema and `tools/rook grants <dir>` inspects the declaration. Use nouns only:
-  `state`, `cache`, `roots`, `origins`, `credentials`, `launchables`, `endpoints`, `exports`. No
-  wildcards; `credentials` may reference only origins declared in the same file. The host resolves
-  actual paths/targets and asks consent; the declaration is not self-granted authority. Registry
-  packages carrying it run in the Linux x86-64 guest runtime when available; unqualified platforms
-  refuse guest placement instead of loading them in-process. Never claim or rely on grants as
-  authority on a platform without a qualified guest runtime.
+- **Secrets.** `SecretRef` in the launch description, an `AccountSessionLease`, or the host
+  `IAccountLaunchWorkflow` seam (guest-safe: bounded request + placeholder map, manifest-declared
+  capability, host injection, only explicitly `Secret: false` visible facts, lease disposed);
+  resolve only at the process boundary. No secret in a plan, guest config or HTTP request JSON.
+  For granted external origins use `sandbox.grants.json` `credentials[]` `usage: "http"` with
+  required `header`, optional printable-ASCII `prefix`, and a secret-looking host `setting`
+  declared in manifest `settings`; the host injects it per request/redirect hop, never exposes it,
+  and refuses a guest-supplied same-name header. `usage: launch`/`tool` credentials remain
+  unsupported.
+- **Sandbox grants and placement.** Every game module — official and third-party — uses one
+  authoring and integration model and must pass guest-runtime registration and acceptance; official
+  status changes admission, trust and placement only, never the API surface. Declare
+  `sandbox.grants.json` beside `module.json`; `tools/rook schema --grants` prints the v1 schema and
+  `tools/rook grants <dir>` inspects the declaration. Use nouns only: `state`, `cache`, `roots`,
+  `origins`, `credentials`, `launchables`, `endpoints`, `exports`. No wildcards; `credentials` may
+  reference only origins declared in the same file. The declaration is a signed capability
+  declaration for guest execution, not a module-selected mode; the host resolves actual
+  paths/targets, asks consent, and host consent, admission and placement decide use. Host policy
+  `modules.placement` (`RL_MODULE_PLACEMENT`) selects `official-guest` (default: official with
+  grants -> guest, without -> in-process), `official-in-process` (official trusted fast path even
+  with grants) or `force-guest` (all official and publisher-registry modules guest; missing grants
+  refused with no in-process fallback; unsandboxed grants ignored). Publisher/third-party registry
+  modules are guest-only by default; the sole exception is an explicit per-module unsandboxed grant
+  (`rl module unsandboxed plan|grant|revoke`, typed API; desktop UI pending) outside `force-guest`,
+  requiring a reviewed plan hash + explicit confirmation (API `ConsentGrant` with `Write` +
+  `Execute`), bound to exact module identity/profile, invalidated by any update/identity change,
+  fail-closed on malformed store and no guest-failure fallback. It is dangerous: an in-process
+  module has full launcher-user rights and a signature is admission control, not a sandbox;
+  `force-guest` ignores every grant and fails closed. Protected release members stay in-process and
+  are not grant-eligible; guest placement is Linux x86-64 only. On platforms without a guest
+  runtime, official add-ons resolve in-process under `official-guest`, publisher/third-party modules
+  require a valid unsandboxed grant or refuse with `module.placement.guest-unavailable`, and
+  `force-guest` refuses grants-bearing modules with no in-process fallback. Official packages are accepted with or without grants; official
+  packages without grants are transitional in-process only (not `force-guest` eligible);
+  new/migrated official games must ship signed grants and pass guest acceptance, and CI covers both
+  placements. Guest contribution support: game/status, doctor probes, content-sort, share, netplay,
+  server-browser (including join), launch extensions, plugin attachments, vocabulary and fixed
+  plugin exports; unsupported are `accountProvider`, `storeIntegration` and `daemonHandler`.
+  Large share payloads over the 64 KiB worker envelope fail closed and host share apply needing
+  process consent has a dispatch-consent gap. Never claim or rely on grants as authority or guest
+  capability on a platform without a qualified guest runtime.
 - **Refusals.** Every failure is `ProductError(Code, Message, Next, Details)` or a typed
   capability exception. No bare prose and no exit-code-only failure.
 - **Progress.** Use the shared stage tokens (`resolve`, `download`, `write`, `verify`, `complete`)
@@ -165,6 +202,8 @@ Name these before implementation:
    install plan, applied bytes, launch description, content apply, save/backup round trip.
 4. The crash/recovery case when the module writes or launches.
 5. The package check: `rl module verify` under the intended trust mode.
+6. Guest-runtime registration and acceptance with the same code; for grants-bearing official
+   games, CI covers both guest and in-process placements.
 
 If a requirement cannot be observed in one of these, the design is not testable enough.
 
@@ -181,7 +220,11 @@ If a requirement cannot be observed in one of these, the design is not testable 
 - [ ] Every network source is declared; every effect has consent and a refusal code.
 - [ ] Targets publish stable ids; content/saves/share/launch use the same ids.
 - [ ] Secrets stay out of facts, JSON, argv, environment literals and logs.
-- [ ] `sandbox.grants.json` declares only nouns, with no wildcards and credential origins declared in the same file.
+- [ ] `sandbox.grants.json` declares only nouns, with no wildcards and credential origins declared in the same file; `usage: "http"` credentials declare `header` and a secret-looking host `setting` (optional `prefix`), never a literal secret, while `launch`/`tool` are not assumed supported; it is a capability declaration for guest execution, not a placement selector or authority grant.
+- [ ] Account-derived launch secrets use `IAccountLaunchWorkflow` with a manifest-declared capability and distinct placeholder map, not direct guest broker material/token calls; HTTP auth uses host-injected credential grants, not guest-held secret settings.
+- [ ] Game modules plan guest-runtime acceptance with the same code; new/migrated official games ship signed grants and cover both placements in CI.
+- [ ] Guest-facing work uses the generic seams (`IExternalHandoff`, `ISelectedFileAccess`, launch `Arguments`, supported contributions, contract extension points); no ambient host paths, no legacy CLR extension points in guests, and selected-file CLI paths are fully qualified.
+- [ ] Any unsandboxed opt-in use is treated as dangerous: full launcher-user rights, explicit plan/grant/revoke, exact identity binding, no automatic fallback, and `force-guest` overrides it.
 - [ ] Capabilities reflect reality; no fake empty instance list or account chooser.
 - [ ] Configuration is idempotent and side-effect free: conformance re-runs `Configure`
       without activation services. Use `Find<T>()` for optional services; a module that uses
@@ -202,7 +245,8 @@ If a requirement cannot be observed in one of these, the design is not testable 
 - `AddGame` returning a fake instance for a game with no instance model.
 - Writing directories in `Configure` so conformance has side effects.
 - A manifest that declares capabilities the code never implements.
-- Treating `sandbox.grants.json` as self-granted authority, or using wildcards or undeclared credential origins.
+- Treating `sandbox.grants.json` or manifest `execution` as self-granted authority or a placement selector, using wildcards or undeclared credential origins.
+- An official-only API path, second module model or direct privileged effect; in-process official placement is a trusted host adapter, and privileged effects stay host-owned in both placements.
 - A second registration for a capability instead of implementing it on the game status.
 
 ## Next

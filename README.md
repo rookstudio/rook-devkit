@@ -21,6 +21,41 @@ startup modules. The base launcher is deliberately game-free. A module that re-i
 launch, accounts, content storage or UI defeats the design; the skills here teach an agent to use
 the shared seams instead.
 
+Every game module — official and third-party — uses one authoring and integration model, and the
+same code must pass guest-runtime acceptance. Official status changes admission, trust and
+placement only, never the module API surface. `sandbox.grants.json` is a signed capability
+declaration for guest execution, not a module-selected mode; host consent, admission and placement
+decide use. Host placement policy `modules.placement` (`RL_MODULE_PLACEMENT`) selects
+`official-guest` (default: official with grants -> guest, without grants -> in-process),
+`official-in-process` (official trusted fast path even with grants) or `force-guest` (all official
+and publisher registry modules guest; missing grants refused with no in-process fallback).
+Publisher/third-party registry modules are guest-only by default; an explicit per-module
+unsandboxed grant (backend/CLI/API; desktop UI pending) is the sole exception outside `force-guest`,
+which ignores every grant and fails closed. Protected release members stay in-process and are not
+grant-eligible; guest placement is qualified on Linux x86-64 only. On platforms without a guest
+runtime, official add-ons resolve in-process under `official-guest`, publisher/third-party modules
+require a valid unsandboxed grant or refuse with `module.placement.guest-unavailable`, and
+`force-guest` refuses grants-bearing modules with no in-process fallback.
+Official packages are accepted with or without grants; official packages without grants are accepted
+transitionally in-process only and are not `force-guest` eligible; new or migrated official games
+must ship signed grants and pass guest acceptance, and CI covers both placements. Sunrise, SS14, the
+HoYo family (Genshin, Honkai, HSR, ZZZ), RimWorld, Terraria, Minecraft, Hytale and DRG are
+guest-migrated. Hytale's `accounts.hytale` and SS14's `accounts.ss14` account providers are
+host-trusted package components inside the single `hytale` and `ss14` game packages
+(`components.json`), not separate add-ons; account providers remain a non-guest contribution and
+those components are skipped under `force-guest`. DRG's required `drg-codec` pak codec is a host-trusted component inside
+the single `drg` package (`components.json`) reached through the generic contract lane and
+`ExtensionOperationScope`; `force-guest` refuses/skips it, so DRG pak operations fail closed there
+while the main guest module still loads. `drg-mint` is an independent optional package
+contributing through `drg/integration@2` without modifying DRG source; it is not a component.
+Supported guest seams include launch arguments, generic `IExternalHandoff`,
+`ISelectedFileAccess`, host-held `usage: http` credential header injection (never guest-visible;
+`usage: launch`/`tool` unsupported), `IAccountLaunchWorkflow` account material placeholders with
+only explicit non-secret visible facts, forwarded share/server-browser/netplay/attachments, and the
+generic bounded-JSON contract extension-point lane; legacy CLR extension points are in-process only
+and guest registration rejects them with `guest.legacy-extension-point`. See
+[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
 ## Install
 
 Install the current Rook launcher release, then the devkit:
@@ -93,7 +128,7 @@ The devkit wrappers add only the agent-facing pieces:
 ./tools/rook new-module Acme.Game --output ~/src   # game brief
 ./tools/rook new-module Acme.Plugin --template extension --output ~/src  # module brief
 ./tools/rook capabilities --installed               # command roots and installed modules
-./tools/rook grants ~/src/Acme.Game                 # declared sandbox grants (rl module grants)
+./tools/rook grants ~/src/Acme.Game                 # signed guest capability declaration (rl module grants)
 ./tools/rook schema --grants --output module-grants.schema.json
 ./tools/rook map content                            # capability-map headings
 ./tools/rook dev ~/src/Acme.Game -- --json commands  # rl dev run, isolated root

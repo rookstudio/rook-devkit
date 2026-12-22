@@ -48,10 +48,24 @@ rl module new Acme.Game --output ~/src
 rl module new Acme.Plugin --output ~/src --template extension
 ```
 
-The launcher writes a project from the SDK shape, a schema-5 manifest, generated conformance tests
-and a README. `--template game` owns one catalog card; `--template extension` contributes commands
-or shared providers without a game card. The launcher release carries `sdk-feed/`, so the generated
-project restores the SDK packages without a source checkout or a global NuGet change.
+The launcher writes a project from the SDK shape, a schema-5 manifest, a `sandbox.grants.json`
+capability declaration, generated conformance tests and a README. `--template game` owns one
+catalog card; `--template extension` contributes commands or shared providers without a game card.
+The launcher release carries `sdk-feed/`, so the generated project restores the SDK packages
+without a source checkout or a global NuGet change.
+
+Every game module — official and third-party — uses one authoring and integration model, and the
+same code must pass guest-runtime acceptance. Official status changes admission, trust and
+placement only, never the API surface. `sandbox.grants.json` is a signed capability declaration for
+guest execution, not a module-selected mode or authority grant; official packages are accepted with
+or without it, and host placement policy (`modules.placement` / `RL_MODULE_PLACEMENT`) and consent
+decide use. Publisher/third-party registry modules are guest-only by default; an explicit
+per-module unsandboxed grant (backend/CLI/API; desktop UI pending) is the dangerous exception
+outside `force-guest`, which ignores every grant and fails closed. Guest placement is Linux x86-64
+only; on platforms without a guest runtime, official add-ons resolve in-process under
+`official-guest` while publisher/third-party modules require a valid unsandboxed grant or refuse
+with `module.placement.guest-unavailable`. New or migrated official games must ship signed grants and
+pass guest acceptance, with CI covering both placements. See [`COMPATIBILITY.md`](COMPATIBILITY.md).
 
 The devkit wrapper adds a filled brief and the local friction log:
 

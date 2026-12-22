@@ -10,6 +10,28 @@ registry entry and a package. The launcher stays game-free. The only mandatory g
 one `IGameStatus` via `builder.AddGame(...)`; install, launch, content, saves, sharing and netplay
 are optional interfaces on that same object.
 
+Every game module — official and third-party — uses one authoring and integration model:
+declarative commands and descriptors plus typed host-owned capabilities and operations. The same
+code must pass guest-runtime registration and acceptance. Official status changes admission, trust
+and placement only, never the module API surface; in-process official execution is a host placement
+adapter, not a second module model. Privileged effects — launch/process, content deploy,
+accounts/session material, HTTP and selected files — stay host-owned for both placements.
+`sandbox.grants.json` is a signed capability declaration for guest execution, not a module-selected
+mode or authority grant; official packages are accepted with or without it, and host consent,
+admission and placement decide use. Host policy `modules.placement`
+(`RL_MODULE_PLACEMENT`) selects `official-guest` (default: official with grants -> guest, without
+grants -> in-process; an explicit per-module unsandboxed grant overrides guest placement for that
+exact identity), `official-in-process` (official trusted fast path even with grants; a valid
+unsandboxed grant also authorizes an eligible publisher/third-party registry module in-process) or
+`force-guest` (all official and publisher-registry modules guest; missing grants refused with no
+in-process fallback; unsandboxed grants ignored). Publisher/third-party registry modules are
+guest-only by default, with the explicit per-module unsandboxed grant as the sole exception outside
+`force-guest`; protected release members stay in-process and are not grant-eligible; guest placement
+is Linux x86-64 only. On platforms without a guest runtime, official add-ons resolve in-process
+under `official-guest` while publisher/third-party modules require a valid unsandboxed grant or
+refuse with `module.placement.guest-unavailable`, and `force-guest` refuses grants-bearing modules
+with no in-process fallback.
+
 Before this skill: `rook-orientation` (mode and repo) and `rook-module-design` (level and seams).
 Do not start with code if the game belongs in the recipe family.
 
@@ -117,9 +139,32 @@ Rules:
 - `settings` is an allowlist. `ModuleOptions.Setting("X")` throws if `X` is not declared; passing a
   bare environment variable is not the contract.
 - `version` drives the assembly version and archive name. Do not set a separate `Version` property.
-- The scaffold writes `sandbox.grants.json`. Registry packages carrying it run in the Linux x86-64
-  guest runtime when available; unqualified platforms refuse guest placement instead of loading
-  them in-process. Bundled release members and approved official add-ons run in-process.
+- Every game module — official and third-party — uses one authoring and integration model; official
+  status changes admission, trust and placement only. The scaffold writes `sandbox.grants.json`, a
+  signed capability declaration for guest execution, not a module-selected mode or authority grant;
+  official packages are accepted with or without it, and host consent, admission and placement
+  decide use. Publisher/third-party registry modules are guest-only by default, with an explicit
+  per-module unsandboxed grant (CLI/API/backend; desktop UI pending) as the sole exception outside
+  `force-guest`, which ignores every grant and fails closed; official placement follows host policy
+  `modules.placement` (`RL_MODULE_PLACEMENT`): `official-guest` default (official with grants ->
+  guest, without grants -> in-process; a valid unsandboxed grant overrides guest placement for that
+  exact identity), `official-in-process` (official trusted fast path even with grants; a valid
+  unsandboxed grant also authorizes an eligible publisher/third-party registry module),
+  `force-guest` (all official and publisher-registry modules guest; missing grants refused with no
+  in-process fallback; grants ignored). Protected release members stay in-process and are not
+  grant-eligible. Guest placement is Linux x86-64 only; on platforms without a guest runtime,
+  `official-guest` resolves official add-ons in-process while publisher/third-party modules require
+  a valid unsandboxed grant or refuse with `module.placement.guest-unavailable`. Official packages without grants are transitional in-process only and
+  not `force-guest` eligible; new/migrated official games must ship signed grants and pass guest
+  acceptance, and CI covers both placements. Sunrise, SS14, the HoYo family (Genshin, Honkai, HSR,
+  ZZZ), RimWorld, Terraria, Minecraft, Hytale and DRG are guest-migrated. Hytale's
+  `accounts.hytale` and SS14's `accounts.ss14` account providers are host-trusted components
+  inside the single `hytale` and `ss14` game packages (`components.json`), not guest
+  contributions; those components are skipped under `force-guest`. DRG's required `drg-codec` pak codec is a host-trusted
+  component inside the single `drg` package (`components.json`) using `ExtensionOperationScope`
+  for on-disk files; `force-guest` refuses/skips it, so DRG pak operations fail closed there while
+  the main guest module still loads. `drg-mint` is an independent optional package contributing
+  through `drg/integration@2` without modifying DRG source.
 
 ## 4. Module entry
 
@@ -183,6 +228,47 @@ Rules:
   `ReconciliationWorkflow`, `LaunchWorkflow`, `DaemonGateway`, `HttpClient`, `ModuleOptions`,
   `TimeProvider`, `IPlatformEnvironment`, `IProcessQuery`, `IJavaRuntimeProbe`, account contracts.
 - A module-owned service can be published with `services.Provide<T>` for a dependent module.
+
+### Guest seams and contributions
+
+Use the host-owned generic seams; do not branch on sandbox placement or read ambient host paths:
+
+- Launch requests carry optional bounded `Arguments` through `LaunchWorkflow`.
+- Use `IExternalHandoff` for declared `store-app` and `external-uri` launchables (one-shot per
+  dispatch process consent; target must match signed `sandbox.grants.json` `launchables`; URI
+  handoffs refuse arguments and block local/file/network schemes).
+- Use `ISelectedFileAccess` for one user-selected file (`StageInputAsync` into a module-writable
+  root, `ExportOutputAsync` to an exact selected destination; 2 GiB bound, no links/special files).
+  Map paths to `ParamControl.File`/`Directory`; output parameters also need
+  `ParamEffect.Write`/`Delete`. CLI paths must be fully qualified for guest consent; directory
+  import staging remains `IImportStaging`.
+- Use `IAccountLaunchWorkflow` for account-derived launch secrets: pass
+  `AccountLaunchMaterialRequest(accountId, capability, parameters?, placeholders?)` with the
+  capability declared in `module.json` `capabilities`, each secret material name mapped to a
+  distinct placeholder. The host checks a selected/authorized account and launch dispatch consent,
+  injects `LaunchSecretMaterial` placeholders at the process boundary, returns only explicitly
+  non-secret `VisibleValues`, and disposes the lease. Direct guest `IAccountSessionBroker`
+  material/token calls are refused.
+- HTTP auth for a granted origin uses `sandbox.grants.json` `credentials[]` with `usage: "http"`,
+  required `header`, secret-looking declared host `setting`, and optional printable-ASCII `prefix`.
+  The host resolves the `RL_*`/`RELIB_*` value, injects it per request/redirect hop only for the
+  granted origin, refuses a guest-supplied same-name header, and never exposes the secret; missing
+  required, invalid or overlapping bindings fail closed. `usage: "launch"`/`"tool"` remain
+  unsupported.
+- Supported guest contributions: game/status, doctor probes, content-sort, share, netplay,
+  server-browser (including join), launch extensions, plugin attachments, vocabulary and fixed
+  plugin exports. Unsupported families remain `accountProvider`, `storeIntegration` and
+  `daemonHandler`. Large share payloads over the 64 KiB worker envelope fail closed, and host share
+  apply that needs process consent (for example Workshop downloads) has a dispatch-consent gap.
+- Module-defined contract extension points use `DefineExtensionPoint(ExtensionPointContractDeclaration,
+  policy)` + `Contribute(..., ExtensionContractContribution, ...)` and `IExtensionContractRuntime`;
+  there is no fixed point/operation allowlist and payloads are bounded opaque strict JSON (no
+  ContractGen v2 schema validation yet). Legacy CLR generic extension points
+  (`DefineExtensionPoint<T>`/`Contribute<T>`) are in-process only and guest registration rejects them
+  with `guest.legacy-extension-point`.
+- Persistent setup roots for RimWorld/Terraria require explicit settings (`RL_RIMWORLD_DIR`,
+  `RL_RIMWORLD_CONFIG`, `RL_TERRARIA_DATA`, `RELIB_STEAM_ROOT`/`RL_STEAM_ROOT`) because a guest
+  cannot use ambient home paths.
 
 ## 5. Ecosystem: plan and launch
 
@@ -449,6 +535,14 @@ a scripted `IProcessQuery`/`TestAccounts`, and asserts the acceptance journey: i
 applied files, launch description, status projection, one typed refusal. Use `ModuleTestHost`, not
 a hand-built host, unless the test is about the host itself.
 
+Every game module — official and third-party — must pass guest-runtime registration and acceptance
+with the same code; an in-process host test is not guest acceptance. Official grants-bearing games
+must pass both guest and in-process placements in CI. Guest placement is Linux x86-64 only; on
+platforms without a guest runtime, official add-ons resolve in-process under `official-guest` while
+publisher/third-party modules require a valid unsandboxed grant. Official packages without grants
+are transitional in-process only (not `force-guest` eligible); new/migrated official games must
+ship signed grants and pass guest acceptance.
+
 Read `rook-testing-verification` before claiming behavior.
 
 ## 10. Package and registry
@@ -468,6 +562,8 @@ packaging fails.
 
 Third-party: `rl module pack` is the same packer without the game-repository wrapper. Follow
 `rook-packaging-registry`; the registry source entry must still match the archive id/version.
+Every new or migrated official game ships signed grants and has guest acceptance evidence; CI
+exercises both placements for grants-bearing official games.
 
 ## 11. Definition of done
 
@@ -478,6 +574,10 @@ Third-party: `rl module pack` is the same packer without the game-repository wra
 - [ ] A crash or cancel leaves a recoverable state, or the module documents that it owns none.
 - [ ] Removing the module removes its commands and ecosystem and leaves `rl status` usable.
 - [ ] The manifest is schema 5 with a catalog matching `AddGame`, and the package verifies.
+- [ ] The package carries signed `sandbox.grants.json`; the same code passes guest-runtime
+      acceptance (transitional exception only for existing official packages without grants, never
+      for new/migrated official games or publisher/third-party registry modules).
+- [ ] For an official grants-bearing game, both guest and in-process placements were proved in CI.
 - [ ] Missing shared seams are recorded in `ROOK-FRICTION.md`, not hidden in a per-game copy.
 - [ ] The full gate for the owning repository passes after the last edit.
 
@@ -489,6 +589,9 @@ Third-party: `rl module pack` is the same packer without the game-repository wra
 - A command list registered by hand in a second place; the declaration is the route.
 - `Process.Start` in a command instead of an approved launch.
 - A manifest catalog that does not match `AddGame`.
+- Treating `sandbox.grants.json` or manifest `execution` as a placement selector, or assuming
+  official status permits a second API model or direct privileged effects.
+- Claiming guest isolation on a platform without a guest runtime or calling an in-process module sandboxed.
 - Tests that only assert "does not throw".
 
 ## References
