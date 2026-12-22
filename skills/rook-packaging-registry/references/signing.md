@@ -91,17 +91,16 @@ data-only before committing; no package code executes during the mutation. The p
 binds every listed file, including `sandbox.grants.json` when present. `sandbox.grants.json` is a
 signed capability declaration for guest execution, not a module-selected mode; host consent,
 admission and placement decide use. The next launcher startup places an admitted module by host
-policy (`modules.placement` / `RL_MODULE_PLACEMENT`): publisher/third-party registry modules are
-guest-only by default, with an explicit per-module unsandboxed grant (CLI/API/backend/desktop UI) as the sole exception outside `force-guest`, which ignores every grant and fails closed.
-Official modules follow `official-guest` (default: official with grants -> guest, official without
-grants -> in-process; a valid unsandboxed grant overrides guest placement for that exact identity),
-`official-in-process` (official trusted fast path even with grants; a valid unsandboxed grant also
-authorizes an eligible publisher/third-party registry module) or `force-guest` (all official and
-publisher-registry modules guest; missing grants refused with no in-process fallback; grants
-ignored). Protected release members stay in-process and are not grant-eligible; guest placement is
-Linux x86-64 only. On platforms without a guest runtime, official add-ons resolve in-process under
-`official-guest` while publisher/third-party modules require a valid unsandboxed grant or refuse
-with `module.placement.guest-unavailable`. Official packages are
+policy (`modules.placement` / `RL_MODULE_PLACEMENT`), using one ladder for official and third-party
+modules: `official-guest` (default: granted modules -> guest when available; ungranted and
+guest-unavailable -> in-process), `official-in-process` (official add-ons trusted fast path;
+third-party modules keep the grant/no-grant ladder), `in-process` (compatibility escape hatch:
+guest sandbox disabled for every admitted module) or `force-guest` (signed grants and guest
+runtime required, no in-process fallback). Ungranted third-party packages run in-process with the
+full API; signed grants opt them into guest placement and acceptance. An explicit per-module
+unsandboxed grant (CLI/API/backend/desktop UI) overrides guest placement for a granted package
+outside `in-process`/`force-guest`. Protected release members stay in-process and are not
+grant-eligible; guest placement is Linux x86-64 only. Official packages are
 accepted with or without grants; official packages without grants are transitional in-process only
 (not `force-guest` eligible); new/migrated official games ship signed grants and pass guest
 acceptance. Signing is admission control, not a sandbox: an unsandboxed in-process module has full

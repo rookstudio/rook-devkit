@@ -187,21 +187,19 @@ RL_MODULE_TRUST_KEY=$PWD/publisher-public.pem \
 rl module install ./acme-0.1.0.tar.gz --replace
 ```
 
-Every game module — official and third-party — uses one authoring and integration model and must
-pass guest-runtime registration and acceptance; official status changes admission, trust and
-placement only, never the module API surface. A user who installs a module must know its trust
-anchor and placement. Publisher/third-party registry modules are guest-only by default and require
-accepted guest placement; an explicit per-module unsandboxed grant (CLI/API/backend/desktop UI) is the sole exception outside `force-guest`, which ignores every grant and fails closed.
-Official modules follow host placement policy (`modules.placement` / `RL_MODULE_PLACEMENT`):
-`official-guest` (default: official with grants -> guest, official without grants -> in-process; a
-valid unsandboxed grant overrides guest placement for that exact identity),
-`official-in-process` (official trusted fast path even with grants; a valid unsandboxed grant also
-authorizes an eligible publisher/third-party registry module) or `force-guest` (all official and
-publisher-registry modules guest; missing grants refused with no in-process fallback; grants
-ignored). Protected release members stay in-process and are not grant-eligible; guest placement is
-Linux x86-64 only. On platforms without a guest runtime, official add-ons resolve in-process under
-`official-guest` while publisher/third-party modules require a valid unsandboxed grant or refuse
-with `module.placement.guest-unavailable`. `sandbox.grants.json` is a signed capability
+Every game module — official and third-party — uses one authoring and `IModuleConfiguration` API;
+official status changes admission, trust and placement only, never the module API surface. A user
+who installs a module must know its trust anchor and placement. Official and third-party registry
+modules follow the same grant/no-grant ladder: ungranted third-party packages run in-process with
+the full API, and signed `sandbox.grants.json` opts them into guest placement and acceptance.
+Host placement policy (`modules.placement` / `RL_MODULE_PLACEMENT`) selects `official-guest`
+(default: granted modules -> guest when available; ungranted and guest-unavailable -> in-process;
+an unsandboxed grant overrides guest placement for that exact identity), `official-in-process`
+(official add-ons trusted fast path; third-party modules keep the grant/no-grant ladder),
+`in-process` (compatibility escape hatch: guest sandbox disabled for every admitted module) or
+`force-guest` (signed grants and guest runtime required, no in-process fallback). Protected release
+members stay in-process and are not grant-eligible; guest placement is Linux x86-64 only, and
+guest dispatch failures never fall back in-process. `sandbox.grants.json` is a signed capability
 declaration for guest execution, not a module-selected mode or authority grant; official packages
 are accepted with or without it. The unsandboxed grant is dangerous (full launcher-user rights;
 signature is admission control, not a sandbox), bound to exact module identity/profile, requires

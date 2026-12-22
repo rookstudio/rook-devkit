@@ -27,11 +27,11 @@ Before packaging:
       `AddGame` exactly.
 - [ ] `schemaVersion` is `5` and `packageFormat` is `2`; schema 1-4 and other package formats are
       refused. `execution` accepts only `in-process`; it is a declaration, not a placement selector.
-- [ ] Game packages carry `sandbox.grants.json`, a signed capability declaration for guest
-      execution (not a module-selected mode or authority grant; official packages are accepted with
-      or without it). Publisher/third-party registry modules are guest-only by default, with an
-      explicit per-module unsandboxed grant (backend/CLI/API/desktop UI) as the dangerous
-      exception outside `force-guest`; otherwise they require accepted guest placement.
+- [ ] Guest placement is opt-in: a third-party package without `sandbox.grants.json` runs
+      in-process with the full API by default. When shipping `sandbox.grants.json`, it is a signed
+      capability declaration for guest execution (not a module-selected mode or authority grant);
+      official packages are accepted with or without it, and the host placement ladder applies
+      equally to official and third-party modules.
 - [ ] Any `credentials[]` grant with `usage: "http"` names a `header` and a secret-looking host
       `setting` declared in manifest `settings` (optional printable-ASCII `prefix`), never a literal
       secret; `usage: "launch"`/`"tool"` credential grants are not marked required. Guest account
@@ -133,24 +133,25 @@ RL_MODULE_TRUST_MODE=pinned RL_MODULE_TRUST_KEY=$PWD/publisher-public.pem \
 
 `verify` is non-executing and never loads the assembly. `install`/`update` also stage and inspect
 packages data-only; no package code executes during the mutation. The next launcher startup places
-the admitted module by host policy (`modules.placement` / `RL_MODULE_PLACEMENT`):
-publisher/third-party registry modules are guest-only by default (missing grants are refused with
-no in-process fallback), with an explicit per-module unsandboxed grant
-(`rl module unsandboxed plan|grant|revoke`, typed API and desktop UI) as the sole exception
-outside `force-guest`, which ignores every grant and fails closed. Official modules follow
-`official-guest` (default: official with grants -> guest, without grants -> in-process; a valid
-unsandboxed grant overrides guest placement for that exact identity), `official-in-process`
-(official trusted fast path even with grants; a valid unsandboxed grant also authorizes an eligible
-publisher/third-party registry module) or `force-guest` (all official and publisher-registry
-modules guest; missing grants refused with no in-process fallback; grants ignored). Protected
-release members stay in-process and are not grant-eligible; guest placement is Linux x86-64 only.
-On platforms without a guest runtime, official add-ons resolve in-process under `official-guest`
-while publisher/third-party modules require a valid unsandboxed grant or refuse with
-`module.placement.guest-unavailable`. Official packages are accepted with or without
-grants; official packages without grants are transitional in-process only (not `force-guest`
-eligible); new/migrated official games must ship signed grants and pass guest acceptance, and CI
-covers both placements. The unsandboxed grant is dangerous (full launcher-user rights; signature is
-admission control, not a sandbox), profile-scoped and bound to exact module identity; desktop UI implements reviewed plan, grant and revoke flows.
+the admitted module by host policy (`modules.placement` / `RL_MODULE_PLACEMENT`), which applies one
+ladder to official and third-party modules: `official-guest` (default: granted modules -> guest
+when available; ungranted and guest-unavailable -> in-process), `official-in-process` (official
+add-ons trusted fast path; third-party modules keep the grant/no-grant ladder), `in-process`
+(compatibility escape hatch: guest sandbox disabled for every admitted module) or `force-guest`
+(emergency/strict: signed grants and guest runtime required with no in-process fallback). A
+third-party package without `sandbox.grants.json` runs in-process with the full API; signed grants
+opt it into guest placement and acceptance. The explicit per-module unsandboxed grant
+(`rl module unsandboxed plan|grant|revoke`, typed API and desktop UI) overrides guest placement for
+a granted package outside `in-process`/`force-guest`. Protected release members stay in-process and
+are not grant-eligible; guest placement is Linux x86-64 only.
+On platforms without a guest runtime, granted and ungranted modules resolve in-process under the
+non-strict policies, while `force-guest` refuses grants-bearing modules with no in-process
+fallback. Official packages are accepted with or without grants; official packages without grants
+are transitional in-process only (not `force-guest` eligible); new/migrated official games must
+ship signed grants and pass guest acceptance, and CI covers both placements. The unsandboxed grant
+is dangerous (full launcher-user rights; signature is admission control, not a sandbox),
+profile-scoped and bound to exact module identity; desktop UI implements reviewed plan, grant and
+revoke flows.
 
 ## 4. Local install and update
 
@@ -275,8 +276,9 @@ a technical limit of the registry format.
 - [ ] A clean `RL_MODULES` root installs the package and `rl module list --health` is healthy.
 - [ ] The game/extension appears in `rl status`/`rl module show` and its commands route.
 - [ ] The archive contains no host-owned DLL, PDB, XML or private key.
-- [ ] Game packages (official and publisher/third-party) ship signed `sandbox.grants.json`;
-      publisher/third-party and new/migrated official games have guest acceptance evidence.
+- [ ] Third-party packages without `sandbox.grants.json` were exercised in-process with the full
+      API. New/migrated official games and third-party packages that ship grants have guest
+      acceptance evidence.
 - [ ] Official grants-bearing games were proved in both guest and in-process placements in CI;
       official packages without grants are transitional in-process only and not `force-guest`
       eligible.

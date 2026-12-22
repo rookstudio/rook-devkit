@@ -106,14 +106,18 @@ For each checked item, name the implementation type and the refusal codes.
 
 Sandbox grants and placement:
 
-- `sandbox.grants.json` nouns/limits: ... (signed capability declaration for guest execution, not a
-  module-selected mode or authority grant; official packages are accepted with or without it)
-- Host placement policy (`modules.placement` / `RL_MODULE_PLACEMENT`) is not a module choice: official
-  modules follow `official-guest` (default), `official-in-process` or `force-guest`;
-  publisher/third-party registry modules are guest-only by default, with an explicit per-module
-  unsandboxed grant (backend/CLI/API/desktop UI) as the dangerous exception outside
-  `force-guest` (full launcher-user rights; exact identity binding; reviewed plan hash +
-  confirmation; no automatic fallback; ignored by `force-guest`). New/migrated official games ship
+- `sandbox.grants.json` nouns/limits: ... (optional; signed capability declaration for guest
+  execution, not a module-selected mode or authority grant; packages without it run in-process with
+  the full API by default)
+- Host placement policy (`modules.placement` / `RL_MODULE_PLACEMENT`) is not a module choice:
+  official and third-party modules follow the same grant/no-grant ladder — `official-guest`
+  (default: granted modules -> guest when available; ungranted and guest-unavailable -> in-process),
+  `official-in-process`, `in-process` (compatibility escape hatch disabling the guest sandbox for
+  every admitted module) or `force-guest` (signed grants and guest runtime required, no in-process
+  fallback). Signed grants opt a package into guest acceptance; an explicit per-module unsandboxed
+  grant (backend/CLI/API/desktop UI) overrides guest placement for a granted package outside
+  `in-process`/`force-guest` (full launcher-user rights; exact identity binding; reviewed plan hash
+  + confirmation; no automatic fallback; ignored by `force-guest`). New/migrated official games ship
   signed grants and pass guest acceptance; CI covers both placements.
 - Guest seams used: launch `Arguments` / `IExternalHandoff` declared launchables / `ISelectedFileAccess`
   stage+export (output `ParamEffect.Write`/`Delete`; CLI paths fully qualified) / `IImportStaging` /

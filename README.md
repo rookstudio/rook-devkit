@@ -21,23 +21,24 @@ startup modules. The base launcher is deliberately game-free. A module that re-i
 launch, accounts, content storage or UI defeats the design; the skills here teach an agent to use
 the shared seams instead.
 
-Every game module — official and third-party — uses one authoring and integration model, and the
-same code must pass guest-runtime acceptance. Official status changes admission, trust and
-placement only, never the module API surface. `sandbox.grants.json` is a signed capability
-declaration for guest execution, not a module-selected mode; host consent, admission and placement
-decide use. Host placement policy `modules.placement` (`RL_MODULE_PLACEMENT`) selects
-`official-guest` (default: official with grants -> guest, without grants -> in-process),
-`official-in-process` (official trusted fast path even with grants) or `force-guest` (all official
-and publisher registry modules guest; missing grants refused with no in-process fallback).
-Publisher/third-party registry modules are guest-only by default; an explicit per-module
-unsandboxed grant (backend/CLI/API/desktop UI) is the sole exception outside `force-guest`,
-which ignores every grant and fails closed. Protected release members stay in-process and are not
-grant-eligible; guest placement is qualified on Linux x86-64 only. On platforms without a guest
-runtime, official add-ons resolve in-process under `official-guest`, publisher/third-party modules
-require a valid unsandboxed grant or refuse with `module.placement.guest-unavailable`, and
-`force-guest` refuses grants-bearing modules with no in-process fallback.
-Official packages are accepted with or without grants; official packages without grants are accepted
-transitionally in-process only and are not `force-guest` eligible; new or migrated official games
+Every game module — official and third-party — uses one authoring and integration model and the
+same `IModuleConfiguration` API. Official status changes admission, trust and placement only,
+never the API surface. Third-party modules without `sandbox.grants.json` run in-process with the
+full API by default; signed grants opt them into guest placement and acceptance.
+`sandbox.grants.json` is a signed capability declaration for guest execution, not a
+module-selected mode; host consent, admission and placement decide use. Host placement policy
+`modules.placement` (`RL_MODULE_PLACEMENT`) selects `official-guest` (default: granted modules ->
+guest when available; ungranted and guest-unavailable -> in-process), `official-in-process`
+(official add-ons trusted fast path even with grants; third-party modules keep the grant/no-grant
+ladder), `in-process` (compatibility escape hatch: guest sandbox disabled for every admitted
+module) or `force-guest` (all official and third-party modules must carry signed grants and run
+guest; missing grants, missing guest runtime and unsandboxed grants are refused with no in-process
+fallback). Protected release members stay in-process and are not grant-eligible; guest placement
+is qualified on Linux x86-64 only. An explicit per-module unsandboxed grant
+(backend/CLI/API/desktop UI) overrides guest placement for a granted package outside
+`in-process`/`force-guest`. Official and third-party packages are accepted with or without grants;
+official packages without grants are accepted transitionally in-process only and are not
+`force-guest` eligible; new or migrated official games
 must ship signed grants and pass guest acceptance, and CI covers both placements. Sunrise, SS14, the
 HoYo family (Genshin, Honkai, HSR, ZZZ), RimWorld, Terraria, Minecraft, Hytale and DRG are
 guest-migrated. Hytale's `accounts.hytale` and SS14's `accounts.ss14` account providers are

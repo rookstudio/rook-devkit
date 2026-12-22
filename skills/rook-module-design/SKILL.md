@@ -154,33 +154,37 @@ not implement `IContentGame`. A store-owned game does not fake `ManagesInstall` 
   declared in manifest `settings`; the host injects it per request/redirect hop, never exposes it,
   and refuses a guest-supplied same-name header. `usage: launch`/`tool` credentials remain
   unsupported.
-- **Sandbox grants and placement.** Every game module — official and third-party — uses one
-  authoring and integration model and must pass guest-runtime registration and acceptance; official
-  status changes admission, trust and placement only, never the API surface. Declare
-  `sandbox.grants.json` beside `module.json`; `tools/rook schema --grants` prints the v1 schema and
-  `tools/rook grants <dir>` inspects the declaration. Use nouns only: `state`, `cache`, `roots`,
-  `origins`, `credentials`, `launchables`, `endpoints`, `exports`. No wildcards; `credentials` may
-  reference only origins declared in the same file. The declaration is a signed capability
-  declaration for guest execution, not a module-selected mode; the host resolves actual
-  paths/targets, asks consent, and host consent, admission and placement decide use. Host policy
-  `modules.placement` (`RL_MODULE_PLACEMENT`) selects `official-guest` (default: official with
-  grants -> guest, without -> in-process), `official-in-process` (official trusted fast path even
-  with grants) or `force-guest` (all official and publisher-registry modules guest; missing grants
-  refused with no in-process fallback; unsandboxed grants ignored). Publisher/third-party registry
-  modules are guest-only by default; the sole exception is an explicit per-module unsandboxed grant
-  (`rl module unsandboxed plan|grant|revoke`, typed API and desktop UI) outside `force-guest`,
-  requiring a reviewed plan hash + explicit confirmation (API `ConsentGrant` with `Write` +
-  `Execute`), bound to exact module identity/profile, invalidated by any update/identity change,
-  fail-closed on malformed store and no guest-failure fallback. It is dangerous: an in-process
-  module has full launcher-user rights and a signature is admission control, not a sandbox;
-  `force-guest` ignores every grant and fails closed. Protected release members stay in-process and
-  are not grant-eligible; guest placement is Linux x86-64 only. On platforms without a guest
-  runtime, official add-ons resolve in-process under `official-guest`, publisher/third-party modules
-  require a valid unsandboxed grant or refuse with `module.placement.guest-unavailable`, and
-  `force-guest` refuses grants-bearing modules with no in-process fallback. Official packages are accepted with or without grants; official
-  packages without grants are transitional in-process only (not `force-guest` eligible);
-  new/migrated official games must ship signed grants and pass guest acceptance, and CI covers both
-  placements. Guest contribution support: game/status, doctor probes, content-sort, share, netplay,
+- **Sandbox grants and placement.** Every game module — official and third-party — uses the same
+  authoring and `IModuleConfiguration` API; guest placement and acceptance are opt-in through
+  signed `sandbox.grants.json`. Official status changes admission, trust and placement only,
+  never the API surface. Ungranted third-party packages run in-process by default. Declare
+  `sandbox.grants.json` beside `module.json` when opting into guest placement;
+  `tools/rook schema --grants` prints the v1 schema and `tools/rook grants <dir>` inspects the
+  declaration. Use nouns only: `state`, `cache`, `roots`, `origins`, `credentials`, `launchables`,
+  `endpoints`, `exports`. No wildcards; `credentials` may reference only origins declared in the
+  same file. The declaration is a signed capability declaration for guest execution, not a
+  module-selected mode and not an authority grant; the host resolves actual paths/targets, asks
+  consent, and host consent, admission and placement decide use. A new module ships without grants
+  and runs in-process with the full `IModuleConfiguration` API by default. Host policy
+  `modules.placement` (`RL_MODULE_PLACEMENT`) selects `official-guest` (default: granted modules ->
+  guest when available; ungranted and guest-unavailable -> in-process), `official-in-process`
+  (official add-ons trusted fast path; third-party modules keep the grant/no-grant ladder),
+  `in-process` (compatibility escape hatch disabling the guest sandbox for every admitted module)
+  or `force-guest` (signed grants and guest runtime required, no in-process fallback). Account
+  providers, store integrations and daemon handlers are in-process only. An explicit per-module
+  unsandboxed grant (`rl module unsandboxed plan|grant|revoke`, typed API and desktop UI) overrides
+  guest placement for a granted package outside `in-process`/`force-guest`, requiring a reviewed
+  plan hash + explicit confirmation (API `ConsentGrant` with `Write` + `Execute`), bound to exact
+  module identity/profile, invalidated by any update/identity change, fail-closed on malformed
+  store and no guest-failure fallback. It is dangerous: an in-process module has full launcher-user
+  rights and a signature is admission control, not a sandbox; `force-guest` ignores every grant
+  and fails closed. Protected release members stay in-process and are not grant-eligible; guest
+  placement is Linux x86-64 only. On platforms without a guest runtime, granted and ungranted
+  modules resolve in-process under the non-strict policies while `force-guest` refuses with no
+  in-process fallback. Official packages are accepted with or without grants; official packages
+  without grants are transitional in-process only (not `force-guest` eligible); new/migrated
+  official games must ship signed grants and pass guest acceptance, and CI covers both placements.
+  Guest contribution support: game/status, doctor probes, content-sort, share, netplay,
   server-browser (including join), launch extensions, plugin attachments, vocabulary and fixed
   plugin exports; unsupported are `accountProvider`, `storeIntegration` and `daemonHandler`.
   Large share payloads and documents use host-owned chunked blob staging under the unchanged 48 KiB

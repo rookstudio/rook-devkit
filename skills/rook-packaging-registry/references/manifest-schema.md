@@ -51,22 +51,20 @@ SHA-256.
 6. capabilities grammar.
 7. On load: PE `Re.Module.Contracts` major 5, assembly stamp 5, digest/signature/revocation.
 8. Placement is host policy (`modules.placement` / `RL_MODULE_PLACEMENT`), not a manifest choice:
-   `official-guest` (default: official with grants -> guest, official without grants ->
-   in-process; an explicit per-module unsandboxed grant overrides guest placement for that exact
-   identity), `official-in-process` (official trusted fast path even with grants; a valid
-   unsandboxed grant also authorizes an eligible publisher/third-party registry module) or
-   `force-guest` (all official and publisher-registry modules guest; packages without grants are
-   refused with no in-process fallback; unsandboxed grants ignored). Publisher/third-party registry
-   modules are guest-only by default, with the explicit per-module unsandboxed grant as the sole
-   exception outside `force-guest`. Protected release members stay in-process and are not
-   grant-eligible. Guest placement is qualified on Linux x86-64 only. On platforms without a guest
-   runtime, `official-guest` resolves admitted official add-ons in-process while publisher/
-   third-party modules require a valid unsandboxed grant or refuse with
-   `module.placement.guest-unavailable`; `force-guest` refuses grants-bearing modules with no
-   in-process fallback. The unsandboxed opt-in is dangerous
-   (full launcher-user rights; signature is admission control, not a sandbox), requires reviewed
-   plan hash + explicit confirmation, is bound to exact module identity/profile, leaves an audited
-   revocation tombstone and has no automatic fallback; desktop UI implements reviewed plan, grant and revoke flows.
+   `official-guest` (default: granted modules -> guest when available; ungranted and guest-unavailable
+   -> in-process; an explicit per-module unsandboxed grant overrides guest placement for that exact
+   identity), `official-in-process` (official add-ons trusted fast path; third-party modules keep
+   the grant/no-grant ladder), `in-process` (compatibility escape hatch: guest sandbox disabled
+   for every admitted module) or `force-guest` (signed grants and guest runtime required, no
+   in-process fallback). Ungranted third-party registry modules run in-process with the full
+   `IModuleConfiguration` API; signed grants opt them into guest placement and acceptance.
+   Protected release members stay in-process and are not grant-eligible. Guest placement is
+   qualified on Linux x86-64 only. On platforms without a guest runtime, granted and ungranted
+   modules resolve in-process under the non-strict policies while `force-guest` refuses with no
+   in-process fallback. The unsandboxed opt-in is dangerous (full launcher-user rights; signature is
+   admission control, not a sandbox), requires reviewed plan hash + explicit confirmation, is bound
+   to exact module identity/profile, leaves an audited revocation tombstone and has no automatic
+   fallback; desktop UI implements reviewed plan, grant and revoke flows.
 
 `sandbox.grants.json` is a separate signed capability declaration for guest execution, not a
 manifest field and not a module-selected mode; host consent, admission and placement decide use.

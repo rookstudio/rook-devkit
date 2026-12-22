@@ -52,19 +52,21 @@ minutes, the first package is an hour, and a platform change is a deliberate dec
 A community module can be built, signed, self-hosted and installed today:
 
 1. Create and check with the current launcher.
-2. Sign with the publisher's own P-256 key (signature version 6 canonical descriptor) through `rl module pack`, carrying a signed `sandbox.grants.json` capability declaration for guest execution.
+2. Sign with the publisher's own P-256 key (signature version 6 canonical descriptor) through `rl module pack`. A new module starts in-process without grants; add a signed `sandbox.grants.json` capability declaration when you want guest placement.
 3. Host a child registry and packages over HTTPS.
 4. Publish a root index (or point users at the child) and tell users the trust anchor.
 5. Optionally publish a signed revocation document.
 
 The official index and registry keys remain Rook's; there is no public submission path yet. A
 community module is not second-class technically: every game module — official and third-party —
-uses one authoring and integration model, and the same code must pass guest-runtime acceptance.
-Official status changes admission, trust and placement only, never the module API surface.
-Publisher/third-party registry modules are guest-only by default; an explicit per-module
-unsandboxed grant (CLI/API/backend/desktop UI) is the sole exception outside `force-guest`,
-which ignores every grant and fails closed. Guest placement is Linux x86-64 only and fails closed
-elsewhere. It is still not an official compatibility promise; say that plainly and do not imply a
+uses the same authoring and `IModuleConfiguration` API, and ungranted third-party packages run
+in-process by default with full API access. Official status changes admission, trust and placement
+only, never the module API surface. Signed `sandbox.grants.json` opts a package into guest
+placement and acceptance; `modules.placement=in-process` disables the guest sandbox for every
+admitted module, and `force-guest` requires signed grants and the guest runtime with no in-process
+fallback. An explicit per-module unsandboxed grant (CLI/API/backend/desktop UI) overrides guest
+placement for a granted package outside `in-process`/`force-guest`. Guest placement is Linux
+x86-64 only. It is still not an official compatibility promise; say that plainly and do not imply a
 support level the project does not offer. Placement policy is in
 [`COMPATIBILITY.md`](COMPATIBILITY.md).
 

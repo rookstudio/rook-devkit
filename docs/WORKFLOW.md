@@ -89,27 +89,28 @@ Order:
    vocabulary and fixed plugin exports; `accountProvider`, `storeIntegration` and `daemonHandler`
    remain unsupported guest families.
 7. Doctor probes and daemon operations for background work.
-8. Sandbox grants and guest acceptance: every game module — official and third-party — uses one
-   authoring and integration model and must pass guest-runtime registration and acceptance.
-   Declare `sandbox.grants.json` beside `module.json` with nouns only (`state`, `cache`, `roots`,
-   `origins`, `credentials`, `launchables`, `endpoints`, `exports`), no wildcards, and credentials
-   that reference only origins declared in the same file. Run `tools/rook grants <dir>`. The
-   declaration is a signed capability declaration for guest execution, not a module-selected mode;
-   the host resolves actual paths/targets and asks consent, and host consent, admission and
-   placement decide use. Placement is host policy via `modules.placement`
-   (`RL_MODULE_PLACEMENT`): `official-guest` (default: official with grants -> guest, without ->
-   in-process), `official-in-process` (official trusted fast path even with grants) or
-   `force-guest` (all official and publisher-registry modules guest; missing grants refused with no
-   in-process fallback; unsandboxed grants are ignored). Publisher/third-party registry modules are
-   guest-only by default, with an explicit per-module unsandboxed grant (`rl module unsandboxed
-   plan|grant|revoke`, typed API and desktop UI) as the sole exception outside `force-guest`;
-   protected release members stay in-process and are not grant-eligible; guest placement is Linux
-   x86-64 only. On platforms without a guest runtime, official add-ons resolve in-process under
-   `official-guest` while publisher/third-party modules require a valid unsandboxed grant or refuse
-   with `module.placement.guest-unavailable`. Official packages are accepted
-   with or without grants; official packages without grants are transitional in-process only and
-   not `force-guest` eligible. New or migrated official games must ship signed grants and pass
-   guest acceptance. Use the generic guest seams (`IExternalHandoff`, `ISelectedFileAccess`, launch
+8. Sandbox grants and guest acceptance are **opt-in** for third-party modules: every game module
+   uses the same authoring and `IModuleConfiguration` API, and without `sandbox.grants.json` a
+   new third-party module runs in-process with the full API. Add `sandbox.grants.json` beside
+   `module.json` with nouns only (`state`, `cache`, `roots`, `origins`, `credentials`,
+   `launchables`, `endpoints`, `exports`), no wildcards, and credentials that reference only
+   origins declared in the same file when you want guest placement. Run `tools/rook grants
+   <dir>`. The declaration is a signed capability declaration for guest execution, not a
+   module-selected mode; the host resolves actual paths/targets and asks consent. Placement is
+   host policy via `modules.placement` (`RL_MODULE_PLACEMENT`): `official-guest` (default:
+   granted modules -> guest when available; ungranted and guest-unavailable -> in-process),
+   `official-in-process` (official trusted fast path; third-party modules keep the grant/no-grant
+   ladder), `in-process` (compatibility escape hatch: guest sandbox disabled for every admitted
+   module) or `force-guest` (all official and third-party modules must carry signed grants and run
+   guest; missing grants, missing guest runtime and unsandboxed grants are refused with no
+   in-process fallback). The explicit per-module unsandboxed grant (`rl module unsandboxed
+   plan|grant|revoke`, typed API and desktop UI) overrides guest placement for a granted package
+   outside `in-process`/`force-guest`; protected release members stay in-process and are not
+   grant-eligible. Guest placement is Linux x86-64 only. Official and third-party packages are
+   accepted with or without grants; official packages without grants are transitional in-process
+   only and not `force-guest` eligible. New or migrated official games must ship signed grants and
+   pass guest acceptance. Use the generic guest seams (`IExternalHandoff`, `ISelectedFileAccess`,
+   launch
    `Arguments`, `IAccountLaunchWorkflow` with manifest-declared account capabilities, `usage: http`
    credential grants with secret-looking declared host settings, supported contributions, contract
    extension points, including ContractGen v2 `extensionPoints` declarations with generated typed

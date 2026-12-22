@@ -41,12 +41,16 @@ Use before merging or publishing. Answer with a path, a test or a command.
 - [ ] Secrets never appear in facts, argv, environment literals, logs, JSON or journal.
 - [ ] Account use goes through the capability broker, not a provider reference.
 - [ ] A failed mutation leaves a recoverable state and names the recovery.
-- [ ] Game packages carry signed `sandbox.grants.json`, a least-privilege capability declaration
-      for guest execution, not a placement selector or authority grant; official packages are
-      accepted with or without it. Publisher/third-party registry modules are guest-only by default;
-      an explicit per-module unsandboxed grant (backend/CLI/API/desktop UI) is the
-      dangerous exception outside `force-guest`, with full launcher-user rights, exact identity
-      binding, reviewed plan hash + confirmation, no fallback and no revocation bypass.
+- [ ] Third-party packages without `sandbox.grants.json` work in-process with the full
+      `IModuleConfiguration` API; packages that ship grants declare least privilege for guest
+      execution, not a placement selector or authority grant. Official and third-party modules
+      follow the same host placement ladder (`official-guest` default, `official-in-process`,
+      `in-process` disabling the guest sandbox for every admitted module, `force-guest` strict).
+      An explicit per-module unsandboxed grant (backend/CLI/API/desktop UI) overrides guest
+      placement for a granted package outside `in-process`/`force-guest`, with full launcher-user
+      rights, exact identity binding, reviewed plan hash + confirmation, no fallback and no
+      revocation bypass. Account providers, store integrations and daemon handlers are in-process
+      only; guest-compatible modules prove guest acceptance.
 - [ ] Privileged effects stay host-owned in both placements; official status adds no second module
       model or official-only API bypass.
 - [ ] Guest code uses the generic seams (`IExternalHandoff` with declared launchables + dispatch

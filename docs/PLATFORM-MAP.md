@@ -53,21 +53,21 @@ live registries only after the whole load is admitted.
 | `Re.Module.Testing` | Project reference or package | Real `PluginHost` and CLI dispatcher over an in-memory platform. |
 | Manifest | `module.json` | Identity, kind, distribution, execution, ordering, typed `requires`, settings, capabilities, platforms, catalog and signature fields. Schema 5 is exact and current; package format 2 and signature version 6 are exact. |
 
-Every game module — official and third-party — uses one authoring and integration model:
-declarative commands and descriptors plus typed host-owned capabilities and operations. The same
-code must pass guest-runtime registration and acceptance; official status changes admission, trust
-and placement only, never the module API surface. `sandbox.grants.json` is a signed capability
-declaration for guest execution, not a module-selected mode; host consent, admission and placement
-decide use. `modules.placement` (`RL_MODULE_PLACEMENT`) selects `official-guest` (default: official
-with grants -> guest, official without grants -> in-process), `official-in-process` (official
-trusted fast path even with grants) or `force-guest` (all official and publisher-registry modules
-guest; missing grants refused with no in-process fallback). Publisher/third-party registry modules
-are guest-only by default, with an explicit per-module unsandboxed grant
-(CLI/API/backend/desktop UI) as the sole exception outside `force-guest`, which ignores every grant and fails closed.
+Every game module — official and third-party — uses one authoring and integration model and the
+same `IModuleConfiguration` API. Official status changes admission, trust and placement only,
+never the module API surface. Third-party modules without `sandbox.grants.json` run in-process
+with the full API by default; signed grants opt them into guest placement and acceptance.
+`sandbox.grants.json` is a signed capability declaration for guest execution, not a
+module-selected mode; host consent, admission and placement decide use. `modules.placement`
+(`RL_MODULE_PLACEMENT`) selects `official-guest` (default: granted modules -> guest when
+available; ungranted and guest-unavailable -> in-process), `official-in-process` (official
+add-ons trusted fast path; third-party modules keep the grant/no-grant ladder), `in-process`
+(compatibility escape hatch: guest sandbox disabled for every admitted module) or `force-guest`
+(emergency/strict: signed grants and guest runtime required with no in-process fallback).
 Protected release members stay in-process and are not grant-eligible; guest placement is Linux
-x86-64 only. On platforms without a guest runtime, `official-guest` resolves admitted official
-add-ons in-process while publisher/third-party modules require a valid unsandboxed grant or refuse
-with `module.placement.guest-unavailable`. Official packages are accepted with or without grants;
+x86-64 only. An explicit per-module unsandboxed grant (CLI/API/backend/desktop UI) overrides guest
+placement for a granted package outside `in-process`/`force-guest`. Official and third-party
+packages are accepted with or without grants;
 official packages without grants are transitional in-process only (not `force-guest` eligible);
 new/migrated official games must ship signed grants and pass guest acceptance, and CI covers both
 placements. Sunrise, SS14, the HoYo family (Genshin, Honkai, HSR, ZZZ), RimWorld, Terraria,
@@ -114,13 +114,12 @@ legacy CLR extension points are in-process only (`guest.legacy-extension-point`)
 3. Ordering uses `after` (required) and `afterOptional` (hint), normalized with typed `requires`. A
    missing required dependency skips the module and its dependents; a cycle is a diagnostic, not a
    crash.
-4. `Configure` runs during load. Protected release members and modules placed in-process (official
-   under policy or a publisher/third-party registry module with an explicit per-module unsandboxed
-   grant outside `force-guest`) run in the host process; official modules placed in the guest and
-   publisher/third-party registry modules without a grant run through the guest shim/worker. Guest
-   placement requires the Linux x86-64 runtime and controls; on platforms without a guest runtime,
-   official add-ons resolve in-process under `official-guest` while publisher/third-party modules
-   require a valid unsandboxed grant or refuse with `module.placement.guest-unavailable`. The loader stages
+4. `Configure` runs during load. Protected release members and modules placed in-process under
+   host policy (ungranted modules, granted modules on platforms without a guest runtime, official
+   add-ons under `official-in-process`, granted modules with an explicit unsandboxed grant, or
+   every module under `in-process`) run in the host process; grants-bearing modules selected for
+   guest placement run through the guest shim/worker. Guest placement requires the Linux x86-64
+   runtime and controls; `force-guest` refuses ungranted modules with no in-process fallback. The loader stages
    contributions and forks services per module; only a fully admitted module's contributions are
    absorbed.
 5. Plugins are configured, activated and added to the host. Static game statuses seed the registry;

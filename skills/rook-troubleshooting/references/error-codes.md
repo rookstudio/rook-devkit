@@ -26,10 +26,10 @@ action; a code without one is a platform or module gap.
 | Code / text | Meaning | Fix |
 |---|---|---|
 | `sandbox.unavailable` | Guest dispatch/placement on Linux requires guest controls; missing control | Use a qualified Linux x86-64 host with guest controls; guest placement fails closed, no in-process fallback |
-| `module.placement.guest-unavailable` | Platform has no guest runtime and the module cannot be placed (for example a publisher module without an unsandboxed grant, or `force-guest`) | On platforms without a guest runtime, official add-ons resolve in-process under `official-guest`; publisher modules need a reviewed per-module unsandboxed grant outside `force-guest` |
+| `module.placement.force-guest-no-grants` / `module.placement.guest-unavailable` | Strict `force-guest` refuses ungranted packages or a host without a guest runtime; unsandboxed grants are ignored | Ship signed grants and guest acceptance, or change `modules.placement` deliberately (`in-process` disables the guest sandbox for every admitted module) |
 | `sandbox.grant-consent-required` / `sandbox.grant-denied` | A grants-bearing guest lacks per-profile approval or approval was declined | Approve the declaration through the consent path; do not bypass placement |
-| placement refusal under `force-guest` | An official or publisher-registry package lacks signed `sandbox.grants.json`; unsandboxed grants are ignored and there is no in-process fallback | Ship signed grants and guest acceptance; change host policy deliberately, not per module |
-| publisher/third-party registry package refused placement | Registry modules are guest-only by default and need accepted guest placement; an explicit per-module unsandboxed grant is the sole exception outside `force-guest` | Ship a signed grants declaration and prove guest acceptance, or use the dangerous explicit `rl module unsandboxed plan|grant|revoke` path with reviewed plan hash + confirmation |
+| placement refusal under `force-guest` | An official or third-party package lacks signed `sandbox.grants.json`; unsandboxed grants are ignored and there is no in-process fallback | Ship signed grants and guest acceptance; change host policy deliberately, not per module |
+| third-party package placement | Ungranted third-party packages run in-process by default with the full API; signed grants opt them into guest placement, and `in-process` disables the guest for every admitted module | Ship signed grants and prove guest acceptance for guest placement, or keep the package ungranted for in-process execution; explicit `rl module unsandboxed plan|grant|revoke` overrides guest placement for a granted package outside `force-guest` |
 | `module.unsandboxed.confirm-required` | `rl module unsandboxed grant`/`revoke` lacked `--yes` or grant lacked `--plan-hash`; API `ConsentGrant` lacked required `Write`+`Execute` or plan match | Re-run `plan`, pass the exact `--plan-hash` and `--yes` (or matching API `ConsentGrant`) |
 | `module.unsandboxed.stale` | The supplied plan hash no longer matches module identity/policy/grant state | Re-run `rl module unsandboxed plan <id>` and re-confirm |
 | `module.unsandboxed.force-guest` | Placement policy is `force-guest`, which ignores every unsandboxed grant and fails closed | Change host policy deliberately; do not bypass guest placement |
@@ -42,10 +42,15 @@ action; a code without one is a platform or module gap.
 
 `sandbox.grants.json` is a signed capability declaration for guest execution, not a module-selected
 mode or authority grant; `modules.placement` (`RL_MODULE_PLACEMENT`) selects `official-guest`
-(default), `official-in-process` or `force-guest`. Manifest `execution: in-process` is never a
-placement bypass. Per-module unsandboxed grants are dangerous (full launcher-user rights; signature
-is admission control, not a sandbox), durable, profile-scoped, bound to exact module identity,
-invalidated by any update/identity change, and implemented in backend/CLI/API/desktop UI. Supported guest contributions: game/status, doctor probes, content-sort, share, netplay,
+(default: granted -> guest when available; ungranted and guest-unavailable -> in-process),
+`official-in-process`, `in-process` (guest sandbox disabled for every admitted module) or
+`force-guest` (signed grants and guest runtime required, no in-process fallback). Manifest
+`execution: in-process` is never a placement bypass. Ungranted third-party packages run in-process
+with the full API; signed grants opt them into guest placement. Per-module unsandboxed grants are
+dangerous (full launcher-user rights; signature is admission control, not a sandbox), durable,
+profile-scoped, bound to exact module identity, invalidated by any update/identity change, and
+implemented in backend/CLI/API/desktop UI. Supported guest contributions: game/status, doctor probes,
+content-sort, share, netplay,
 server-browser (including join), launch extensions, plugin attachments, vocabulary and fixed
 plugin exports; unsupported: `accountProvider`, `storeIntegration`, `daemonHandler`.
 

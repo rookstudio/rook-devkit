@@ -62,21 +62,24 @@ the host resolves the `RL_*`/`RELIB_*` value and injects it per request/redirect
 granted origins, never exposing it to the guest, and refuses a guest-supplied same-name header;
 missing required/invalid/overlapping bindings fail closed. `usage: "launch"`/`"tool"` credential
 grants remain unsupported (required refused, optional skipped). The host resolves actual
-paths/targets and asks consent; host consent, admission and placement decide use. Host placement policy `modules.placement`
-(`RL_MODULE_PLACEMENT`) selects `official-guest` (default: official with grants -> guest, official
-without grants -> in-process), `official-in-process` (official trusted fast path even with grants)
-or `force-guest` (all official and publisher-registry modules guest; packages without grants are
-refused with no in-process fallback; unsandboxed grants ignored). Publisher/third-party registry
-modules are guest-only by default, with an explicit per-module unsandboxed grant (backend/CLI/API/desktop UI) as the sole exception outside `force-guest`, which ignores every grant and fails
-closed; protected release members stay in-process and are not grant-eligible; guest placement is
-Linux x86-64 only. On platforms without a guest runtime, official add-ons resolve in-process under
-`official-guest` while publisher/third-party modules require a valid unsandboxed grant or refuse
-with `module.placement.guest-unavailable`. Every game module — official and third-party — uses
-one authoring and integration model and must pass guest-runtime registration and acceptance;
-official status changes admission, trust and placement only, never the module API surface. Official
-packages are accepted with or without grants; official packages without grants are accepted in
-transition in-process only (not `force-guest` eligible); new/migrated official games must ship
-signed grants and pass guest acceptance, and CI covers both placements. Generic guest seams
+paths/targets and asks consent; host consent, admission and placement decide use. Host placement
+policy `modules.placement` (`RL_MODULE_PLACEMENT`) applies one ladder to official and third-party
+modules: `official-guest` (default: granted modules -> guest when available; ungranted and
+guest-unavailable -> in-process), `official-in-process` (official add-ons trusted fast path;
+third-party modules keep the grant/no-grant ladder), `in-process` (compatibility escape hatch:
+guest sandbox disabled for every admitted module) or `force-guest` (signed grants and guest
+runtime required, no in-process fallback). Ungranted third-party registry modules run in-process
+with the full `IModuleConfiguration` API; signed grants opt them into guest placement and
+acceptance. An explicit per-module unsandboxed grant (backend/CLI/API/desktop UI) overrides guest
+placement for a granted package outside `in-process`/`force-guest`; protected release members stay
+in-process and are not grant-eligible; guest placement is Linux x86-64 only. Account providers,
+store integrations and daemon handlers are in-process only. Every game module — official and
+third-party — uses the same authoring model; guest acceptance is required only when it ships
+`sandbox.grants.json` and opts into guest placement. Official status changes admission, trust and
+placement only, never the module API surface. Official packages are accepted with or without grants;
+official packages without grants are accepted in transition in-process only (not `force-guest`
+eligible); new/migrated official games must ship signed grants and pass guest acceptance, and CI
+covers both placements. Generic guest seams
 implemented: launch `Arguments`, `IExternalHandoff` for declared store-app/external-uri launchables
 with one-shot dispatch consent, `ISelectedFileAccess` for exact selected-file stage/export (output
 needs `ParamEffect.Write`/`Delete`; CLI paths fully qualified), host-held HTTP credential header

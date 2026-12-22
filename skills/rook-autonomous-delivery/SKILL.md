@@ -95,12 +95,17 @@ Load the implementation skill named by the chosen row (`rook-game-integration`,
 6. Optional capabilities: content, saves, backup, diagnostics, captures, update, verify, versions,
    share, netplay, servers. Each refuses correctly when absent.
 7. Doctor probes and daemon handlers for work that must outlive one command.
-8. For game modules: ship signed `sandbox.grants.json` (a capability declaration for guest
-   execution, not a module-selected mode or authority grant) and prove guest-runtime registration
-   and acceptance with the same code. Official grants-bearing games must cover both guest and
-   in-process placements in CI; publisher/third-party registry modules are guest-only by default,
-   with an explicit per-module unsandboxed grant (CLI/API/backend/desktop UI) as the sole
-   exception outside `force-guest`, which ignores every grant and fails closed. Use the generic
+8. For game modules: use the same authoring and `IModuleConfiguration` API as official modules.
+   A new third-party module ships without `sandbox.grants.json` and runs in-process with the full
+   API by default. Add signed `sandbox.grants.json` (a capability declaration for guest execution,
+   not a module-selected mode or authority grant) only when you want guest placement and can prove
+   guest-runtime registration and acceptance. Official grants-bearing games must cover both guest
+   and in-process placements in CI. Placement is host policy `modules.placement`
+   (`RL_MODULE_PLACEMENT`): `official-guest` default (granted -> guest when available; ungranted
+   and guest-unavailable -> in-process), `official-in-process` (official add-ons trusted fast
+   path), `in-process` (compatibility escape hatch disabling the guest sandbox for every admitted
+   module) or `force-guest` (signed grants and guest runtime required, no in-process fallback).
+   Account providers, store integrations and daemon handlers are in-process only. Use the generic
    guest seams (`IExternalHandoff`, `ISelectedFileAccess`, launch `Arguments`, supported
    contributions, contract extension points); legacy CLR extension points are in-process only
    (`guest.legacy-extension-point`).

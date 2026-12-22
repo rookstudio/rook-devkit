@@ -69,24 +69,29 @@ RL_MODULES="$clean" rl status
 
 - `sandbox.unavailable`: guest dispatch/placement on Linux needs a qualified host with the
   helper/profile controls available; it never falls back in-process. On platforms without a guest
-  runtime, official add-ons resolve in-process under `official-guest` while publisher/third-party
-  modules require a valid unsandboxed grant or refuse with `module.placement.guest-unavailable`. Do
-  not describe an in-process module as sandboxed.
-- Placement is host policy `modules.placement` (`RL_MODULE_PLACEMENT`): `official-guest` (default:
-  official with grants -> guest, without grants -> in-process; an explicit per-module unsandboxed
-  grant overrides guest placement for that exact identity), `official-in-process` (official trusted
-  fast path even with grants; a valid unsandboxed grant also authorizes an eligible
-  publisher/third-party registry module) or `force-guest` (all official and publisher-registry
-  modules guest; missing grants refused with no in-process fallback; unsandboxed grants ignored).
-  Publisher/third-party registry modules are guest-only by default, with an explicit per-module
-  unsandboxed grant (CLI/API/backend/desktop UI) as the sole exception outside
-  `force-guest`; protected release members stay in-process and are not grant-eligible.
+  runtime, granted and ungranted modules resolve in-process under the non-strict policies while
+  `force-guest` refuses with no in-process fallback. Do not describe an in-process module as
+  sandboxed.
+- Placement is host policy `modules.placement` (`RL_MODULE_PLACEMENT`), not a module choice:
+  `official-guest` (default: granted modules -> guest when available; ungranted and guest-unavailable
+  -> in-process), `official-in-process` (official add-ons trusted fast path; third-party modules
+  keep the grant/no-grant ladder), `in-process` (compatibility escape hatch: guest sandbox disabled
+  for every admitted module) or `force-guest` (signed grants and guest runtime required, no
+  in-process fallback). Ungranted third-party modules run in-process with the full
+  `IModuleConfiguration` API; signed grants opt them into guest placement and acceptance.
+  Account providers, store integrations and daemon handlers are in-process only. An explicit
+  per-module unsandboxed grant (CLI/API/backend/desktop UI) overrides guest placement for a granted
+  package outside `in-process`/`force-guest`; protected release members stay in-process and are not
+  grant-eligible.
 - `sandbox.grants.json` is a signed capability declaration for guest execution, not a module-selected
-  mode or authority grant; official packages are accepted with or without it, and host consent,
-  admission and placement decide use. `sandbox.grant-consent-required` / `sandbox.grant-denied`
-  means per-profile approval is missing or declined; use the consent path, do not disable placement.
-- Official packages without grants are accepted in transition in-process only and are refused under
-  `force-guest`; new/migrated official games must ship signed grants and pass guest acceptance.
+  mode or authority grant; official and third-party packages are accepted with or without it, and
+  host consent, admission and placement decide use. `sandbox.grant-consent-required` /
+  `sandbox.grant-denied` means per-profile approval is missing or declined; use the consent path, do
+  not disable placement. Official packages without grants are accepted in transition in-process
+  only and are refused under `force-guest`; new/migrated official games must ship signed grants and
+  pass guest acceptance. If the guest runtime causes trouble while third-party modules are being
+  ported, set `modules.placement=in-process` deliberately (every admitted module runs in-process)
+  rather than disabling individual checks.
   Sunrise, SS14, the HoYo family (Genshin, Honkai, HSR, ZZZ), RimWorld, Terraria, Minecraft,
   Hytale and DRG are guest-migrated; do not treat a refusal as a bug to bypass. Persistent guest
   setup roots need explicit module settings: RimWorld uses `RL_RIMWORLD_DIR`, `RL_RIMWORLD_CONFIG`;
@@ -109,7 +114,9 @@ RL_MODULES="$clean" rl status
   stale plan is `module.unsandboxed.stale`; missing confirmation is
   `module.unsandboxed.confirm-required`; `force-guest` refuses with `module.unsandboxed.force-guest`.
   An unsandboxed in-process module has full launcher-user rights; signature is admission control,
-  not a sandbox. Never suggest an unsandboxed grant merely to bypass a guest failure.
+  not a sandbox. Never suggest an unsandboxed grant merely to bypass a guest failure; use the
+  explicit `modules.placement=in-process` compatibility switch for a deliberate global opt-out, or
+  keep a module ungranted so it runs in-process by default.
 - Guest contributions: supported are game/status, doctor probes, content-sort, share, netplay,
   server-browser (including join), launch extensions, plugin attachments, vocabulary and fixed
   plugin exports; unsupported families are `accountProvider`, `storeIntegration` and
