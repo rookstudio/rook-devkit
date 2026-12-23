@@ -160,7 +160,8 @@ attachments, vocabulary and fixed plugin exports; unsupported families remain `a
 `storeIntegration` and `daemonHandler`. Large share payloads and documents use host-owned chunked
 blob staging under the unchanged 48 KiB inner request and 64 KiB host-call envelopes; guest share
 apply receives host-derived one-shot dispatch consent only for declared source prefixes and
-launchables needed by the approved apply. Selected-file CLI paths must be fully qualified.
+launchables needed by the approved apply. The CLI resolves relative selected-file parameters to
+absolute paths against host cwd; daemon-originated relative invocations remain uncovered.
 Module-defined contract extension points use the generic bounded-JSON lane
 (`IExtensionContractRuntime`); legacy CLR extension points are in-process only and guest
 registration rejects them with `guest.legacy-extension-point`. ContractGen schema v2 accepts
@@ -173,8 +174,11 @@ declared in the manifest `settings` list (optional printable-ASCII `prefix`). Th
 `RL_*`/`RELIB_*` deployment value and injects it per request/redirect hop only for matching granted
 origins, never exposes it to the guest, and refuses a guest-supplied same-name header; missing
 required, non-secret-looking/undeclared, invalid or overlapping bindings fail closed, while
-`optional: true` skips a missing value. `usage: "launch"` and `usage: "tool"` credential grants
-remain unsupported (required ones refused, optional ones skipped). `IAccountLaunchWorkflow` is the
+`optional: true` skips a missing value. `usage: "launch"` and `usage: "tool"` grants require a
+declared secret-looking host `setting`, distinct bounded `placeholder` and known origins; launch
+injects `LaunchSecretMaterial` into approved launch workflows (merged with account material) and
+tool substitutes/censors placeholders at `process-session.start` with post-substitution validation;
+`launchable.process-start` does not inject them. `IAccountLaunchWorkflow` is the
 host-owned account launch material seam: the guest supplies a bounded account id, a capability
 declared in manifest `capabilities`, bounded parameters and a distinct material-name to placeholder
 map; the host requires a selected/authorized account and launch dispatch consent for `AllowLaunch`,

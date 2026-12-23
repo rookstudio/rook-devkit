@@ -21,11 +21,11 @@ private key or machine path.
 
 ## Child registry
 
-Kind `re.module-registry`, schema 1:
+Kind `re.module-registry`, schema 3:
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 3,
   "kind": "re.module-registry",
   "name": "Acme games",
   "issuedAt": "2026-12-12T00:00:00.0000000+00:00",
@@ -38,28 +38,31 @@ Kind `re.module-registry`, schema 1:
 
 Entry fields: `id`, `version` (semver), `kind` (`game|extension|assets`), `displayName` (<=120),
 `summary` (<=512), `package{url,sha256}`, `dependencies[{id,range}]`, `optional`, `default`,
-`group` (<=64), `tags` (<=16), `license` (<=64), `homepage`/`source` (<=2048), `minHostApi` (1..3).
+`group` (<=64), `tags` (<=16), `license` (<=64), `homepage`/`source` (<=2048), `minHostApi`
+(structurally 1..10000; offers above the host API are hidden per candidate at resolution with a
+warning), `platforms` (optional supported-platform tokens), and `triggers` (optional sorted
+closed-vocabulary discovery hints).
 
 Canonical signed text:
 
 ```text
-re.module-registry\n1\n<name>\n<issuedAt>\n<expiresAt>\n
-<id>\t<version>\t<kind>\t<displayName>\t<summary>\t<package.url>\t<package.sha256>\t<optional>\t<default>\t<group>\t<minHostApi>\t<dep-id=range,...>\t<tags>\t<homepage>\t<source>\t<license>\n...
+re.module-registry\n3\n<name>\n<issuedAt>\n<expiresAt>\n
+<id>\t<version>\t<kind>\t<displayName>\t<summary>\t<package.url>\t<package.sha256>\t<optional>\t<default>\t<group>\t<minHostApi>\t<dep-id=range,...>\t<tags>\t<homepage>\t<source>\t<license>\t<platforms>\t<triggers>\n...
 ```
 
-Entries sorted by id then version; dependencies sorted by id/range; booleans lowercase; nullable
-fields empty. Tabs/newlines are forbidden in values.
+Entries sorted by id then version; dependencies sorted by id/range; tags, platforms and triggers
+sorted ordinally; booleans lowercase; nullable fields empty. Tabs/newlines are forbidden in values.
 
 `kind: "assets"` is a data-only archive with no `module.json`; it may not declare dependencies and
 is never mixed with executable modules in one resolution.
 
 ## Root index
 
-Kind `re.module-registry-index`, schema 1:
+Kind `re.module-registry-index`, schema 2:
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "kind": "re.module-registry-index",
   "name": "Acme index",
   "issuedAt": "2026-12-12T00:00:00.0000000+00:00",
@@ -84,7 +87,7 @@ Kind `re.module-registry-index`, schema 1:
 Canonical text:
 
 ```text
-re.module-registry-index\n1\n<name>\n<issuedAt>\n<expiresAt>\n
+re.module-registry-index\n2\n<name>\n<issuedAt>\n<expiresAt>\n
 <id>\t<displayName>\t<url>\t<publisher>\t<tier>\t<sha256>\t<tags sorted, comma>\t<homepage>\n...
 ```
 
@@ -96,8 +99,10 @@ the child signature, so a compromised host cannot swap a pinned child.
 1. Load the index from `--registry`, `RL_REGISTRY`, or the default official URL. Verify signature,
    freshness and document shape.
 2. Verify each child's `sha256` from the index, then its signature.
-3. Combine entries. A duplicate `id@version` must agree on digest; the highest version satisfying
-   every range wins.
+3. Combine entries, rejecting duplicate `id@version` digest conflicts. Resolution deterministically
+   backtracks over signed offers and installed/provided versions within a 10,000-step bound;
+   offers whose `minHostApi` exceeds the host are hidden per candidate with a warning, and a
+   graph with no single version satisfying every range fails.
 4. Download the archive over HTTPS (or a local path for a local source), verify the archive SHA-256
    (256 MiB cap), extract, and check the manifest id/version against the offer.
 5. Inspect the package data-only (manifest, trust, ABI, entry metadata, dependencies and sealed file

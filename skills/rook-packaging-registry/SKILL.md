@@ -33,8 +33,9 @@ Before packaging:
       official packages are accepted with or without it, and the host placement ladder applies
       equally to official and third-party modules.
 - [ ] Any `credentials[]` grant with `usage: "http"` names a `header` and a secret-looking host
-      `setting` declared in manifest `settings` (optional printable-ASCII `prefix`), never a literal
-      secret; `usage: "launch"`/`"tool"` credential grants are not marked required. Guest account
+      `setting` declared in manifest `settings` (optional printable-ASCII `prefix`), while
+      `usage: "launch"`/`"tool"` grants name a secret-looking host `setting` and distinct bounded
+      `placeholder`; never a literal secret. Guest account
       launches declare the requested capability in manifest `capabilities`.
 - [ ] `version` drives the assembly version and the archive name. No separate `Version` property.
 - [ ] `minHostApi` is 5, the current host contract.
@@ -174,7 +175,7 @@ rl module remove acme --yes
 
 ## 5. Child registry
 
-A publisher hosts a **child registry** (`kind: "re.module-registry"`, schema 1) next to the
+A publisher hosts a **child registry** (`kind: "re.module-registry"`, schema 3) next to the
 packages:
 
 ```text
@@ -238,7 +239,7 @@ Formats: [`references/registry-formats.md`](references/registry-formats.md).
 
 ## 6. Root index and trust
 
-A **root index** (`kind: "re.module-registry-index"`, schema 1) lists child registries and pins each
+A **root index** (`kind: "re.module-registry-index"`, schema 2) lists child registries and pins each
 child document's SHA-256. The launcher verifies the index signature and freshness, then each child's
 digest and signature before reading entries.
 

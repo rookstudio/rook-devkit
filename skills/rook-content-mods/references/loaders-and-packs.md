@@ -25,6 +25,9 @@ Task<ContentArchiveInstallResult> ApplyAsync(ContentArchiveInstallRequest reques
   paths into a declared root. A mapping that escapes the root is refused.
 - `ContentInstallChoices` is the FOMOD/choice answer set; `ContentInstallErrorCodes.ChoiceRequired`
   when a required choice is missing.
+- FOMOD file-dependency planning accepts an optional read-only `IInstalledFileInventory`: explicit
+  `Missing`/`Inactive`/`Active` observations resolve a dependency, while an absent inventory or
+  `Unknown` observation warns and leaves it unresolved rather than guessing.
 - `ContentArchiveInstallRequest` carries `Confirmed` and `ExpectedPlanHash`. An apply whose plan
   hash no longer matches refuses; do not silently re-plan.
 - Error codes: `unsupported-format`, `path-escape`, `duplicate-target`, `file-vs-folder`,

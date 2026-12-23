@@ -240,7 +240,8 @@ Use the host-owned generic seams; do not branch on sandbox placement or read amb
 - Use `ISelectedFileAccess` for one user-selected file (`StageInputAsync` into a module-writable
   root, `ExportOutputAsync` to an exact selected destination; 2 GiB bound, no links/special files).
   Map paths to `ParamControl.File`/`Directory`; output parameters also need
-  `ParamEffect.Write`/`Delete`. CLI paths must be fully qualified for guest consent; directory
+  `ParamEffect.Write`/`Delete`. The CLI resolves relative selected-file parameters against host
+  cwd while daemon-originated relative invocations remain uncovered; directory
   import staging remains `IImportStaging`.
 - Use `IAccountLaunchWorkflow` for account-derived launch secrets: pass
   `AccountLaunchMaterialRequest(accountId, capability, parameters?, placeholders?)` with the
@@ -253,8 +254,11 @@ Use the host-owned generic seams; do not branch on sandbox placement or read amb
   required `header`, secret-looking declared host `setting`, and optional printable-ASCII `prefix`.
   The host resolves the `RL_*`/`RELIB_*` value, injects it per request/redirect hop only for the
   granted origin, refuses a guest-supplied same-name header, and never exposes the secret; missing
-  required, invalid or overlapping bindings fail closed. `usage: "launch"`/`"tool"` remain
-  unsupported.
+  required, invalid or overlapping bindings fail closed. `usage: "launch"` and `usage: "tool"`
+  grants declare a secret-looking host `setting` and distinct bounded `placeholder`: launch
+  injects `LaunchSecretMaterial` into approved launch workflows (merged with account material),
+  while tool substitutes/censors placeholders at `process-session.start`; values stay host-side
+  and `launchable.process-start` does not inject credentials.
 - Supported guest contributions: game/status, doctor probes, content-sort, share, netplay,
   server-browser (including join), launch extensions, plugin attachments, vocabulary and fixed
   plugin exports. Unsupported families remain `accountProvider`, `storeIntegration` and

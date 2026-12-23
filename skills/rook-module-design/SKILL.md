@@ -152,8 +152,10 @@ not implement `IContentGame`. A store-owned game does not fake `ManagesInstall` 
   For granted external origins use `sandbox.grants.json` `credentials[]` `usage: "http"` with
   required `header`, optional printable-ASCII `prefix`, and a secret-looking host `setting`
   declared in manifest `settings`; the host injects it per request/redirect hop, never exposes it,
-  and refuses a guest-supplied same-name header. `usage: launch`/`tool` credentials remain
-  unsupported.
+  and refuses a guest-supplied same-name header. `usage: launch`/`tool` credentials declare a
+  secret-looking host `setting` and distinct bounded `placeholder`; launch injects
+  `LaunchSecretMaterial` through approved launch workflows (merged with account material) and tool
+  substitutes/censors placeholders at `process-session.start`; values stay host-side.
 - **Sandbox grants and placement.** Every game module — official and third-party — uses the same
   authoring and `IModuleConfiguration` API; guest placement and acceptance are opt-in through
   signed `sandbox.grants.json`. Official status changes admission, trust and placement only,
@@ -226,10 +228,10 @@ If a requirement cannot be observed in one of these, the design is not testable 
 - [ ] Every network source is declared; every effect has consent and a refusal code.
 - [ ] Targets publish stable ids; content/saves/share/launch use the same ids.
 - [ ] Secrets stay out of facts, JSON, argv, environment literals and logs.
-- [ ] `sandbox.grants.json` declares only nouns, with no wildcards and credential origins declared in the same file; `usage: "http"` credentials declare `header` and a secret-looking host `setting` (optional `prefix`), never a literal secret, while `launch`/`tool` are not assumed supported; it is a capability declaration for guest execution, not a placement selector or authority grant.
+- [ ] `sandbox.grants.json` declares only nouns, with no wildcards and credential origins declared in the same file; `usage: "http"` credentials declare `header` and a secret-looking host `setting` (optional `prefix`), while `launch`/`tool` declare a secret-looking host `setting` and distinct bounded `placeholder`, never a literal secret; it is a capability declaration for guest execution, not a placement selector or authority grant.
 - [ ] Account-derived launch secrets use `IAccountLaunchWorkflow` with a manifest-declared capability and distinct placeholder map, not direct guest broker material/token calls; HTTP auth uses host-injected credential grants, not guest-held secret settings.
 - [ ] Game modules plan guest-runtime acceptance with the same code; new/migrated official games ship signed grants and cover both placements in CI.
-- [ ] Guest-facing work uses the generic seams (`IExternalHandoff`, `ISelectedFileAccess`, launch `Arguments`, supported contributions, contract extension points); no ambient host paths, no legacy CLR extension points in guests, and selected-file CLI paths are fully qualified.
+- [ ] Guest-facing work uses the generic seams (`IExternalHandoff`, `ISelectedFileAccess`, launch `Arguments`, supported contributions, contract extension points); no ambient host paths, no legacy CLR extension points in guests; CLI resolves relative selected-file parameters against host cwd while daemon-originated relative invocations remain uncovered.
 - [ ] Any unsandboxed opt-in use is treated as dangerous: full launcher-user rights, explicit plan/grant/revoke, exact identity binding, no automatic fallback, and `force-guest` overrides it.
 - [ ] Capabilities reflect reality; no fake empty instance list or account chooser.
 - [ ] Configuration is idempotent and side-effect free: conformance re-runs `Configure`

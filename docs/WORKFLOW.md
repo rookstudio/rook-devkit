@@ -111,11 +111,12 @@ Order:
    only and not `force-guest` eligible. New or migrated official games must ship signed grants and
    pass guest acceptance. Use the generic guest seams (`IExternalHandoff`, `ISelectedFileAccess`,
    launch
-   `Arguments`, `IAccountLaunchWorkflow` with manifest-declared account capabilities, `usage: http`
-   credential grants with secret-looking declared host settings, supported contributions, contract
+   `Arguments`, `IAccountLaunchWorkflow` with manifest-declared account capabilities, host-resolved
+   `usage: http`/`launch`/`tool` credential grants with secret-looking declared host settings,
+   supported contributions, contract
    extension points, including ContractGen v2 `extensionPoints` declarations with generated typed
    provider/client adapters); legacy CLR extension points are in-process only
-   (`guest.legacy-extension-point`). `usage: launch`/`tool` credential grants and direct guest
+   (`guest.legacy-extension-point`). Direct guest
    broker material/token calls remain unsupported.
 
 **Exit evidence:** the module builds with warnings as errors; conformance and the first host test

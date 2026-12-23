@@ -150,7 +150,10 @@ direct process starts or host-only CLR hooks:
   `header` and a secret-looking host `setting` declared in manifest `settings`, optional
   printable-ASCII `prefix`; host resolves `RL_*`/`RELIB_*`, injects per request/redirect hop only
   for matching granted origins, refuses guest same-name header, never exposes the value; missing
-  required/invalid/overlapping fail closed; `usage: launch`/`tool` unsupported.
+  required/invalid/overlapping fail closed. `usage: launch`/`tool` grants declare a secret-looking
+  host `setting` and distinct bounded `placeholder`; launch injects `LaunchSecretMaterial` through
+  approved launch workflows (merged with account material), tool substitutes/censors placeholders
+  at `process-session.start`, and `launchable.process-start` does not inject credentials.
 
 Guest contribution support: supported are commands, game/status providers, doctor probes,
 content-sort, share, netplay, server-browser (including join), launch extensions, plugin

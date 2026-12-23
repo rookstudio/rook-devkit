@@ -54,14 +54,16 @@ Use before merging or publishing. Answer with a path, a test or a command.
 - [ ] Privileged effects stay host-owned in both placements; official status adds no second module
       model or official-only API bypass.
 - [ ] Guest code uses the generic seams (`IExternalHandoff` with declared launchables + dispatch
-      consent, `ISelectedFileAccess` with exact selected paths and fully-qualified CLI paths,
+      consent, `ISelectedFileAccess` with exact selected paths; CLI resolves relative selected-file
+      parameters against host cwd while daemon-originated relative invocations remain uncovered,
       `IAccountLaunchWorkflow` with manifest-declared capability, distinct placeholders and only
-      explicitly non-secret visible facts, `usage: "http"` credential grants with required `header`
-      and secret-looking declared host `setting` + optional `prefix` (host-injected per
-      origin/redirect hop, never guest-visible), launch `Arguments`, supported contributions);
-      `usage: launch`/`tool` credentials and unsupported families
-      (`accountProvider`/`storeIntegration`/`daemonHandler`) are not claimed as guest-working;
-      `launchExtension` is guest-supported.
+      explicitly non-secret visible facts, host-resolved `credential` grants: `usage: "http"` with
+      required `header` and secret-looking declared host `setting` + optional `prefix` (injected per
+      origin/redirect hop, never guest-visible), and `usage: "launch"`/`"tool"` with secret-looking
+      declared host `setting` + distinct bounded `placeholder` (injected/substituted and censored
+      host-side; never guest-visible), launch `Arguments`, supported contributions); unsupported
+      families (`accountProvider`/`storeIntegration`/`daemonHandler`) are not claimed as
+      guest-working; `launchExtension` is guest-supported.
 - [ ] Guest modules never expect secret-looking settings in their bootstrap/config and never
       supply a header conflicting with a host HTTP credential binding; missing required HTTP
       credentials or missing/unmapped account material fail closed.

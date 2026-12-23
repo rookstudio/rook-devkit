@@ -189,10 +189,17 @@ main guest module still loads. `drg-mint` is an independent optional package con
 
 Guest-acceptance tests must also prove the unsafe surfaces explicitly when used: `IExternalHandoff`
 declared launchables + one-shot dispatch consent, `ISelectedFileAccess` exact selected paths
-(`ParamControl.File`/`Directory`, output `ParamEffect.Write`/`Delete`; fully-qualified CLI paths),
+(`ParamControl.File`/`Directory`, output `ParamEffect.Write`/`Delete`; CLI normalizes relative
+selected-file parameters against host cwd while daemon-originated relative invocations remain
+uncovered),
 `usage: http` credential grants (declared secret-looking host setting; header injected only for
 the granted origin and each redirect hop; guest-supplied same-name header refused; missing
 required/invalid/overlapping binding fails closed; secret never in guest bootstrap/request/reply),
+`usage: launch`/`usage: tool` credential grants (declared secret-looking host setting +
+distinct bounded placeholder; launch injects `LaunchSecretMaterial` through approved launch
+workflows and merges with account material; tool substitutes/censors at `process-session.start`
+with post-substitution bound validation; values never guest-visible and `launchable.process-start`
+does not inject),
 `IAccountLaunchWorkflow` (selected/authorized account, manifest-declared capability, distinct
 placeholders, process-boundary injection, only explicitly `Secret: false` visible facts, lease
 disposed on success/refusal/failure; direct guest broker material/token calls refused; provider
@@ -201,8 +208,8 @@ guest provider operation; legacy CLR extension points rejected with
 `guest.legacy-extension-point`), supported contribution forwarding, and refusal of unsupported
 guest families (`accountProvider`, `storeIntegration`, `daemonHandler`); launch extensions are
 forwarded in guests, including host-owned chunked blob staging for large share payloads and
-documents and host-derived one-shot dispatch consent for share apply. `usage: launch`/`tool`
-credential grants remain unsupported, ContractGen schema v2 extension-point declarations generate
+documents and host-derived one-shot dispatch consent for share apply. ContractGen schema v2
+extension-point declarations generate
 typed provider/client adapters with payload validation, and RimWorld/Terraria persistent setup roots
 need explicit module settings. Never treat
 `rl module unsandboxed` grants as ordinary test setup: they are a dangerous per-profile opt-in with

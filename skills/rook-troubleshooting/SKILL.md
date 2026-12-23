@@ -123,7 +123,8 @@ RL_MODULES="$clean" rl status
   `daemonHandler`. Large share payloads and documents use host-owned chunked blob staging under the
   unchanged 48 KiB inner request and 64 KiB host-call envelopes; guest share apply receives
   host-derived one-shot dispatch consent only for declared source prefixes and launchables needed by
-  the approved apply. Selected-file CLI paths must be fully qualified. Legacy CLR extension points
+  the approved apply. The CLI resolves relative selected-file parameters against host cwd while
+  daemon-originated relative invocations remain uncovered by consent. Legacy CLR extension points
   are in-process only and guest registration rejects them with `guest.legacy-extension-point`;
   ContractGen schema v2 accepts optional `extensionPoints` declarations and generates typed
   provider/client adapters with payload validation for their named operations, while the generic
@@ -135,7 +136,11 @@ RL_MODULES="$clean" rl status
   time fail with `host.grant-denied`. A guest-supplied header matching an active binding is refused
   before the HTTP call. The secret is injected per request/redirect hop only for granted origins
   and never appears in guest configuration/request/reply/logs. `usage: launch`/`usage: tool`
-  credential grants remain unsupported (required refused, optional skipped). Fix the declaration
+  grants bind declared secret-looking host settings to distinct bounded placeholders; launch
+  injects `LaunchSecretMaterial` through approved launch workflows (merged with account material),
+  tool substitutes/censors placeholders at `process-session.start` with post-substitution
+  validation, values stay host-side, and `launchable.process-start` does not inject credentials.
+  Fix the declaration
   or supply the `RL_*`/`RELIB_*` deployment setting; never expect guest code to read the token.
 - Account launch material: use `IAccountLaunchWorkflow` with a bounded
   `AccountLaunchMaterialRequest` (account id, capability, parameters, distinct material-name to

@@ -71,8 +71,10 @@ manifest field and not a module-selected mode; host consent, admission and place
 For `credentials[]` grants with `usage: "http"`, the declaration requires `header` and a
 secret-looking `setting` named in the manifest `settings` list (optional printable-ASCII `prefix`);
 the host resolves the `RL_*`/`RELIB_*` deployment value and injects it per request/redirect hop
-only for the granted origin, never exposing it to the guest. `usage: "launch"`/`"tool"` credential
-grants remain unsupported (required refused, optional skipped). Secret-looking declared settings
+only for the granted origin, never exposing it to the guest. `usage: "launch"`/`"tool"` grants
+name a secret-looking host `setting` and distinct bounded `placeholder`; launch injects
+`LaunchSecretMaterial` into approved launch workflows (merged with account material) and tool
+substitutes/censors placeholders at `process-session.start`. Secret-looking declared settings
 are withheld from the guest bootstrap configuration/environment. For guest account launches, the
 requested account capability must appear in manifest `capabilities`.
 Every game module — official and third-party — uses one authoring and integration model and must

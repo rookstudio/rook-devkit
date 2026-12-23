@@ -120,18 +120,21 @@ Sandbox grants and placement:
   + confirmation; no automatic fallback; ignored by `force-guest`). New/migrated official games ship
   signed grants and pass guest acceptance; CI covers both placements.
 - Guest seams used: launch `Arguments` / `IExternalHandoff` declared launchables / `ISelectedFileAccess`
-  stage+export (output `ParamEffect.Write`/`Delete`; CLI paths fully qualified) / `IImportStaging` /
+  stage+export (output `ParamEffect.Write`/`Delete`; CLI resolves relative selected-file parameters
+  against host cwd while daemon-originated relative invocations remain uncovered) / `IImportStaging` /
   `IAccountLaunchWorkflow` (manifest-declared capability, distinct placeholders, only explicitly
   non-secret visible facts) / `usage: "http"` credential grants (`header` + secret-looking declared
   `setting`, optional `prefix`; host-injected per origin/redirect hop; never guest-visible) /
+  `usage: "launch"`/`"tool"` credential grants (secret-looking declared host `setting` + distinct
+  bounded `placeholder`; launch injected through approved launch workflows, tool substituted and
+  censored at `process-session.start`; never guest-visible) /
   supported contributions (share, server-browser+join, netplay, attachments, vocabulary, fixed
   exports) / contract extension points (bounded strict JSON; legacy CLR extension points are
   in-process only; ContractGen schema v2 accepts optional `extensionPoints` declarations and
   generates typed provider/client adapters with payload validation for their named operations).
 - Persistent setup roots / explicit settings (for example `RL_RIMWORLD_DIR`, `RL_RIMWORLD_CONFIG`,
   `RL_TERRARIA_DATA`, `RELIB_STEAM_ROOT`): ...
-- Known gaps accepted (`usage: launch`/`tool` credential grants unsupported; unsupported families):
-  ...
+- Known gaps accepted (unsupported families; any remaining limitations): ...
 
 ## 7. Secrets
 

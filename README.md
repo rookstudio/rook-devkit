@@ -50,8 +50,9 @@ the single `drg` package (`components.json`) reached through the generic contrac
 while the main guest module still loads. `drg-mint` is an independent optional package
 contributing through `drg/integration@2` without modifying DRG source; it is not a component.
 Supported guest seams include launch arguments, generic `IExternalHandoff`,
-`ISelectedFileAccess`, host-held `usage: http` credential header injection (never guest-visible;
-`usage: launch`/`tool` unsupported), `IAccountLaunchWorkflow` account material placeholders with
+`ISelectedFileAccess`, host-resolved `usage: http`/`launch`/`tool` credential bindings (header
+injection or placeholder substitution/censoring, never guest-visible),
+`IAccountLaunchWorkflow` account material placeholders with
 only explicit non-secret visible facts, forwarded share/server-browser/netplay/attachments, and the
 generic bounded-JSON contract extension-point lane; legacy CLR extension points are in-process only
 and guest registration rejects them with `guest.legacy-extension-point`. See

@@ -146,8 +146,10 @@ configuration: declare a `sandbox.grants.json` `credentials[]` entry with `usage
 `setting` declared in `module.json` `settings` (for example `RL_ACME_TOKEN`, supplied as an
 `RL_*`/`RELIB_*` deployment environment value). The host resolves the value only host-side,
 injects it per request/redirect hop for matching granted origins, never exposes it to the guest,
-and refuses a guest-supplied same-name header. `usage: "launch"` and `usage: "tool"` credential
-grants remain unsupported.
+and refuses a guest-supplied same-name header. `usage: "launch"` grants inject declared
+secret-looking settings as `LaunchSecretMaterial` placeholders through approved launch workflows
+(merged with account material), and `usage: "tool"` grants substitute/censor placeholders at
+`process-session.start`; values never reach the guest.
 
 ### Selection
 
@@ -188,9 +190,9 @@ Do not re-derive the UUID from a display name, and do not refresh an offline ide
 - [ ] Guest launches use `IAccountLaunchWorkflow`, declare the capability in manifest
       `capabilities`, map secret material names to distinct placeholders, and never receive secret
       values in `VisibleValues`; direct guest broker material/token calls are not attempted.
-- [ ] HTTP credential grants use `usage: "http"` with `header` and a secret-looking declared host
-      `setting` (optional `prefix`), never a literal secret; `usage: launch`/`tool` are not assumed
-      supported.
+- [ ] Credential grants use `usage: "http"` with `header` and a secret-looking declared host
+      `setting` (optional `prefix`), or `usage: "launch"`/`"tool"` with a secret-looking declared
+      host `setting` and distinct bounded `placeholder`; never a literal secret.
 - [ ] The session is disposed; a temp file is `0600` and removed.
 - [ ] A headless/`--json` run refuses an interactive login with `account.interactive-required`
       before the first network request.

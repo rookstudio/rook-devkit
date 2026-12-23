@@ -167,13 +167,15 @@ personal paths before sharing it; a repeated workaround is platform evidence, no
 - Guest seams: launch `Arguments`, generic `IExternalHandoff` (declared `store-app`/
   `external-uri` launchables + one-shot dispatch consent), `ISelectedFileAccess` (exact selected
   input/output paths; `ParamControl.File`/`Directory`, output needs `ParamEffect.Write`/`Delete`;
-  CLI paths fully qualified), `IAccountLaunchWorkflow` (bounded account id + manifest-declared
+  CLI resolves relative parameters against host cwd while daemon-originated relative invocations
+  remain uncovered), `IAccountLaunchWorkflow` (bounded account id + manifest-declared
   capability + parameters + distinct material-name→placeholder map; host injects
   `LaunchSecretMaterial` placeholders at the process boundary and returns only explicitly `Secret:
   false` visible facts; direct guest broker material/token calls refused), `sandbox.grants.json`
-  `usage: "http"` credentials (required `header` + secret-looking declared host `setting`, optional
-  `prefix`; host-injected per request/redirect hop only for granted origins, never guest-visible,
-  same-name guest header refused; `usage: launch`/`tool` unsupported), forwarded
+  credentials (`usage: "http"` header bindings with secret-looking declared host `setting` and
+  optional `prefix`, injected per request/redirect hop; `usage: "launch"`/`"tool"` secret-looking
+  declared host settings with bounded placeholders injected/substituted and censored host-side;
+  values never guest-visible and `launchable.process-start` does not inject), forwarded
   share/server-browser(+join)/netplay/attachments, and the generic bounded-JSON contract
   extension-point lane (`IExtensionContractRuntime`; legacy CLR extension points are in-process
   only and guests reject them with `guest.legacy-extension-point`). Supported guest contributions

@@ -60,8 +60,11 @@ declared in the same file. A `usage: "http"` credential grant requires `header` 
 secret-looking host `setting` declared in manifest `settings` (optional printable-ASCII `prefix`);
 the host resolves the `RL_*`/`RELIB_*` value and injects it per request/redirect hop only for
 granted origins, never exposing it to the guest, and refuses a guest-supplied same-name header;
-missing required/invalid/overlapping bindings fail closed. `usage: "launch"`/`"tool"` credential
-grants remain unsupported (required refused, optional skipped). The host resolves actual
+missing required/invalid/overlapping bindings fail closed. `usage: "launch"`/`"tool"` grants bind a
+secret-looking host `setting` and distinct bounded `placeholder`; launch injects
+`LaunchSecretMaterial` through approved launch workflows (merged with account material), tool
+substitutes/censors placeholders at `process-session.start`, and `launchable.process-start` does
+not inject credentials. The host resolves actual
 paths/targets and asks consent; host consent, admission and placement decide use. Host placement
 policy `modules.placement` (`RL_MODULE_PLACEMENT`) applies one ladder to official and third-party
 modules: `official-guest` (default: granted modules -> guest when available; ungranted and
@@ -82,8 +85,10 @@ eligible); new/migrated official games must ship signed grants and pass guest ac
 covers both placements. Generic guest seams
 implemented: launch `Arguments`, `IExternalHandoff` for declared store-app/external-uri launchables
 with one-shot dispatch consent, `ISelectedFileAccess` for exact selected-file stage/export (output
-needs `ParamEffect.Write`/`Delete`; CLI paths fully qualified), host-held HTTP credential header
-injection (`usage: http`; never visible to the guest), the host-proxied `IAccountLaunchWorkflow`
+needs `ParamEffect.Write`/`Delete`; CLI resolves relative selected-file parameters against host
+cwd while daemon-originated relative invocations remain uncovered), host-resolved credential grants
+(`usage: http` header injection; `usage: launch`/`tool` placeholder injection/substitution with
+censoring; never visible to the guest; `launchable.process-start` does not inject), the host-proxied `IAccountLaunchWorkflow`
 seam (selected/authorized account, manifest-declared capability, bounded request + placeholder
 map, process-boundary placeholder injection, only explicitly non-secret visible facts, lease
 disposed; direct guest broker material/token calls refused), forwarded share/server-browser
