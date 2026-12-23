@@ -26,7 +26,7 @@ Pack and compiled module cannot both own `eco:<id>`; registry returns first card
 - Targets one `Global`/`GlobalMutation` target for shared state, no fake instances; subject `SelectedSubject = new GameSubjectRef("eco:ss14/server", address, name)`; accounts `IAccountProvider` + session broker, tokens at launch via `SecretRef`; install engine/content downloads with signature/digest verification, explicit commands or plan; launch in-process/native loader, one launch lock, redact auth in logs; servers `IServerBrowser` read-only, netplay `INetplayGame` redial adapter with provider tunnel. Server content is not user content; do not implement `IContentGame` just to show servers.
 
 ## 5. Externally owned launcher
-**Shape:** another launcher installs/updates/starts game; Rook reads state, shows card, hands off. **Shipped:** Genshin, Honkai, HSR, ZZZ (descriptor-driven shared library).
+**Shape:** another launcher installs/updates/starts game; Rook reads state, shows card, hands off. **Shipped:** Genshin, Honkai, HSR, ZZZ (one descriptor-driven `hoyo` module).
 - Scope descriptor + four commands (`status`, `setup`, `play`, `update.open`), no targets; capabilities `ManagesLaunch = true`, `RequiresCurrentVersion` when server enforces it, `ExternalStore = "<launcher>"`; update/verify delegate to launcher or refuse `game-update.not-owned`; launch launcher handoff `ExternalHandoff`. No ecosystem project/subject kinds for game Rook does not launch.
 
 ## 6. Data pack (not compiled module)
