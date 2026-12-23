@@ -1,231 +1,63 @@
 # Error code reference
 
-Codes are stable machine tokens. Prefer the code over the prose. A `Next` command is the fixing
-action; a code without one is a platform or module gap.
+Stable machine tokens; prefer code over prose. `Next` is the fixing action; a code without one is a platform/module gap.
 
 ## Loader, manifest and trust
-
-| Code / text | Meaning | Fix |
-|---|---|---|
-| `MODULE_ABI_MISMATCH` / `module.abi-mismatch` | The assembly references another `Re.Module.Contracts` major | Rebuild against the host's contract; no negotiation |
-| `Module '<id>' speaks contract N; this host speaks 5` | The assembly stamp differs | Rebuild |
-| unknown field | Manifest has a field the host does not know | Remove it; check the schema version |
-| unknown kind/distribution/execution | Invalid token | Use `game`/`extension`, `bundled`/`registry`, `in-process` |
-| manifest schema N | Schema is not exactly 5 | Rebuild/update the manifest; schema 1-4 are refused |
-| package format N | Package format is not exactly 2 | Re-pack with the current launcher |
-| signature version N | Signature version is not exactly 6 | Re-sign with the current launcher (`--v6`) and reinstall |
-| missing dependency | A required `after`/`requires` id is absent | Install it or make the edge optional |
-| dependency cycle | Ordering graph | Break the cycle |
-| duplicate module id | Two manifests claim the id | Remove one; first stays |
-| invalid capability | Grammar/duplicate | Lowercase `domain:name`, no duplicates |
-| signature/digest failure | Tampered or wrong files | Re-sign after the last change |
-| `revoked` | A signed revocation matches | Do not bypass; publish a new version |
+- `MODULE_ABI_MISMATCH` / `module.abi-mismatch` — assembly references another `Re.Module.Contracts` major; rebuild against host contract, no negotiation.
+- `Module '<id>' speaks contract N; this host speaks 5` — assembly stamp differs; rebuild. `manifest schema N` / `package format N` / `signature version N` — rebuild or re-pack/re-sign (`--v6`) with current launcher; schema 1-4, formats other than 2 and signature v1-5 refused.
+- `unknown field` / `unknown kind|distribution|execution` — remove field/invalid token; use `game`/`extension`, `bundled`/`registry`, `in-process`.
+- `missing dependency` — required `after`/`requires` id absent; install it or make edge optional. `dependency cycle` — break cycle. `duplicate module id` — remove one; first stays. `invalid capability` — lowercase `domain:name`, no duplicates.
+- `signature/digest failure` — tampered/wrong files; re-sign after last change. `revoked` — signed revocation matches; do not bypass, publish new version.
 
 ## Sandbox and placement
+- `sandbox.unavailable` — guest dispatch/placement on Linux requires guest controls; use qualified Linux x86-64 host; fails closed, no in-process fallback.
+- `module.placement.force-guest-no-grants` / `module.placement.guest-unavailable` — strict `force-guest` refuses ungranted package or host without guest runtime; unsandboxed grants ignored; ship signed grants + guest acceptance or change `modules.placement` deliberately (`in-process` disables guest sandbox for every admitted module).
+- `sandbox.grant-consent-required` / `sandbox.grant-denied` — grants-bearing guest lacks per-profile approval or approval declined; approve via consent path, do not bypass placement.
+- placement refusal under `force-guest` — package lacks signed `sandbox.grants.json`; unsandboxed grants ignored, no in-process fallback; ship signed grants + guest acceptance or change host policy deliberately.
+- third-party package placement — ungranted packages run in-process by default with full API; signed grants opt into guest placement; `in-process` disables guest for all admitted modules. `rl module unsandboxed plan|grant|revoke` overrides guest placement for a granted package outside `force-guest`.
+- `module.unsandboxed.confirm-required` — grant/revoke lacked `--yes`/`--plan-hash`, or API `ConsentGrant` lacked `Write`+`Execute`/plan match; re-run `plan`, pass exact `--plan-hash` + `--yes` or matching `ConsentGrant`.
+- `module.unsandboxed.stale` — plan hash no longer matches identity/policy/grant; re-run `rl module unsandboxed plan <id>` and re-confirm. `module.unsandboxed.force-guest` — `force-guest` ignores unsandboxed grants and fails closed; change host policy deliberately.
+- `module.unsandboxed.store-invalid` / `package-invalid` / `refused` / `already-granted` / `no-grant` / `reload-failed` — malformed grant store (fails closed), invalid package/identity/role, ineligible/already granted, missing grant, or daemon reload failure (new grant rolls back; revocation durable); re-plan/fix condition, never hand-edit grant store.
+- `guest.legacy-extension-point` — guest declared legacy CLR generic extension point; use `ExtensionPointContractDeclaration` + `ExtensionContractContribution` / `IExtensionContractRuntime`.
+- Host share apply consent refusal — process effect outside declared source prefixes/launchables; guest apply derives one-shot consent from declared sources only, preview gets none.
+- HTTP credential grant refused — `usage: http` missing/ambiguous/overlapping binding, undeclared/non-secret-looking `setting`, invalid `header`/`prefix`, unknown origin or guest-supplied conflicting header (`host.grant-denied`/`host.invalid-request`); fix grant/manifest setting + supply `RL_*`/`RELIB_*`; inject only for granted origins, never pass secret via guest code.
+- `usage: launch`/`usage: tool` grant refused — declared secret-looking host setting missing/invalid, placeholder invalid/repeated, unknown origin or host injection unavailable; declare setting + distinct bounded placeholder, supply `RL_*`/`RELIB_*` (or optional), use `IAccountLaunchWorkflow` for account secrets; values stay host-side.
+- Account launch denied/failed (`host.grant-denied`/`host.invalid-request`/`host.operation-failed`) — missing manifest `capabilities`, unselected/unauthorized account, unsupported provider capability, invalid/duplicate placeholder, missing/unmapped material or provider failure; declare capability, select/authorize account, map each secret to distinct placeholder, use `IAccountLaunchWorkflow`; direct guest broker calls refused.
 
-| Code / text | Meaning | Fix |
-|---|---|---|
-| `sandbox.unavailable` | Guest dispatch/placement on Linux requires guest controls; missing control | Use a qualified Linux x86-64 host with guest controls; guest placement fails closed, no in-process fallback |
-| `module.placement.force-guest-no-grants` / `module.placement.guest-unavailable` | Strict `force-guest` refuses ungranted packages or a host without a guest runtime; unsandboxed grants are ignored | Ship signed grants and guest acceptance, or change `modules.placement` deliberately (`in-process` disables the guest sandbox for every admitted module) |
-| `sandbox.grant-consent-required` / `sandbox.grant-denied` | A grants-bearing guest lacks per-profile approval or approval was declined | Approve the declaration through the consent path; do not bypass placement |
-| placement refusal under `force-guest` | An official or third-party package lacks signed `sandbox.grants.json`; unsandboxed grants are ignored and there is no in-process fallback | Ship signed grants and guest acceptance; change host policy deliberately, not per module |
-| third-party package placement | Ungranted third-party packages run in-process by default with the full API; signed grants opt them into guest placement, and `in-process` disables the guest for every admitted module | Ship signed grants and prove guest acceptance for guest placement, or keep the package ungranted for in-process execution; explicit `rl module unsandboxed plan|grant|revoke` overrides guest placement for a granted package outside `force-guest` |
-| `module.unsandboxed.confirm-required` | `rl module unsandboxed grant`/`revoke` lacked `--yes` or grant lacked `--plan-hash`; API `ConsentGrant` lacked required `Write`+`Execute` or plan match | Re-run `plan`, pass the exact `--plan-hash` and `--yes` (or matching API `ConsentGrant`) |
-| `module.unsandboxed.stale` | The supplied plan hash no longer matches module identity/policy/grant state | Re-run `rl module unsandboxed plan <id>` and re-confirm |
-| `module.unsandboxed.force-guest` | Placement policy is `force-guest`, which ignores every unsandboxed grant and fails closed | Change host policy deliberately; do not bypass guest placement |
-| `module.unsandboxed.store-invalid` / `package-invalid` / `refused` / `already-granted` / `no-grant` / `reload-failed` | Malformed grant store (fails closed, refuses overwrite), invalid package/identity/role, ineligible or already granted module, missing grant, or daemon reload failure (a new grant rolls back; revocation stays durable) | Re-plan and fix the named condition; never hand-edit the grant store |
-| `guest.legacy-extension-point` | Guest module declared a legacy CLR generic extension point | Use the generic contract extension-point lane (`ExtensionPointContractDeclaration` + `ExtensionContractContribution`) |
-| Host share apply consent refusal | Share apply requested a process effect outside declared source prefixes or launchables | Fix the declaration/request; guest share apply derives one-shot host dispatch consent from declared sources only and preview never receives process consent |
-| HTTP credential grant refused | `usage: http` missing/ambiguous/overlapping binding, undeclared/non-secret-looking `setting`, invalid `header`/`prefix`, unknown origin, or guest-supplied header conflicting with a host binding (`host.grant-denied`/`host.invalid-request`) | Fix the grant/manifest setting and supply the `RL_*`/`RELIB_*` deployment value; inject only for granted origins; never pass the secret through guest code |
-| `usage: launch` / `usage: tool` credential grant refused | Declared secret-looking host setting missing/invalid, placeholder invalid/repeated, unknown origin, or host injection unavailable | Declare a secret-looking host setting and distinct bounded placeholder in the grant, supply the `RL_*`/`RELIB_*` deployment value (or mark optional), and use `IAccountLaunchWorkflow` for account-derived launch secrets; values stay host-side |
-| Account launch denied/failed (`host.grant-denied` / `host.invalid-request` / `host.operation-failed`) | Missing manifest `capabilities` declaration, unselected/unauthorized account, unsupported provider capability, invalid/duplicate placeholder, missing/unmapped material or provider failure | Declare the capability in `module.json`, select/authorize the account, map each secret material name to a distinct placeholder, and use `IAccountLaunchWorkflow`; direct guest broker material/token calls stay refused |
-
-`sandbox.grants.json` is a signed capability declaration for guest execution, not a module-selected
-mode or authority grant; `modules.placement` (`RL_MODULE_PLACEMENT`) selects `official-guest`
-(default: granted -> guest when available; ungranted and guest-unavailable -> in-process),
-`official-in-process`, `in-process` (guest sandbox disabled for every admitted module) or
-`force-guest` (signed grants and guest runtime required, no in-process fallback). Manifest
-`execution: in-process` is never a placement bypass. Ungranted third-party packages run in-process
-with the full API; signed grants opt them into guest placement. Per-module unsandboxed grants are
-dangerous (full launcher-user rights; signature is admission control, not a sandbox), durable,
-profile-scoped, bound to exact module identity, invalidated by any update/identity change, and
-implemented in backend/CLI/API/desktop UI. Supported guest contributions: game/status, doctor probes,
-content-sort, share, netplay,
-server-browser (including join), launch extensions, plugin attachments, vocabulary and fixed
-plugin exports; unsupported: `accountProvider`, `storeIntegration`, `daemonHandler`.
+`sandbox.grants.json` is a signed capability declaration for guest execution, not module-selected mode or authority; `modules.placement` (`RL_MODULE_PLACEMENT`) selects `official-guest` (default: granted -> guest when available; ungranted/guest-unavailable -> in-process), `official-in-process`, `in-process` (guest sandbox disabled for every admitted module) or `force-guest` (signed grants + guest runtime required, no fallback). Manifest `execution: in-process` is never a placement bypass. Ungranted third-party packages run in-process with full API; signed grants opt into guest placement. Unsandboxed grants are dangerous (full launcher-user rights; signature is admission control not sandbox), durable, profile-scoped, exact-identity bound, invalidated by update/identity change; backend/CLI/API/desktop UI. Supported guest contributions: game/status, doctor probes, content-sort, share, netplay, server-browser (including join), launch extensions, plugin attachments, vocabulary, fixed plugin exports; unsupported: `accountProvider`, `storeIntegration`, `daemonHandler`.
 
 ## Conformance
-
-| Code | Meaning |
-|---|---|
-| `module.register-failed` | `Configure` threw (diagnostic code name retained) |
-| `plugin.configure-failed` | A plugin's `Configure` threw |
-| `module.group-empty` | A group name is blank |
-| `module.group-duplicate` | Group name repeated |
-| `plugin.duplicate` | Same `PluginId` twice |
-| `game.duplicate` | Same `IGameStatus.Id` twice |
-| `account-provider.duplicate` | Same provider id twice |
-| `share-game.duplicate` | Same share game id twice |
-| `daemon-kind.duplicate` | Same daemon kind twice |
-| `account-provider.id-empty` | Blank provider id |
-| `share-game.id-empty` | Blank share game id |
-| `game.no-presence` | `ModuleKind.Game` with no `AddGame` |
-| `command.attribute-missing` | Registered type lacks `[Command]` |
-| `command.id-empty` | Blank command id |
-| `command.id-duplicate` | Same command id twice |
-| `command.payload-type-invalid` | Typed payload is generic, abstract, interface, by-ref-like or `void` |
-| `command.root-undeclared` | Route root not in a declared group |
+`module.register-failed` `Configure` threw; `plugin.configure-failed` plugin `Configure` threw; `module.group-empty`; `module.group-duplicate`; `plugin.duplicate`; `game.duplicate`; `account-provider.duplicate`; `share-game.duplicate`; `daemon-kind.duplicate`; `account-provider.id-empty`; `share-game.id-empty`; `game.no-presence` game kind without `AddGame`; `command.attribute-missing`; `command.id-empty`; `command.id-duplicate`; `command.payload-type-invalid` (generic/abstract/interface/by-ref-like/void); `command.root-undeclared` route root not in declared group.
 
 ## Launch
-
-| Code | Meaning |
-|---|---|
-| `launch.consent` / missing `--allow-launch` | The consent gate held; preview only |
-| `launch.detach-hooks` | A launch with post-exit hooks cannot detach |
-| `launch.failed` | The process failed to start or exited non-zero |
-| `launch.no-target` / ambiguous target | The subject is not addressable or more than one matches |
-| `launch.detach` / session failure | The durable session could not be recorded |
-
-A declined launch is exit 0 (the requested state, preview, is in place). A failed apply or a game
-process failure is exit 1.
+`launch.consent`/missing `--allow-launch` consent gate held (preview only); `launch.detach-hooks` launch with post-exit hooks cannot detach; `launch.failed` process failed to start/exited non-zero; `launch.no-target`/ambiguous target subject not addressable or multiple; `launch.detach` session failure durable session not recorded. Declined launch exits 0 (requested preview state in place); failed apply/game process failure exits 1.
 
 ## Content
-
-| Code | Meaning |
-|---|---|
-| `content.no-game` | Unknown game id |
-| `content.no-instance` | Instance not published as a target |
-| `content.ambiguous` | More than one profile matches |
-| `content.invalid-package` | Malformed package/selection |
-| `content.unresolvable` | Dependency/version cannot be satisfied |
-| `content.consent-required` | `Confirmed` false |
-| `content.download-not-allowed` | Download without `AllowDownload` |
-| `content.no-apply` | Game does not implement `IContentApply` |
-| `content.no-edit` | Game does not implement `IContentEdit` |
-| `content.edit-unsupported` | Method not declared in the edit view |
-| `content.install.*` | Installer: unsupported-format, path-escape, duplicate-target, file-vs-folder, choice-required, empty, consent-required, plan-mismatch, source-missing |
+`content.no-game` unknown id; `content.no-instance` instance not published target; `content.ambiguous` multiple profiles; `content.invalid-package` malformed package/selection; `content.unresolvable` dep/version unsatisfied; `content.consent-required` `Confirmed` false; `content.download-not-allowed` download without `AllowDownload`; `content.no-apply` no `IContentApply`; `content.no-edit` no `IContentEdit`; `content.edit-unsupported` method not in edit view; `content.install.*` — unsupported-format, path-escape, duplicate-target, file-vs-folder, choice-required, empty, consent-required, plan-mismatch, source-missing.
 
 ## Content updates
-
-| Code | Meaning |
-|---|---|
-| `updates.unavailable` | Game has no update source |
-| `updates.ambiguous-game` | More than one game matches |
-| `updates.not-owned` | The store owns updates; no platform mutation |
-| `updates.no-instance` | Unknown instance |
-| `updates.invalid-policy` | Bad mode/window |
-| `updates.window-closed` | Outside the allowed local window |
-| `updates.confirmation` | Apply without confirmation |
-| `updates.check-failed` / `updates.apply-failed` | Source or mutation failure |
-| `updates.not-due` | Nothing to do under the policy |
+`updates.unavailable` no source; `updates.ambiguous-game`; `updates.not-owned` store owns updates; `updates.no-instance`; `updates.invalid-policy` bad mode/window; `updates.window-closed` outside allowed local window; `updates.confirmation` apply without confirmation; `updates.check-failed`/`updates.apply-failed` source/mutation failure; `updates.not-due` nothing to do under policy.
 
 ## Game install updates / verify / versions
-
-| Code | Meaning |
-|---|---|
-| `game-update.unavailable` | No update source |
-| `game-update.ambiguous-game` | More than one game |
-| `game-update.no-instance` | Unknown instance |
-| `game-update.confirmation` | Apply without confirmation |
-| `game-update.download-not-allowed` | Download without `AllowDownload` |
-| `game-update.not-owned` | The external launcher owns the patch transport |
-| `game-update.game-running` | The client is running |
-| `game-update.check-failed` / `apply-failed` | Source or write failure |
-| `game-update.repair-required` | Verify found files that need repair |
-| `game-update.versions-unavailable` | The game cannot list versions |
-| `game-update.version-unsupported` | Requested version cannot be installed |
-| `game-update.invalid-policy` / `verify-failed` | Policy or verification failure |
-
-`GameUpdateCheck.ExternalCommand` names the exact store command when the store owns the update.
-`IGameUpdateGate.PrepareLaunchAsync` blocks only a mandatory available update; an adapter failure is
-a warning.
+`game-update.unavailable` no source; `.ambiguous-game`; `.no-instance`; `.confirmation` apply without confirmation; `.download-not-allowed`; `.not-owned` external launcher owns transport; `.game-running` client running; `.check-failed`/`.apply-failed`; `.repair-required` verify found files needing repair; `.versions-unavailable`; `.version-unsupported`; `.invalid-policy`/`.verify-failed`. `GameUpdateCheck.ExternalCommand` names exact store command when store owns update; `IGameUpdateGate.PrepareLaunchAsync` blocks only mandatory available update, adapter failure is warning.
 
 ## Saves
-
-| Code | Meaning |
-|---|---|
-| `save.no-set` | No save set for the game/instance |
-| `save.no-snapshot` | Snapshot does not exist |
-| `save.incomplete` | A declared root/blob is missing |
-| `save.confirmation` | Restore/delete without `--yes` |
-| `save.target-outside` | Entry escapes a declared root |
-| `save.invalid-set` | Malformed set (relative root, duplicate id, no roots) |
+`save.no-set`; `save.no-snapshot`; `save.incomplete` declared root/blob missing; `save.confirmation` restore/delete without `--yes`; `save.target-outside` escapes declared root; `save.invalid-set` relative root/duplicate id/no roots.
 
 ## Targets
-
-| Code | Meaning |
-|---|---|
-| `target.no-game` | Unknown game |
-| `target.no-target` | Unknown target |
-| `target.no-switch` | Game does not implement `IGameTargetSwitch` |
-| `target.ambiguous` | More than one target matches |
-| `target.select-failed` | The switch refused/failed |
-| `target.confirmation` | `use` without `--yes` |
-| `target.no-lifecycle` | Game does not implement create/delete |
-| `target.no-create` / `target.no-delete` | Policy forbids it |
-| `target.create-failed` / `delete-failed` | Mutation failure |
-| `target.no-checkpoint` / `checkpoint-failed` / `checkpoint-missing` | Checkpoint required or failed |
+`target.no-game`; `target.no-target`; `target.no-switch` no `IGameTargetSwitch`; `target.ambiguous`; `target.select-failed`; `target.confirmation` `use` without `--yes`; `target.no-lifecycle` no create/delete; `target.no-create`/`target.no-delete` policy forbids; `target.create-failed`/`delete-failed`; `target.no-checkpoint`/`checkpoint-failed`/`checkpoint-missing`.
 
 ## Sharing
-
-| Code | Meaning |
-|---|---|
-| `share.profile-not-found` | Unknown profile/code |
-| `share.game-unsupported` | No `IShareGame` for the game |
-| `share.invalid-profile` | Bad document |
-| `share.sources-not-allowed` | A source prefix was not granted |
-| `share.write-not-allowed` | Write grant missing |
-| `share.local-changes` | Local edits conflict with the update |
-| `share.feed-older` / `revision-conflict` | Revision ordering conflict |
-| `share.feed-unreachable` / `no-feed` | Feed read failure |
-| `share.apply-failed` / `plan-changed` | Apply failed or the plan moved |
-| `share.rollback-unavailable` | No rollback point |
-| `share.auto-apply-unsupported` | Game cannot auto-apply |
-| `share.checkpoint-required` / `checkpoint-failed` | Destructive target not checkpointed |
-| `share.feed-identity-changed` | Feed id/game/target changed |
+`share.profile-not-found`; `share.game-unsupported` no `IShareGame`; `share.invalid-profile`; `share.sources-not-allowed` source prefix not granted; `share.write-not-allowed`; `share.local-changes`; `share.feed-older`/`revision-conflict`; `share.feed-unreachable`/`no-feed`; `share.apply-failed`/`plan-changed`; `share.rollback-unavailable`; `share.auto-apply-unsupported`; `share.checkpoint-required`/`checkpoint-failed`; `share.feed-identity-changed`.
 
 ## Accounts
-
-| Code | Meaning |
-|---|---|
-| `account.provider-unavailable` | Provider module not installed |
-| `account.interactive-required` | Online login needs a prompt channel |
-| `account.timeout` | Provider timed out |
-| `identity-mismatch` | Refresh returned a different profile |
-| capability mismatch | Provider does not advertise the requested capability |
-| `account.required` | Game needs a selected account |
-| OAuth/HTTP failure | Retains provider status and error description |
+`account.provider-unavailable` provider not installed; `account.interactive-required` login needs prompt channel; `account.timeout`; `identity-mismatch` refresh returned different profile; capability mismatch; `account.required` needs selected account; OAuth/HTTP failure retains provider status/error description.
 
 ## Diagnostics and captures
-
-| Code | Meaning |
-|---|---|
-| `diagnostics.unavailable` / `ambiguous-game` / `no-instance` | Capability or target missing |
-| `diagnostics.no-source` / `invalid-request` / `invalid-report` | Bad declaration/request/report |
-| `diagnostics.source-unreadable` | A declared source cannot be read |
-| `captures.unavailable` / `no-source` / `invalid-source` | Capability/source missing or malformed |
-| `captures.invalid-request` / `no-capture` / `share-failed` / `open-failed` | Request or file action failed |
+`diagnostics.unavailable`/`ambiguous-game`/`no-instance`; `diagnostics.no-source`/`invalid-request`/`invalid-report`; `diagnostics.source-unreadable`; `captures.unavailable`/`no-source`/`invalid-source`; `captures.invalid-request`/`no-capture`/`share-failed`/`open-failed`.
 
 ## Recipes and packs
+`pack-feed.signature-invalid`; `pack-feed.digest-mismatch`; `pack-feed.revoked`; `pack-feed.admission-unavailable` no host admission for external pack; `recipe.*` pack missing/unsupported/effects disabled/loader failure; inspect `rl recipe status`.
 
-| Code family | Meaning |
-|---|---|
-| `pack-feed.signature-invalid` | Feed index signature failed |
-| `pack-feed.digest-mismatch` | A pack does not match the index |
-| `pack-feed.revoked` | A pack is revoked |
-| `pack-feed.admission-unavailable` | No host admission for an external pack |
-| `recipe.*` | Pack missing/unsupported/effects disabled/loader failure; inspect `rl recipe status` |
-
-## Platform commands
-
-| Code | Meaning |
-|---|---|
-| `command.failed` | Generic command failure |
-| `UsageError` (envelope status) | Unknown/bare group or bad arguments; exit 2 |
-| `RecoveryRequired` (operation status) | An interrupted operation needs recovery |
-| `module.registry.*` | Registry verify/resolve/download failure; read the diagnostic |
-
-## Reporting a missing code
-
-Add the observed code, the command, the module version and the expected action to
-the module author guide or friction log. A code that cannot name the fixing action is itself a defect.
+## Platform commands and reporting
+`command.failed` generic failure; `UsageError` envelope status unknown/bare group or bad args (exit 2); `RecoveryRequired` interrupted operation needs recovery; `module.registry.*` registry verify/resolve/download failure. Reporting a missing code: add observed code, command, module version and expected action to author guide or friction log; a code without fixing action is itself a defect.

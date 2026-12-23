@@ -2,27 +2,22 @@
 
 Status: current · Owner: rook-devkit · Read next: [CAPABILITY-MAP.md](CAPABILITY-MAP.md), [WORKFLOW.md](WORKFLOW.md)
 
-A single-page model of Rook for an agent that has to choose an edit location. Details live in the
-skills and in the platform's own docs; this page answers "what owns this behavior".
+Single-page model for choosing an edit location; details live in skills and platform docs.
 
 ## Repositories
 
 | Repository | Owns | Must never contain |
 |---|---|---|
-| `rook` | Host, kernel, product workflows, CLI, desktop transport, platform modules (`accounts`, `sharing`), module loader, SDK packaging, sharing | A game module, a game command group, a game name in shared code |
+| `rook` | Host, kernel, product workflows, CLI, desktop transport, platform modules (`accounts`, `sharing`), loader, SDK packaging, sharing | Game module, game command group or game name in shared code |
 | `rook-core` | ABI, command/kernel/game contracts, vocabulary, conformance stub host | A reference to `rook` |
-| `rook-games` | One self-contained corner per compiled game (`games/<id>/{src,modules,tests,registries,scripts}`) | Shared platform logic that another game needs |
+| `rook-games` | One self-contained corner per compiled game (`games/<id>/{src,modules,tests,registries,scripts}`) | Shared logic another game needs |
 | `rook-modules` | Official non-game modules: shared account providers, Steam, netplay, Discord, recipes family packs, library read model/providers | Game-specific branches |
-| `rook-registry` | Signed root index, child registries, revocation feed, recipe feed, release scripts and public keys | Launcher code |
-| `rook-devkit` (this repo) | Agent skills, tooling, briefs, compatibility facts | A second implementation of any of the above |
+| `rook-registry` | Signed root index, child registries, revocation feed, recipe feed, release scripts, public keys | Launcher code |
+| `rook-devkit` | Agent skills, tooling, briefs, compatibility facts | A second implementation of the above |
 
-Direction rule: `rook-core` never references `rook`; `rook` references core contracts; a game
-module references the SDK and its own ecosystem project. Dependencies between repositories are
-path properties in `Directory.Build.props` (`RookRoot`, `CoreRoot`, `ReLibRoot`); Respect.CommandLine
-is consumed from NuGet.
+Direction: `rook-core` never references `rook`; `rook` references core contracts; game module references SDK + its ecosystem project. Cross-repo dependencies are path properties in `Directory.Build.props` (`RookRoot`, `CoreRoot`, `ReLibRoot`); Respect.CommandLine comes from NuGet.
 
-## Layers at runtime
-
+## Runtime layers
 ```text
 rl process
   Re.Cli.App          composition root: paths, store, trust, bundled/user modules, daemon
@@ -33,127 +28,63 @@ rl process
     Re.Application    reconciliation, supervised launch, operations, diagnostics
     Re.Platform.Local XDG paths, SQLite product store, secret service, process sessions
     Re.Cli / UiKit    terminal surface generated from declarations
-  modules/<id>        host-placed modules: protected release members in-process; guest workers or in-process per policy
+  modules/<id>        host-placed modules: protected release members in-process; guest workers or in-process per placement policy
 ```
+`Configure(IModuleConfiguration)` runs before host build: resolve seeded services via `builder.Services`, add plugins, one `IGameStatus` for a game, account/share contributions, doctor probes, daemon handlers. Account/share/game contributions apply only after whole load admitted.
 
-A module's `Configure(IModuleConfiguration)` runs before the plugin host is built. It resolves seeded
-services through `builder.Services`, adds plugins, one `IGameStatus` (for a game), account/share
-contributions, doctor probes and daemon handlers. Account/share/game contributions are applied to
-live registries only after the whole load is admitted.
+## Contracts that matter
 
-## The contracts that matter
-
-| Contract | Assembly / package | What it means |
+| Contract | Package / assembly | Meaning |
 |---|---|---|
-| `ILauncherModule`, `IModuleConfiguration`, `ModuleCommandGroup`, `ModuleServices`, `ModuleOptions` | `Re.Module.Contracts` (`0.1.0-pre`, assembly `5.0.0.0`) | The module entry and configuration seam. `ModuleContract.Version == 5`. |
-| `IGameStatus` + capability interfaces | `Re.Module.Contracts` | One game card; content, saves, backup, diagnostics, captures, update, verify, versions, share, netplay, targets are optional interfaces on the same object. |
-| Product command ergonomics | `Re.Module.Contracts` (`Re.Abi`, `Re.Contracts.Commands`) | `[Command]`, `ProductCommand<,>`, typed results, `FetchView`, consent metadata. |
-| Account launch materials / credential bindings | `Re.Application.Launching` (`IAccountLaunchWorkflow`, `AccountLaunchMaterials`) and `sandbox.grants.json` `credentials[]` | Host-owned account material lease → placeholder injection with only explicit non-secret visible facts; host-resolved `usage: http` header injection per granted-origin/redirect hop, and `usage: launch`/`tool` secret-looking host settings with bounded placeholders injected/substituted and censored host-side, never visible to guests; `launchable.process-start` does not inject credentials. |
-| `Re.Module.Sdk` | `Re.Module.Sdk` package | Contracts plus host/kernel/application/platform/UI/GameKit/Steam for a game that opens kernel sessions or renders terminal output. A compile surface, not a sandbox. |
-| `Re.Module.Testing` | Project reference or package | Real `PluginHost` and CLI dispatcher over an in-memory platform. |
-| Manifest | `module.json` | Identity, kind, distribution, execution, ordering, typed `requires`, settings, capabilities, platforms, catalog and signature fields. Schema 5 is exact and current; package format 2 and signature version 6 are exact. |
+| `ILauncherModule`, `IModuleConfiguration`, `ModuleCommandGroup`, `ModuleServices`, `ModuleOptions` | `Re.Module.Contracts` (`0.1.0-pre`, assembly `5.0.0.0`) | Entry/configuration seam; `ModuleContract.Version == 5` |
+| `IGameStatus` + capability interfaces | `Re.Module.Contracts` | One game card; content, saves, backup, diagnostics, captures, update, verify, versions, share, netplay, targets optional interfaces on same object |
+| Product command ergonomics | `Re.Module.Contracts` (`Re.Abi`, `Re.Contracts.Commands`) | `[Command]`, `ProductCommand<,>`, typed results, `FetchView`, consent metadata |
+| Account launch materials / credentials | `Re.Application.Launching` (`IAccountLaunchWorkflow`, `AccountLaunchMaterials`) and `sandbox.grants.json` `credentials[]` | Host-owned lease → placeholder injection; only explicit non-secret visible facts; `usage: http`/`launch`/`tool` injected/censored host-side; `launchable.process-start` injects none |
+| `Re.Module.Sdk` | `Re.Module.Sdk` package | Contracts plus host/kernel/application/platform/UI/GameKit/Steam for kernel sessions/terminal; compile surface, not sandbox |
+| `Re.Module.Testing` | Project reference or package | Real `PluginHost` and CLI dispatcher over in-memory platform |
+| Manifest | `module.json` | Identity, kind, distribution, execution, ordering, typed `requires`, settings, capabilities, platforms, catalog, signatures; schema 5/format 2/signature v6 exact |
 
-Every game module — official and third-party — uses one authoring and integration model and the
-same `IModuleConfiguration` API. Official status changes admission, trust and placement only,
-never the module API surface. Third-party modules without `sandbox.grants.json` run in-process
-with the full API by default; signed grants opt them into guest placement and acceptance.
-`sandbox.grants.json` is a signed capability declaration for guest execution, not a
-module-selected mode; host consent, admission and placement decide use. `modules.placement`
-(`RL_MODULE_PLACEMENT`) selects `official-guest` (default: granted modules -> guest when
-available; ungranted and guest-unavailable -> in-process), `official-in-process` (official
-add-ons trusted fast path; third-party modules keep the grant/no-grant ladder), `in-process`
-(compatibility escape hatch: guest sandbox disabled for every admitted module) or `force-guest`
-(emergency/strict: signed grants and guest runtime required with no in-process fallback).
-Protected release members stay in-process and are not grant-eligible; guest placement is Linux
-x86-64 only. An explicit per-module unsandboxed grant (CLI/API/backend/desktop UI) overrides guest
-placement for a granted package outside `in-process`/`force-guest`. Official and third-party
-packages are accepted with or without grants;
-official packages without grants are transitional in-process only (not `force-guest` eligible);
-new/migrated official games must ship signed grants and pass guest acceptance, and CI covers both
-placements. Sunrise, SS14, the HoYo family (Genshin, Honkai, HSR, ZZZ), RimWorld, Terraria,
-Minecraft, Hytale and DRG are guest-migrated. Hytale's `accounts.hytale` and SS14's
-`accounts.ss14` account providers are host-trusted components inside the single `hytale` and
-`ss14` game packages (`components.json`); account providers remain a non-guest contribution and
-those components are skipped under `force-guest`. DRG's required `drg-codec` pak codec is a host-trusted component inside the single
-`drg` package (`components.json`) reached through the generic contract lane and
-`ExtensionOperationScope`; `force-guest` refuses/skips it, so DRG pak operations fail closed there
-while the main guest module still loads. `drg-mint` is an independent optional package contributing
-through `drg/integration@2` without modifying DRG source. Generic guest seams include launch arguments, `IExternalHandoff`,
-`ISelectedFileAccess`, forwarded
-share/server-browser(+join)/netplay/attachments and the bounded-JSON contract extension-point lane;
-legacy CLR extension points are in-process only (`guest.legacy-extension-point`).
+Official and third-party game modules share one authoring/`IModuleConfiguration` API; official status changes admission, trust, placement only. Grant/placement policy, guest seams, trust and migration status: [`COMPATIBILITY.md`](COMPATIBILITY.md).
 
 ## Where behavior belongs
 
 | Requirement | Correct seam | Wrong seam |
 |---|---|---|
-| Install game files | `IReconcilable` plan through `ReconciliationWorkflow`, or the store's own installer | A private downloader with no plan, journal or digest |
-| Start a game | `ILaunchable` + approved `LaunchDescription`, or a store handoff | `Process.Start` in a command handler |
-| Show a game in `rl status` | `IGameStatus.InspectAsync` + `AddGame` | A hardcoded platform command |
+| Install game files | `IReconcilable` plan via `ReconciliationWorkflow`, or store installer | Private downloader without plan/journal/digest |
+| Start a game | `ILaunchable` + approved `LaunchDescription`, or store handoff | `Process.Start` in command handler |
+| Show game in `rl status` | `IGameStatus.InspectAsync` + `AddGame` | Hardcoded platform command |
 | Add commands | `[Command]` + `ProductCommand` + `ModuleCommandGroup` | Editing `Re.Cli.App` |
-| Install/list/apply mods | `IContentGame` + `IContentApply` (+ `IContentEdit`) | A second mod manager with its own store |
-| Save snapshots/restore | `ISaveGame`; platform owns capture, manifest and confinement | A module-owned snapshot format |
-| User content backup | `IBackupGame`; platform owns archive and digest | Copying files into a module cache |
-| Auth | `IAccountProvider` (provider) or `IAccountDirectory`/`IAccountSessionBroker` (consumer) | A game-owned token store |
-| Share profiles | `IShareGame`; platform owns codec, revisions and custody | A custom code format |
-| Netplay | `INetplayGame`; provider owns tunnel, invites, lifecycle | A module TCP proxy |
-| Servers | `IServerBrowser` in `ServerBrowserRegistry` | A static list in the CLI |
-| Long background work | `AddDaemonHandler` + `SubmitSpec`/`OperationProgress` | An in-process task with no durable operation |
-| Library card | Contribute `IGameStatus`; library projects it | A second library database |
-| Playtime | `PlayDescriptor` at launch; platform ledger | A module counter |
+| Install/list/apply mods | `IContentGame` + `IContentApply` (+ `IContentEdit`) | Second mod manager/store |
+| Save snapshots/restore | `ISaveGame`; platform owns capture/manifest/confinement | Module-owned snapshot format |
+| User content backup | `IBackupGame`; platform owns archive/digest | Copying files into module cache |
+| Auth | `IAccountProvider` or `IAccountDirectory`/`IAccountSessionBroker` | Game-owned token store |
+| Share profiles | `IShareGame`; platform owns codec/revisions/custody | Custom code format |
+| Netplay | `INetplayGame`; provider owns tunnel/invites/lifecycle | Module TCP proxy |
+| Servers | `IServerBrowser` in `ServerBrowserRegistry` | Static CLI list |
+| Long background work | `AddDaemonHandler` + `SubmitSpec`/`OperationProgress` | In-process task without durable operation |
+| Library card | Contribute `IGameStatus`; library projects it | Second library database |
+| Playtime | `PlayDescriptor` at launch; platform ledger | Module counter |
 
 ## Module lifecycle
-
-1. Discovery reads `modules/*/module.json` from bundled and user roots. `RL_MODULES` replaces the
-   user root; when set, the bundled root is not added.
-2. Admission checks manifest schema 5, package format 2, host API, `kind`, identity,
-   dependencies, contributions and declaration signature version 6, then the PE reference to
-   `Re.Module.Contracts` major 5, then the assembly stamp
-   `[assembly: LauncherModuleContract(ModuleContract.Version)]` (5), then digest/signature/revocation
-   under the trust policy, then placement.
-3. Ordering uses `after` (required) and `afterOptional` (hint), normalized with typed `requires`. A
-   missing required dependency skips the module and its dependents; a cycle is a diagnostic, not a
-   crash.
-4. `Configure` runs during load. Protected release members and modules placed in-process under
-   host policy (ungranted modules, granted modules on platforms without a guest runtime, official
-   add-ons under `official-in-process`, granted modules with an explicit unsandboxed grant, or
-   every module under `in-process`) run in the host process; grants-bearing modules selected for
-   guest placement run through the guest shim/worker. Guest placement requires the Linux x86-64
-   runtime and controls; `force-guest` refuses ungranted modules with no in-process fallback. The loader stages
-   contributions and forks services per module; only a fully admitted module's contributions are
-   absorbed.
-5. Plugins are configured, activated and added to the host. Static game statuses seed the registry;
-   account/share contributions apply after the whole load.
-6. A daemon reload drains sessions, loads a fresh generation into a collectible load context,
-   reactivates, then unloads the old generation. A one-shot CLI exits.
+1. Discovery reads `modules/*/module.json` from bundled and user roots. `RL_MODULES` replaces user root; bundled root not added when set.
+2. Admission: manifest schema 5, package format 2, host API, kind, identity, deps, contributions, declaration signature v6; PE reference to `Re.Module.Contracts` major 5; assembly stamp `[assembly: LauncherModuleContract(ModuleContract.Version)]` (5); digest/signature/revocation under trust policy; placement.
+3. Ordering uses `after` (required) and `afterOptional` (hint), normalized into typed `requires`. Missing required dependency skips module/dependents; cycle is diagnostic, not crash.
+4. `Configure` runs during load. Protected release members and in-process modules run in host; grants-bearing modules selected for guest run through guest shim/worker (Linux x86-64 only; `force-guest` refuses ungranted with no fallback). Loader stages contributions and forks services per module; only fully admitted contributions absorbed.
+5. Plugins configure/activate/add to host; static game statuses seed registry; account/share apply after load.
+6. Daemon reload drains sessions, loads fresh generation into collectible load context, reactivates, unloads old generation. One-shot CLI exits.
 
 ## Runtime state
 
 | Path | Content |
 |---|---|
 | `$XDG_DATA_HOME/rook/cli` | Installed CLI and bundled modules |
-| `$XDG_DATA_HOME/rook/user-modules` | User and registry-installed modules (`RL_MODULES` overrides) |
+| `$XDG_DATA_HOME/rook/user-modules` | User/registry-installed modules (`RL_MODULES` overrides) |
 | `$XDG_DATA_HOME/rook` | Product data (`product.db`, kernel world, library overlay) |
 | `$XDG_CONFIG_HOME/rook` | Configuration |
 | `$XDG_CACHE_HOME/rook` | Metadata, artwork, module registry cache |
 | `$XDG_RUNTIME_DIR/rook` | Daemon socket/token and runtime sessions |
 
-The product store uses SQLite `PRAGMA user_version = 1` and refuses an unknown schema instead of
-migrating it. A module that writes its own durable data owns that format and its recovery; a module
-that uses the kernel journal gets the kernel's guarantees.
+Product store uses SQLite `PRAGMA user_version = 1`, refuses unknown schema, never migrates. Module writing durable data owns format/recovery; kernel journal users get kernel guarantees.
 
-## Documentation index in the platform
-
-| Question | File |
-|---|---|
-| Architecture and components | `rook/docs/architecture.md` |
-| Module SDK, manifest, signing | `rook/docs/module-sdk.md` |
-| Game module checklist | `rook/docs/game-module.md` |
-| Invariants and structural rules | `rook/docs/app-invariants.md` |
-| Accounts | `rook/docs/accounts.md` |
-| Sharing | `rook/docs/sharing.md` |
-| Netplay | `rook/docs/netplay.md` |
-| CLI and JSON | `rook/docs/cli.md` |
-| Known gaps | `rook/docs/known-gaps.md` |
-| Workspace conductor | `rook/workspace/README.md` |
-| Friction register | `rook/workspace/friction/INDEX.md` |
+## Platform docs index
+Architecture/components `rook/docs/architecture.md`; module SDK/manifest/signing `rook/docs/module-sdk.md`; game module checklist `rook/docs/game-module.md`; invariants/structural rules `rook/docs/app-invariants.md`; accounts/sharing/netplay `rook/docs/accounts.md`, `sharing.md`, `netplay.md`; CLI/JSON `rook/docs/cli.md`; known gaps `rook/docs/known-gaps.md`; workspace conductor/friction register `rook/workspace/README.md`, `rook/workspace/friction/INDEX.md`.

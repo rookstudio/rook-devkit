@@ -1,115 +1,30 @@
 # Signing and trust
 
-This reference describes the contract-5 signature model. Source of truth:
-`rook/src/Re.Modules/ModuleTrust.cs`, `rook/src/Re.Modules/CanonicalModuleDescriptor.cs`,
-`rook/docs/module-sdk.md`. `rl module pack` applies the same canonical payload natively.
+Contract-5 signature model. Source of truth: `rook/src/Re.Modules/ModuleTrust.cs`, `CanonicalModuleDescriptor.cs`, `rook/docs/module-sdk.md`. `rl module pack` applies same canonical payload natively.
 
 ## What a signature covers
-
-Signature version **6** is the only accepted signature. It signs the domain-separated canonical
-JSON descriptor (`rook.module.descriptor.v6\n`) emitted by `ModuleDescriptorCanonical`. It binds the
-publisher, module identity and version, entry assembly digest, `minHostApi`, package format 2, the
-schema 5 declarations (kind, distribution, assembly, entry, execution, contract version, ordering,
-normalized dependencies, settings, capabilities, platforms, games and command roots), targets,
-schema references/digests, routes, exports/imports/scopes/limits, descriptor limits and every
-covered file path, byte size and SHA-256.
-
-Versions 1-5 used line-oriented text payloads and are refused. Schema 1-4 manifests and package
-formats other than 2 are also refused. Every listed file path must be relative and safe, resolve
-inside the package directory to a regular file, and match its declared size and digest. Every
-regular file except `module.json` must be listed. The manifest `sha256` must equal the entry file's
-digest.
-
-Verification records `unsigned`, `digest-only`, `signed` or `revoked`. A valid version-6 signature
-over the complete file list and declarations records `signed`. `rl module list` and `module audit`
-report verified evidence without loading module code; a manifest that merely declares a signature
-is not labelled signed until its digest and signature verify.
+Signature version **6** is the only accepted signature; signs domain-separated canonical JSON (`rook.module.descriptor.v6\n`) emitted by `ModuleDescriptorCanonical`. Binds publisher, identity/version, entry assembly digest, `minHostApi`, package format 2, schema 5 declarations (kind, distribution, assembly, entry, execution, contract version, ordering, normalized deps, settings, capabilities, platforms, games, command roots), targets, schema references/digests, routes, exports/imports/scopes/limits, descriptor limits and every covered file path/bytes/SHA-256. Versions 1-5 used line-oriented text payloads and are refused; schema 1-4 and package formats other than 2 refused. Every listed path relative/safe, resolves inside package to regular file matching size/digest; every regular file except `module.json` listed; manifest `sha256` equals entry file digest. Verification records `unsigned`, `digest-only`, `signed` or `revoked`; `signed` only after complete v6 verification, not manifest claim. `rl module list`/`module audit` report verified evidence without loading code.
 
 ## Trust modes
-
-| Mode | Behavior |
-|---|---|
-| `permissive` (default) | Unsigned modules load. A declared digest/signature is still verified and fails closed. A verified v6 signature records `signed`. |
-| `pinned` | Every module requires `sha256` plus signature version 6 from an anchored key. Versions 1-5 are refused. A missing key refuses. |
-
-Evidence recorded per module: `unsigned`, `digest-only`, `signed`, `revoked`. The record is derived
-from verification, not from manifest claims; a manifest that merely contains a signature string is
-not `signed`.
+- `permissive` (default): unsigned loads; declared digest/signature still verified and fails closed; verified v6 records `signed`.
+- `pinned`: requires `sha256` + v6 signature from anchored key; versions 1-5 refused; missing key refuses.
 
 ## Keys and environment
-
-| Variable | Effect |
-|---|---|
-| `RL_MODULE_TRUST_MODE` | `permissive` / `pinned` |
-| `RL_MODULE_TRUST_KEY` | a public key PEM path |
-| `RL_MODULE_TRUST_KEYS` | ordered set, `id=path` separated by `;` (or `:` before another `id=`) |
-| `RL_MODULE_REVOCATIONS` | local signed revocation document (wins over URL) |
-| `RL_MODULE_REVOCATIONS_URL` | override feed URL (no mirror added) |
-| `RL_MODULE_REVOCATION_GRACE_DAYS` | offline grace, default 30 |
-| `RL_REVOCATION_TRUST_KEY` / `RL_REVOCATION_PREVIOUS_TRUST_KEY` | revocation anchors |
-| `RL_MODULE_SIGNING_KEY` | publisher key used by packaging scripts |
-| `RL_REQUIRE_SIGNED_MODULES=1` | packaging refuses an unsigned release |
-| `RL_RELEASE_SIGNING=1` | allows an official key outside GitHub Actions |
-
-A PEM must be a public key and P-256. A private-key PEM is refused. The official private keys never
-enter a checkout.
+`RL_MODULE_TRUST_MODE` (`permissive`/`pinned`); `RL_MODULE_TRUST_KEY` (public key PEM path); `RL_MODULE_TRUST_KEYS` (ordered set `id=path` separated by `;`, or `:` before another `id=`); `RL_MODULE_REVOCATIONS` (local signed revocation document, wins over URL); `RL_MODULE_REVOCATIONS_URL` (feed URL override, no mirror added); `RL_MODULE_REVOCATION_GRACE_DAYS` (offline grace, default 30); `RL_REVOCATION_TRUST_KEY`/`RL_REVOCATION_PREVIOUS_TRUST_KEY` (revocation anchors); `RL_MODULE_SIGNING_KEY` (publisher key for packaging scripts); `RL_REQUIRE_SIGNED_MODULES=1` (refuse unsigned release); `RL_RELEASE_SIGNING=1` (allow official key outside GitHub Actions). PEM must be public P-256; private-key PEM refused. Official private keys never enter a checkout.
 
 ## Revocation
+Signed schema-2 per-domain document configured by path or fetched from official feed with 15-minute cache. Loader matches id/version/assembly digest before assembly admission; missing/unreadable/badly signed/expired-beyond-grace document refuses pinned startup. Schema-1 line documents refused. Startup/module load never fetch; only audit/verify/registry install do. Canonical encoding/watermark/rotation anchors: `rook/docs/module-sdk.md`, `rook/docs/security.md`.
 
-Revocation uses a signed, schema-2 per-domain document configured by path or fetched from the
-official feed with a 15-minute cache. The loader matches id, version and assembly digest before
-assembly admission; a missing, unreadable, badly signed or expired-beyond-grace document refuses
-pinned startup. Schema-1 line-oriented documents are refused. Startup and module load never fetch
-the feed; only audit, verify and registry install do. See `rook/docs/module-sdk.md` and
-`rook/docs/security.md` for the canonical encoding, watermark rules and rotation anchors.
-
-## Signing a package
-
+## Signing and verifying
 ```bash
 openssl ecparam -name prime256v1 -genkey -noout -out publisher-private.pem
 openssl ec -in publisher-private.pem -pubout -out publisher-public.pem
-
 rl module pack <module-dir> --key publisher-private.pem
-# or re-sign an existing package directory with the launcher script:
+# or re-sign existing package dir:
 <rook>/scripts/sign-module.sh <package-dir> publisher-private.pem
+RL_MODULE_TRUST_MODE=pinned RL_MODULE_TRUST_KEY=$PWD/publisher-public.pem rl module verify ./package-dir-or.tar.gz
 ```
-
-`scripts/sign-module.sh` accepts only `--v6`; `--v1` through `--v5` are refused. The script computes
-the entry digest, lists every regular file except `module.json` with its byte size and SHA-256, and
-writes `sha256`, `signature`, `signatureAlgorithm`, `signatureVersion: 6` and `files`. Re-run it
-after any change.
-
-Verify:
-
-```bash
-RL_MODULE_TRUST_MODE=pinned RL_MODULE_TRUST_KEY=$PWD/publisher-public.pem \
-  rl module verify ./package-dir-or.tar.gz
-```
-
-`verify` does not load the assembly or execute module code. `install`/`update` also inspect packages
-data-only before committing; no package code executes during the mutation. The package signature
-binds every listed file, including `sandbox.grants.json` when present. `sandbox.grants.json` is a
-signed capability declaration for guest execution, not a module-selected mode; host consent,
-admission and placement decide use. The next launcher startup places an admitted module by host
-policy (`modules.placement` / `RL_MODULE_PLACEMENT`), using one ladder for official and third-party
-modules: `official-guest` (default: granted modules -> guest when available; ungranted and
-guest-unavailable -> in-process), `official-in-process` (official add-ons trusted fast path;
-third-party modules keep the grant/no-grant ladder), `in-process` (compatibility escape hatch:
-guest sandbox disabled for every admitted module) or `force-guest` (signed grants and guest
-runtime required, no in-process fallback). Ungranted third-party packages run in-process with the
-full API; signed grants opt them into guest placement and acceptance. An explicit per-module
-unsandboxed grant (CLI/API/backend/desktop UI) overrides guest placement for a granted package
-outside `in-process`/`force-guest`. Protected release members stay in-process and are not
-grant-eligible; guest placement is Linux x86-64 only. Official packages are
-accepted with or without grants; official packages without grants are transitional in-process only
-(not `force-guest` eligible); new/migrated official games ship signed grants and pass guest
-acceptance. Signing is admission control, not a sandbox: an unsandboxed in-process module has full
-launcher-user rights and its grant is bound to exact module identity/profile, requires double
-confirmation, is invalidated by any update/identity change and has no guest-failure fallback.
+`sign-module.sh` accepts only `--v6` (`--v1`..`--v5` refused); computes entry digest, lists every regular file except `module.json` with bytes/SHA-256, writes `sha256`, `signature`, `signatureAlgorithm`, `signatureVersion: 6`, `files`; re-run after any change. `verify`/`install`/`update` inspect data-only and never load/execute module code. Signature binds every listed file including `sandbox.grants.json` when present. Placement after admission is host policy; grants/placement/guest rules and trust boundaries: [`../../../docs/COMPATIBILITY.md`](../../../docs/COMPATIBILITY.md). Signing is admission control, not a sandbox: unsandboxed in-process module has full launcher-user rights; grant bound to exact identity/profile, requires double confirmation, invalidated by update/identity change, no guest-failure fallback.
 
 ## Rotation
-
-A rotation keeps the old anchor accepted during a window and signs the new document with the new
-key. The launcher supports a primary and an optional previous anchor for update/revocation/module;
-registry rotation is staged separately. Do not delete the old public key before every deployment
-has the new one.
+Keep old anchor accepted during window and sign new document with new key. Launcher supports primary + optional previous anchor for update/revocation/module; registry rotation staged separately. Do not delete old public key before every deployment has new one.
