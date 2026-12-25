@@ -25,7 +25,9 @@ Optional native `dev` module powers `tools/rook dev`, `audit`, `registry`: `rl m
 `rl module check ~/src/Acme.Game --tests` reads manifest with host reader, builds/tests, checks entry/dependency ABI, reports next action. `--load` adds structural entry metadata check (no assembly load/module execution); behavior still needs tests/`ModuleTestHost`.
 
 ### 4. Read in order
-1. `skills/rook-orientation/SKILL.md` (map/rules). 2. `skills/rook-module-design/SKILL.md` (data pack, extension, compiled game, platform change). 3. `skills/rook-game-integration/SKILL.md` (game). 4. `rook-content-mods`, `rook-accounts-identity` as needed. 5. `skills/rook-testing-verification/SKILL.md` (prove). 6. `skills/rook-packaging-registry/SKILL.md` (package/publish). 7. `skills/rook-autonomous-delivery/SKILL.md` (no-human loop). Load one at a time; follow its "next" pointer.
+1. `skills/rook-orientation/SKILL.md` (map/rules). 2. `skills/rook-module-design/SKILL.md` (data pack, extension, compiled game, platform change; desktop reuse in [`references/desktop-reuse.md`](../skills/rook-module-design/references/desktop-reuse.md)). 3. `skills/rook-game-integration/SKILL.md` (game). 4. `rook-content-mods`, `rook-accounts-identity` as needed. 5. `skills/rook-testing-verification/SKILL.md` (prove). 6. `skills/rook-packaging-registry/SKILL.md` (package/publish). 7. `skills/rook-autonomous-delivery/SKILL.md` (no-human loop). Load one at a time; follow its "next" pointer.
+
+Before any desktop page, game workspace or native view, read the [desktop reuse rules](../skills/rook-module-design/references/desktop-reuse.md), check `./tools/rook map desktop`, and answer the canonical [Desktop UX checklist](https://github.com/rookstudio/rook/blob/main/docs/desktop-modules-roadmap.md#desktop-ux-checklist).
 
 ### 5. Package and verify
 ```bash

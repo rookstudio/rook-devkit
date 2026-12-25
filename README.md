@@ -75,7 +75,7 @@ Current launcher release with module contract 5 (or contract-5 source build for 
 
 ## Reuse before adding
 
-Search skills and public contracts for an existing seam; use shared installer, launcher, account store, content store, save/backup, target, UI and diagnostics services. If none exists, add a `ROOK-FRICTION.md` entry naming the generalized mechanism:
+Search skills and public contracts for an existing seam; use shared installer, launcher, account store, content store, save/backup, target, UI and diagnostics services. For desktop pages, game workspaces and native views, start with [`desktop-reuse.md`](skills/rook-module-design/references/desktop-reuse.md), the [canonical Desktop UX checklist](https://github.com/rookstudio/rook/blob/main/docs/desktop-modules-roadmap.md#desktop-ux-checklist) and `./tools/rook map desktop`: typed surface/layout first, no `Rook.Desktop.App` dependency, shared Respect controls and operation feedback. If none exists, add a `ROOK-FRICTION.md` entry naming the generalized mechanism:
 ```bash
 ./tools/rook friction add "No shared launch probe" --area launch \
   --observed "the module guessed an executable path" --seam "a target-aware launch probe shared by every native game"

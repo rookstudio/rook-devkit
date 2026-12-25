@@ -15,6 +15,7 @@ docs/CAPABILITY-MAP.md; it keeps no second copy of the map.
 
 Examples:
   tools/rook map
+  tools/rook map desktop
   tools/rook map accounts
   tools/rook map "registry"
 USAGE

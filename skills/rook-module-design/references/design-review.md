@@ -41,6 +41,12 @@ Use before implementation and before packaging. Answer every question with a pat
 - [ ] Consent flags carry `ParamEffect`; `Requires` used where a modifier needs `--yes`.
 - [ ] Refusals carry code, message and `Next` command.
 
+## Desktop
+- [ ] Typed data surface (`ModuleSurface`, `SurfaceForm`, `SurfaceExchangeRequest`, `GameTab`/`GameMenu`) and `GameWorkspaceLayout`/`GameBranding`/`GameCapabilities`/`GameTargetRules` cover the screen before a native view; terms, policies and capabilities are data, never host branches on game/module id.
+- [ ] Optional native view references `Rook.Desktop.Sdk` + `Respect.Avalonia.UI` only (no `Rook.Desktop.App`), uses scoped `DesktopSurfaceContext` actions, `IDesktopNavigationStatus` for sidebar badge/activity, shared controls/tokens, `PageTab` vs segmented scope, `DesktopMenu` vs host dialogs; checked light/dark, accent, reduced motion, narrow/wide and controller.
+- [ ] Ordinary launch stays one-click with plan-bound consent; target add uses the in-page `IDesktopTargetCatalog` flow with Back aligned to page tools and no flat duplicate; the content manager reuses shared selection/dependencies/installed state by provider project id; operations use the host board and typed commands with game/target ids, with no custom dock or progress UI.
+- [ ] Shared extraction waits for two real consumers, can be named without a game/provider, and removes duplicates; answers the canonical checklist and [`desktop-reuse.md`](desktop-reuse.md) with evidence.
+
 ## Proof
 - [ ] Conformance test with the right `ModuleKind`.
 - [ ] `ModuleTestHost` load, command listing, game status and one command run.

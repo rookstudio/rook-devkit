@@ -8,7 +8,7 @@ description: Design a Rook module before writing code. Chooses data pack vs exte
 Use before creating a project. Rook owns installation, launch supervision, accounts, content deployment, saves, sharing, netplay, status projection, CLI generation and daemon. Module supplies game-specific facts/decisions to those seams.
 
 ## 0. Reuse gate
-(1) Does platform already expose this (`IGameStatus`, `IContentApply`, `ISaveGame`, `IBackupGame`, `IShareGame`, `INetplayGame`, `IServerBrowser`, `IAccountProvider`, `AddDaemonHandler`, command declarations, kernel plans)? (2) Does shared module/`Re.GameKit` generalize it? (3) Is difference game-specific data or missing seam? (4) If missing, can it be added once to `rook`/`rook-core` for every game? A per-game copy is last resort. Record gap without asking: `./tools/rook friction add "No shared <behavior> seam" --area <area> --observed "..." --workaround "..." --seam "the general mechanism that should exist"`. `ROOK-FRICTION.md` stays local; repeated entries guide seam generalization.
+(1) Does platform already expose this (`IGameStatus`, `IContentApply`, `ISaveGame`, `IBackupGame`, `IShareGame`, `INetplayGame`, `IServerBrowser`, `IAccountProvider`, `AddDaemonHandler`, command declarations, kernel plans, `ModuleSurface`/`GameWorkspaceLayout`, `Respect.Avalonia.UI`)? (2) Does shared module/`Re.GameKit` generalize it? (3) Is difference game-specific data or missing seam? (4) If missing, can it be added once to `rook`/`rook-core` for every game? A per-game copy is last resort. Record gap without asking: `./tools/rook friction add "No shared <behavior> seam" --area <area> --observed "..." --workaround "..." --seam "the general mechanism that should exist"`. `ROOK-FRICTION.md` stays local; repeated entries guide seam generalization.
 
 ## 1. Choose integration level
 Stop at first yes:
@@ -40,6 +40,7 @@ A pack and compiled module must not both claim `eco:<id>`: registry keeps first 
 | Servers / library cards/play stats/routing | `IServerBrowser` + registry / `IGameStatusRegistry` + library modules | Static list / second library store |
 | Updates/verify/versions | `IGameUpdate`, `IGameVerify`, `IGameVersions`, `IContentUpdate` | Private updater |
 | Diagnostics/captures / CLI/GUI / background / discovery | `IDiagnostics`, `ICaptureSource` / declarations+`FetchView` / `AddDaemonHandler`+kernel ops / `Re.GameKit.Installs` | Unbounded log scraping / custom renderer / fire-and-forget / hand-scanned paths |
+| Desktop page, game workspace, shared controls | `ModuleSurface`/`GameWorkspaceLayout`/`SurfaceForm`/`SurfaceExchange` + `Respect.Avalonia.UI`; optional `Rook.Desktop.Sdk` | `Rook.Desktop.App` reference / custom control kit before two consumers / per-game host branch / second operation dock |
 
 ## 3. Design checklist
 - [ ] Level justified; no data-pack-eligible compiled module without `templates/pack-exception.md`.
@@ -49,10 +50,11 @@ A pack and compiled module must not both claim `eco:<id>`: registry keeps first 
 - [ ] Command options avoid launcher globals (`--profile`, `--root`, `--json`, `--no-color`, `--help`); nested `rl dev` injects profile/JSON and collision exits 2.
 - [ ] Secrets only via `SecretRef`/session lease; no tokens in facts/argv/env/JSON/logs.
 - [ ] Unsandboxed grants treated as dangerous (full launcher-user rights; plan/grant/revoke; exact identity; no fallback; ignored by `force-guest`).
+- [ ] Desktop: typed `ModuleSurface`/`GameWorkspaceLayout` first; native `Rook.Desktop.Sdk` only for specialized interaction and no `Rook.Desktop.App` dependency; shared controls/tokens, content manager, operation board and usual one-click launch reused ([desktop-reuse.md](references/desktop-reuse.md)).
 - [ ] Tests cover shape, journey, consent refusal, one recovery path; package/version/trust mode named/verified.
 
 ## Red flags
-New downloader with retry/cache/digest; token in facts/JSON/env; `Process.Start` in handler; module-owned SQLite content DB; custom renderer/ANSI logo; fake instance from `AddGame`; disk writes in `Configure`; manifest capabilities never implemented; treating `sandbox.grants.json`/`execution` as authority/placement selector; wildcards/undeclared credential origins; official-only API path/second module model/direct privileged effect; second registration instead of interface on game status.
+New downloader with retry/cache/digest; token in facts/JSON/env; `Process.Start` in handler; module-owned SQLite content DB; custom renderer/ANSI logo; `Rook.Desktop.App` reference or desktop service locator; host branch on game/module id; reimplemented Respect control or second operation dock; fake instance from `AddGame`; disk writes in `Configure`; manifest capabilities never implemented; treating `sandbox.grants.json`/`execution` as authority/placement selector; wildcards/undeclared credential origins; official-only API path/second module model/direct privileged effect; second registration instead of interface on game status.
 
 ## Next
-Game: `rook-game-integration`. Content/saves/backup/diagnostics: `rook-content-mods`. Accounts: `rook-accounts-identity`. Proof: `rook-testing-verification`. Ship: `rook-packaging-registry`. References: [`references/contribution-seams.md`](references/contribution-seams.md), [`references/design-review.md`](references/design-review.md).
+Game: `rook-game-integration`. Content/saves/backup/diagnostics: `rook-content-mods`. Accounts: `rook-accounts-identity`. Proof: `rook-testing-verification`. Ship: `rook-packaging-registry`. References: [`references/contribution-seams.md`](references/contribution-seams.md), [`references/design-review.md`](references/design-review.md), [`references/desktop-reuse.md`](references/desktop-reuse.md). Canonical desktop checklist: [desktop-modules-roadmap.md#desktop-ux-checklist](https://github.com/rookstudio/rook/blob/main/docs/desktop-modules-roadmap.md#desktop-ux-checklist).

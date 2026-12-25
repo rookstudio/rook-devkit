@@ -11,6 +11,13 @@ Use before merging/publishing. Answer with a path, test or command.
 - [ ] Install, launch, account, content, save, backup, diagnostics, command and UI behavior use platform/shared seams unless brief records why not.
 - [ ] Missing/awkward seam has `ROOK-FRICTION.md` entry with generalized fix; no per-game copy of platform downloader/store/account vault/renderer.
 
+## Desktop and UI
+- [ ] Presentation is data first: `ModuleSurface` (`SurfaceSection`/`SurfaceItem`/`SurfaceMount`/`SurfaceForm`/`SurfaceExchangeRequest`) and `GameWorkspaceLayout`/`GameBranding`/`GameCapabilities`/`GameTargetRules` supply terms, policies and capabilities; the host never branches on a game or module id.
+- [ ] Native view only for specialized interaction: references `Rook.Desktop.Sdk` + `Respect.Avalonia.UI` (never `Rook.Desktop.App`), uses scoped `DesktopSurfaceContext` actions, `IDesktopNavigationStatus` (`Badge`, `IsBusy`) instead of shifting bars or adding placements, and keeps unsupported snapshots on the data fallback.
+- [ ] Controls and states: shared `Respect.Avalonia.UI` controls/tokens (`PageHeader`, `PageToolbar`, `PageTab` vs segmented `Border.segments`/`Button.segment` scope, `DetailCard`, `ActionRow`, `Glyph`/`GlyphArtwork`, `SelectionMarker`), `GameArtwork`/`GameWordmark`, `DesktopMenu` for menus vs host dialogs for consent/review, search/dropdowns/focus/controller; checked accent, light/dark, reduced motion and narrow/wide in Gallery.
+- [ ] Flow reuse: ordinary launch stays one-click with plan-bound consent (extra effects, diagnostics or overrides use host consent); target add is the in-page `IDesktopTargetCatalog` flow with Back beside page tools and no flat duplicate; content manager reuses shared selection, dependencies and installed state by provider project id; operations use the host board and typed commands carrying `GameId`/`TargetId`; no custom dock, progress, dialog or consent infrastructure.
+- [ ] Shared extraction waits for two real consumers, can be named without game/provider id, and removes duplicates; existing controls were checked first; [desktop rules](../skills/rook-module-design/references/desktop-reuse.md) and the canonical [Desktop UX checklist](https://github.com/rookstudio/rook/blob/main/docs/desktop-modules-roadmap.md#desktop-ux-checklist) are answered with evidence.
+
 ## Status and surface
 - [ ] `InspectAsync` is local, read-only, cheap (no network/writes/process); steps ordered, each undone step names one pasteable command.
 - [ ] `NextCommand` typed (`Next` prose); `Capabilities` match reality; `InstallState`/`InstallEvidence` use local evidence; `Facts` are stable machine keys, not sentences.
