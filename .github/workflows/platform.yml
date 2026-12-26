@@ -27,28 +27,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       # Rook's project graph expects rook/ and rook-core/ to be siblings. Match that layout
       # instead of teaching the platform a CI-only path shape.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: rookstudio/rook
           path: ws/rook
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: rookstudio/rook-core
           path: ws/rook-core
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: rookstudio/rook-registry
           path: ws/rook-registry
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
 
@@ -75,7 +75,7 @@ jobs:
 
       - name: Upload smoke logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: platform-logs
           if-no-files-found: ignore
