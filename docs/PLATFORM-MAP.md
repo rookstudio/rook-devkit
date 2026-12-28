@@ -1,6 +1,6 @@
-# Platform map
-
 Status: current · Owner: rook-devkit · Read next: [CAPABILITY-MAP.md](CAPABILITY-MAP.md), [WORKFLOW.md](WORKFLOW.md)
+
+# Platform map
 
 Single-page model for choosing an edit location; details live in skills and platform docs.
 
@@ -27,7 +27,7 @@ rl process
     Re.Product        surface-neutral contracts, presentation, workflows
     Re.Application    reconciliation, supervised launch, operations, diagnostics
     Re.Platform.Local XDG paths, SQLite product store, secret service, process sessions
-    Re.Cli / UiKit    terminal surface generated from declarations
+    Re.Cli            terminal surface generated from declarations
   modules/<id>        host-placed modules: protected release members in-process; guest workers or in-process per placement policy
 ```
 `Configure(IModuleConfiguration)` runs before host build: resolve seeded services via `builder.Services`, add plugins, one `IGameStatus` for a game, account/share contributions, doctor probes, daemon handlers. Account/share/game contributions apply only after whole load admitted.

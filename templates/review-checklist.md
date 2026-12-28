@@ -1,3 +1,5 @@
+Status: current · Owner: rook-devkit · Read next: [Desktop reuse](https://github.com/rookstudio/rook-devkit/blob/main/skills/rook-module-design/references/desktop-reuse.md)
+
 # Module review checklist
 
 Use before merging/publishing. Answer with a path, test or command.
@@ -14,7 +16,7 @@ Use before merging/publishing. Answer with a path, test or command.
 ## Desktop and UI
 - [ ] Presentation is data first: `ModuleSurface` (`SurfaceSection`/`SurfaceItem`/`SurfaceMount`/`SurfaceForm`/`SurfaceExchangeRequest`) and `GameWorkspaceLayout`/`GameBranding`/`GameCapabilities`/`GameTargetRules` supply terms, policies and capabilities; the host never branches on a game or module id.
 - [ ] Native view only for specialized interaction: references `Rook.Desktop.Sdk` + `Respect.Avalonia.UI` (never `Rook.Desktop.App`), uses scoped `DesktopSurfaceContext` actions, `IDesktopNavigationStatus` (`Badge`, `IsBusy`) instead of shifting bars or adding placements, and keeps unsupported snapshots on the data fallback.
-- [ ] Controls and states: shared `Respect.Avalonia.UI` controls/tokens (`PageHeader`, `PageToolbar`, `PageTab` vs segmented `Border.segments`/`Button.segment` scope, `DetailCard`, `ActionRow`, `Glyph`/`GlyphArtwork`, `SelectionMarker`), `GameArtwork`/`GameWordmark`, `DesktopMenu` for menus vs host dialogs for consent/review, search/dropdowns/focus/controller; checked accent, light/dark, reduced motion and narrow/wide in Gallery.
+- [ ] Controls and states: shared `Respect.Avalonia.UI` controls/tokens (`PageHeader`, `PageToolbar`, `PageTab` vs segmented `Border.segments`/`Button.segment` scope, `DetailCard`, `ActionRow`, `Glyph`/`GlyphKind`, `SelectionMarker`, `RespectMotion`), `GameArtwork`/`GameWordmark`, `DesktopMenu` for menus vs host dialogs for consent/review, search/dropdowns/focus/controller; checked accent, light/dark, reduced motion and narrow/wide on the affected screen in the running launcher.
 - [ ] Flow reuse: ordinary launch stays one-click with plan-bound consent (extra effects, diagnostics or overrides use host consent); target add is the in-page `IDesktopTargetCatalog` flow with Back beside page tools and no flat duplicate; content manager reuses shared selection, dependencies and installed state by provider project id; operations use the host board and typed commands carrying `GameId`/`TargetId`; no custom dock, progress, dialog or consent infrastructure.
 - [ ] Shared extraction waits for two real consumers, can be named without game/provider id, and removes duplicates; existing controls were checked first; [desktop rules](../skills/rook-module-design/references/desktop-reuse.md) and the canonical [Desktop UX checklist](https://github.com/rookstudio/rook/blob/main/docs/desktop-modules-roadmap.md#desktop-ux-checklist) are answered with evidence.
 

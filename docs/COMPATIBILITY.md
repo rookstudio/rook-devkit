@@ -1,6 +1,6 @@
-# Compatibility
-
 Status: current · Owner: rook-devkit · Read next: [PLATFORM-MAP.md](PLATFORM-MAP.md), [ONBOARDING.md](ONBOARDING.md)
+
+# Compatibility
 
 The launcher owns manifest reader, loader, trust audit and authoring gates; the devkit follows that line and keeps no separate schema.
 
@@ -15,6 +15,10 @@ The launcher owns manifest reader, loader, trust audit and authoring gates; the 
 | Signing | ECDSA P-256, canonical descriptor signature version 6 only |
 
 Entry assembly must reference `Re.Module.Contracts` major 5; PE reference is authoritative, `minHostApi` is not negotiation.
+
+Native desktop views must be built against the target launcher's `Rook.Desktop.Sdk` and
+`Respect.Avalonia.UI` together. Rebuild views using enum-based icons for hosts with value-type
+`GlyphKind` icons. Data-only `SurfaceGlyph` declarations do not require a native view.
 
 ## Authoring commands
 

@@ -114,14 +114,20 @@ into another module's tree.
   or a shifting toolbar/bar for status, and do not add a second placement.
 - **Glyphs, artwork and wordmarks:** data surfaces use `SurfaceGlyph` (`Name`, optional
   `Outline`/`Detail` on a 24-unit square with `M L H V Q C Z`, `Rotation`, `Lift`,
-  `DetailRotation`) and `GameBranding`/`ImageRef`. Native views use `Glyph` (`GlyphKind`, or
-  `GlyphArtwork.TryCreate` for validated custom paths), `GameArtwork` (`ArtworkSlot.Cover`,
+  `DetailRotation`) and `GameBranding`/`ImageRef`. Native views use `Glyph.Kind` for both
+  built-ins (`GlyphKind.Search`) and module icons. Define a static property once, e.g.
+  `public static GlyphKind Peak { get; } = GlyphKind.Create("M3 19L12 5L21 19Z", lift: 1);`
+  and bind `Kind="{x:Static local:Icons.Peak}"`. No registration is needed. Use `GameArtwork` (`ArtworkSlot.Cover`,
   `Scene`, `Logo`, `Tile`, `TileLogo`) and `GameWordmark`. Do not redraw logos/wordmarks, replace
   fallback art or rely on color alone.
+- **Motion:** reuse `RespectMotion` presets and `MotionTrack` for interactive values that can
+  change mid-transition. Keep a track with its control and retarget it on input instead of
+  starting a timer per click. See **Motion** and **Glyphs** in the standalone Respect gallery.
 - **States to check:** light/dark, host accent, icon style/animation, reduced motion (host `motion`
   and `RespectGlyphMotion`; honor `Glyph.Animated`), narrow/wide reflow (`Breakpoint`), keyboard,
-  pointer and controller. Preview in `Respect.Avalonia.UI.Gallery` and `Rook.Desktop.Gallery`
-  (`desktop-queues`), and keep the author template's independent control library pattern.
+  pointer and controller. Use `Respect.Avalonia.UI.Gallery` for individual controls. For screens,
+  run `ROOK_DEV_PROFILE="$(mktemp -d)" ./workspace/dev.sh` from the launcher checkout and open
+  the affected route with the module loaded. Reuse the printed profile path to check restoration.
 
 ## 4. Game flows, content and operations
 
@@ -182,4 +188,4 @@ into another module's tree.
 
 Before asking for review, answer the [author review checklist](https://github.com/rookstudio/rook-devkit/blob/main/templates/review-checklist.md)
 and the canonical [Desktop UX checklist](https://github.com/rookstudio/rook/blob/main/docs/desktop-modules-roadmap.md#desktop-ux-checklist)
-with paths, type names or a Gallery/preview check, not "it follows the style".
+with paths, type names and the route and states checked in the running launcher.

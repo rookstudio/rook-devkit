@@ -19,7 +19,7 @@ For changes inside `rook`, `rook-core`, platform modules and workspace conductor
 | Reconciliation, launch workflow, operations, diagnostics | `rook/src/Re.Application` |
 | Product contracts, presentation, library authority | `rook/src/Re.Product` |
 | XDG paths, SQLite state, secret service, process sessions | `rook/src/Re.Platform.Local` |
-| CLI surface, manual, completion | `rook/src/Re.Cli`, `Re.Cli.UiKit` |
+| CLI surface, manual, completion, terminal layouts | `rook/src/Re.Cli` |
 | Composition root, bundled modules, daemon wiring | `rook/src/Re.Cli.App` |
 | Loader, manifest, trust, registry client, `rl module` | `rook/src/Re.Modules` |
 | Test host | `rook/src/Re.Module.Testing` |
