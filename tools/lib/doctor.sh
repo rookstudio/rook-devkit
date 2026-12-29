@@ -212,6 +212,7 @@ done
 
 if (( json )); then
   tmp="$(mktemp)"
+  trap 'rm -f "$tmp"' EXIT
   {
     for i in "${!check_status[@]}"; do
       printf '%s\t%s\t%s\t%s\n' \

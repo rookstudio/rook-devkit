@@ -45,4 +45,6 @@ args=(module check "$(to_native_path "$path")")
 
 clean="$(mktemp -d "${TMPDIR:-/tmp}/rook-check-modules.XXXXXX")"
 trap 'rm -rf "$clean"' EXIT
-RL_MODULES="$(to_native_path "$clean")" exec "$rl" "${args[@]}"
+status=0
+RL_MODULES="$(to_native_path "$clean")" "$rl" "${args[@]}" || status=$?
+exit "$status"
