@@ -19,7 +19,7 @@ Script isolates `HOME`, `XDG_*`, `NUGET_PACKAGES`, `DOTNET_CLI_HOME`, unsets `RO
 ## Run
 ```bash
 RL_BINARY=/path/to/rl RL_SDK_FEED=/path/to/sdk-feed ./tests/external.sh
-RL_BINARY=../rook/src/Re.Cli.App/bin/Debug/net10.0/rl RL_SDK_FEED=../rook/artifacts/sdk-feed ./tests/external.sh
+RL_BINARY=../rook/src/Re.Cli.App/bin/Debug/net11.0/rl RL_SDK_FEED=../rook/artifacts/sdk-feed ./tests/external.sh
 ```
 Release feed sits beside `rl` as `sdk-feed/`; source feed is `rook/artifacts/sdk-feed` from `rook/scripts/pack-sdk.sh`. Default versions are newest feed version carrying Contracts/Testing/Analyzers (and Sdk for dev-loop) together; override `RL_CONTRACTS_VERSION`/`RL_TESTING_VERSION` (analyzers follow contracts). `RL_DEV_PACKAGE` installs `dev-*.tar.gz` into temp profile to exercise `rl dev test`; else uses exposed `dev` or reports named skip. Local repacks under `0.1.0-pre` need fresh `NUGET_PACKAGES`; published feeds bump version instead of replacing bytes. Green ends with one `EXTERNAL GREEN` line + evidence summary. Exit codes: `0` all required steps passed (optional dev may skip); `1` proof step failed (log tail printed); `2` prerequisite missing/wrong (unset env, non-contract-5 `rl`, no .NET SDK, no matching feed packages).
 
@@ -37,7 +37,7 @@ Isolates same env, unsets ambient Rook roots/module paths, removes work tree and
 ```bash
 RL_BINARY=/path/to/rl RL_SDK_FEED=/path/to/sdk-feed RL_DEV_PACKAGE=/path/to/dev-0.19.0-pre.tar.gz ./tests/dev-loop.sh
 ```
-Sibling checkouts use `RL_BINARY=../rook/src/Re.Cli.App/bin/Debug/net10.0/rl`, `RL_SDK_FEED=../rook/artifacts/sdk-feed`, `RL_DEV_PACKAGE=../rook-modules/registries/dev/packages/dev-0.19.0-pre.tar.gz`. Green prints `DEV LOOP GREEN` + dev version/module id/install-load-commands/scenario exit codes/isolation paths; exit codes match external proof; unset `RL_DEV_PACKAGE` is named `DEV LOOP SKIP` exit `2`, never pass.
+Sibling checkouts use `RL_BINARY=../rook/src/Re.Cli.App/bin/Debug/net11.0/rl`, `RL_SDK_FEED=../rook/artifacts/sdk-feed`, `RL_DEV_PACKAGE=../rook-modules/registries/dev/packages/dev-0.19.0-pre.tar.gz`. Green prints `DEV LOOP GREEN` + dev version/module id/install-load-commands/scenario exit codes/isolation paths; exit codes match external proof; unset `RL_DEV_PACKAGE` is named `DEV LOOP SKIP` exit `2`, never pass.
 
 ## Not covered / gate
 Not covered: real game/store/account paths, live launch/playtime/saves; signing/`provenance.json`/trust/registry publication/revocation (unsigned archive; see [`rook-packaging-registry`](../skills/rook-packaging-registry/SKILL.md)); desktop/daemon; dev module when launcher lacks it (named skip). `tests/check.sh --lint-only` syntax-checks both scripts but runs neither (needs `rl`, feed, dev package); source path stays [`platform.sh`](../tests/platform.sh).

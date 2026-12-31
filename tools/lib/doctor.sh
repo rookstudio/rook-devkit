@@ -58,10 +58,10 @@ dotnet_version=""
 if have dotnet; then
   dotnet_version="$(dotnet --version 2>/dev/null || true)"
 fi
-if [[ -n "$dotnet_version" ]]; then
+if [[ "$dotnet_version" =~ ^11\.0\.([0-9]+)$ ]] && (( 10#${BASH_REMATCH[1]} >= 101 )); then
   add_check PASS "dotnet" "$dotnet_version" ""
 else
-  add_check FAIL "dotnet" "not found" "Install the .NET 10 SDK."
+  add_check FAIL "dotnet" "${dotnet_version:-not found}" "Install the stable .NET 11 SDK (11.0.101 or later in the 11.0 line)."
 fi
 
 for tool in cargo protoc; do

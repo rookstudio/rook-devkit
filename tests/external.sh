@@ -51,7 +51,7 @@ feed="$RL_SDK_FEED"
 [[ -d "$feed" ]] || prereq "RL_SDK_FEED '$feed' is not a directory"
 feed="$(cd "$feed" && pwd)"
 command -v dotnet >/dev/null 2>&1 \
-  || prereq "dotnet (.NET 10 SDK) is not on PATH"
+  || prereq "dotnet (.NET 11 SDK) is not on PATH"
 
 version_line="$("$rl" --no-color --version 2>/dev/null | head -1 || true)"
 case "$version_line" in

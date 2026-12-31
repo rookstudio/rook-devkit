@@ -6,7 +6,7 @@ Status: current · Owner: rook-devkit · Read next: [WORKFLOW.md](WORKFLOW.md), 
 Install current Rook launcher release and follow `rook/docs/install.md`. Rook is pre-release; launcher, support matrix and release notes are authority for host status. This devkit starts when adding or changing module behavior.
 
 ## Path B - Add a module
-No Rook source checkout required; need launcher release, .NET 10 SDK, Python 3 for devkit helpers.
+No Rook source checkout required; need launcher release, .NET 11 SDK, Python 3 for devkit helpers.
 
 ### 1. Install launcher and devkit
 ```bash

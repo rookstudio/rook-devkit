@@ -60,7 +60,7 @@ feed="$(cd "$feed" && pwd)"
 rl="$(cd "$(dirname "$rl")" && pwd)/$(basename "$rl")"
 dev_package="$(cd "$(dirname "$dev_package")" && pwd)/$(basename "$dev_package")"
 command -v dotnet >/dev/null 2>&1 \
-  || prereq "dotnet (.NET 10 SDK) is not on PATH"
+  || prereq "dotnet (.NET 11 SDK) is not on PATH"
 command -v tar >/dev/null 2>&1 || prereq "tar is not on PATH"
 command -v python3 >/dev/null 2>&1 || prereq "python3 is not on PATH"
 

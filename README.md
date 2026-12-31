@@ -40,7 +40,7 @@ Devkit wrappers: `./tools/rook new-module Acme.Game --output ~/src` (or `--templ
 
 ## Prerequisites
 
-Current launcher release with module contract 5 (or contract-5 source build for platform work); .NET 10 SDK; Python 3 for devkit helpers (`brief`, `friction` redaction, `install-skills`) and native audit scorecard; Bash 4+ on Linux/macOS or Git for Windows; optional `dev` module for `dev`/`audit`/`registry`; publisher ECDSA P-256 private key only when signing (launcher never needs it). `jq`, GNU tar and `openssl` are not required for authoring.
+Current launcher release with module contract 5 (or contract-5 source build for platform work); .NET 11 SDK; Python 3 for devkit helpers (`brief`, `friction` redaction, `install-skills`) and native audit scorecard; Bash 4+ on Linux/macOS or Git for Windows; optional `dev` module for `dev`/`audit`/`registry`; publisher ECDSA P-256 private key only when signing (launcher never needs it). `jq`, GNU tar and `openssl` are not required for authoring.
 
 ## What is in the box
 
