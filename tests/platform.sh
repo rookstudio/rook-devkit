@@ -38,10 +38,19 @@ case "$line" in
   *"module contract "[0-9]*) ;;
   *) printf 'platform: this check needs a module-contract binary, got: %s\n' "$line" >&2; exit 2 ;;
 esac
-if ! "$rl" --no-color module pack --help 2>&1 | grep -q 'rl module pack'; then
-  printf 'platform: this launcher has no `module pack`; update the rook checkout (native authoring is required)\n' >&2
+pack_help="$("$rl" --no-color module pack --help 2>&1)" || {
+  printf 'platform: `rl module pack --help` failed:\n%s\n' "$pack_help" >&2
   exit 2
-fi
+}
+pack_help_flat="$(printf '%s' "$pack_help" | tr -s '[:space:]' ' ')"
+case "$pack_help_flat" in
+  *"rl module pack"*) ;;
+  *)
+    printf 'platform: this launcher has no `module pack`; update the rook checkout (native authoring is required)\n' >&2
+    printf '%s\n' "$pack_help" >&2
+    exit 2
+    ;;
+esac
 native_dev=0
 dev_help="$("$rl" --no-color dev --help 2>/dev/null || true)"
 case "$dev_help" in *"rl dev audit"*) native_dev=1 ;; esac
