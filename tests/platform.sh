@@ -105,7 +105,15 @@ env RL_MODULES="$(to_native_path "$clean")" \
     RL_MODULE_TRUST_MODE=pinned \
     RL_MODULE_TRUST_KEY="$(to_native_path "$tmp/pub.pem")" \
     "$rl" --no-color module verify "$(to_native_path "$archive")" --load | tee /tmp/rook-platform-verify.log
-grep -q 'no assembly loaded' /tmp/rook-platform-verify.log
+verify_flat="$(tr -s '[:space:]' ' ' </tmp/rook-platform-verify.log)"
+case "$verify_flat" in
+  *"no assembly loaded"*) ;;
+  *)
+    printf 'platform: verify --load did not record the structural entry check\n' >&2
+    cat /tmp/rook-platform-verify.log >&2
+    exit 1
+    ;;
+esac
 
 if (( native_dev )); then
   step 'build and verify a signed child registry'
