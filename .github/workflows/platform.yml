@@ -45,6 +45,11 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
+          repository: rookstudio/rook-modules
+          path: ws/rook-modules
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
           repository: rookstudio/rook-registry
           path: ws/rook-registry
           persist-credentials: false

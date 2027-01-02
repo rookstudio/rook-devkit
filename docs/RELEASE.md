@@ -21,7 +21,7 @@ doctor`); install skills separately. Windows needs Git for Windows.
 | Workflow | Trigger | Proves |
 |---|---|---|
 | `ci.yml` | PR, push, merge queue | Linux checks + Windows PowerShell/Git Bash smoke: frontmatter, links, shell syntax, doctor JSON, installer, friction, scaffolded module when contract-5 `rl` available |
-| `platform.yml` | nightly, push `main`, manual | builds `rook`, `rook-core`, `rook-registry`; scaffolds, tests, loads, packs, signs, verifies, installs and runs a module |
+| `platform.yml` | nightly, push `main`, manual | builds `rook`, `rook-core`, `rook-modules`, `rook-registry`; scaffolds, tests, loads, packs, signs, verifies, installs and runs a module |
 | `release.yml` | `v*` tag | tag/VERSION agreement, lint, deterministic archive, GitHub release |
 
 `platform.yml` is the compatibility claim; green lint alone does not prove the current Rook line
