@@ -56,13 +56,16 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y jq binutils openssl shellcheck
 
       - name: Build the source launcher
+        working-directory: ws/rook
         run: |
-          mkdir -p ws/rook/artifacts/rl-publish/modules
-          dotnet publish ws/rook/src/Re.Cli.App/Re.Cli.App.csproj \
+          mkdir -p artifacts/rl-publish/modules
+          dotnet publish src/Re.Cli.App/Re.Cli.App.csproj \
             --configuration Release \
             -p:PublishProfile=linux-x64 \
-            --output ws/rook/artifacts/rl-publish \
+            --output artifacts/rl-publish \
             --nologo
+          ./scripts/publish-modules.sh artifacts/rl-publish --rid linux-x64
+          ./scripts/build-release-inventory.sh build artifacts/rl-publish linux-x64
 
       - name: Lint the devkit
         run: ./tests/check.sh --lint-only

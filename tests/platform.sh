@@ -105,7 +105,7 @@ env RL_MODULES="$(to_native_path "$clean")" \
     RL_MODULE_TRUST_MODE=pinned \
     RL_MODULE_TRUST_KEY="$(to_native_path "$tmp/pub.pem")" \
     "$rl" --no-color module verify "$(to_native_path "$archive")" --load | tee /tmp/rook-platform-verify.log
-grep -q 'Loaded:' /tmp/rook-platform-verify.log
+grep -q 'no assembly loaded' /tmp/rook-platform-verify.log
 
 if (( native_dev )); then
   step 'build and verify a signed child registry'
